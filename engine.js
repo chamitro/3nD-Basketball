@@ -122,7 +122,9 @@ const TRASH_CAP={joker:0.5,loner:0.5};
 // apply one trash line to a team; `heard` = how often this team has heard that manager before. Returns who was rattled and who was fired up.
 function trashTeam(team,line,starId,heard){
   const rattled=[],fired=[];const l=TRASH[line];if(!l)return {rattled,fired};
-  for(const p of team.players){
+  // only the players named for the match hear it (Harry, 22 Nov 2026: it used to land on players who did not even play)
+  const named=new Set([...(team.starters||[]),...(team.subs||[])]);const ps=named.size?team.players.filter(p=>named.has(p.id)):team.players;
+  for(const p of ps){
     const isStar=p.id===starId;const [mood,up]=TRASH_FX[p.temp]||['ok',false];if(mood==='ok')continue;
     const reach=Math.min(l.at==='star'?(isStar?0.95:0.3):(up?TRASH_REACH.fire:TRASH_REACH.rattle),TRASH_CAP[p.temp]||1);
     // a player who trusts the coach, or is buzzing or locked in, shrugs most of it off (Harry, 22 Nov 2026: trash talk was
