@@ -42,6 +42,14 @@ function restStore(base,keys,prefix){
       if(!a||!a.length)throw new Error('conflict');
       row.ver++;
     },
+    // a team retires (Harry, 28 Nov 2026, "Start a new team"): it leaves every league and gives up its key and the lower-case name,
+    // so its manager can start again (even under the same name); its record, history and titles stay
+    retireTeam:async(row,newHash,now)=>{
+      const a=await q('b3_teams?id=eq.'+row.id+'&ver=eq.'+row.ver+'&is_house=is.false&select=id',{method:'PATCH',prefer:'return=representation',
+        body:{key_hash:newHash,league_no:0,next_opp:null,name_lc:'~retired~'+row.id,last_seen:now,data:row.data,pub:row.pub,ver:row.ver+1}});
+      if(!a||!a.length)throw new Error('conflict');
+      row.ver++;
+    },
     // a team enters league `no`: from zero, together with whatever else changed on the way in
     enterLeague:async(row,no)=>{
       const a=await q('b3_teams?id=eq.'+row.id+'&ver=eq.'+row.ver+'&is_house=is.false&select=id',{method:'PATCH',prefer:'return=representation',

@@ -123,7 +123,7 @@ const midOpen=(d,lg)=>!!(d.mid&&d.mid.league===lg.no&&lg.match_no<=d.mid.until&&
 function newTeamRow(hash,name,players,leagueNo,now,kit){
   const top=[...players].sort((a,b)=>rating(b)-rating(a));
   const data={name,players,starters:top.slice(0,3).map(p=>p.id),subs:top.slice(3,5).map(p=>p.id),
-    ball:top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id,sheet:{...DEF_SHEET},teamTalked:false,vote:null,last:null,final:null,agents:[],won:0,played:0};
+    ball:top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id,sheet:{...DEF_SHEET},teamTalked:false,vote:null,last:null,final:null,agents:[],won:0,played:0,born:leagueNo};   // born: the league a team was created in (one new team per league)
   return {key_hash:hash,name,name_lc:name.toLowerCase(),is_house:false,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:(k=>{if(k.t&&!badgeFit(k.t)){delete k.t;delete k.s;}return k;})(kitOf(kit,name))},data};
 }
 function newHouseRow(leagueNo,now){
@@ -781,6 +781,17 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   // a banned coach is kept away from the players for one match: no talks, no team talk, no half-time talk, no trash talk (the plan is set as usual)
   const bannedMsg=()=>'You are banned for this match'+(d.banFor?' for trash-talking '+d.banFor:'')+': no talks with your players, no team talk, no half-time talk, no trash talk. The plan, the line-up and the orders are yours as usual.';
   if((d.ban||0)>0&&['talk','teamtalk','trash'].includes(a))return {error:bannedMsg()};
+  if(a==='newteam'){   // "Start a new team" (Harry, 28 Nov 2026): this team retires and the manager drafts a new one, from zero
+    if(!isSeasonal(lg.no))return {error:'A new team can be started from the Winter League on.'};
+    if(poDay(poLen(lg),lg.match_no)>0)return {error:'Not during the play-offs: you can start a new team when the league is over.'};
+    if(d.born===lg.no&&row.league_no===lg.no)return {error:'You started this team in this league: one new team per league.'};
+    if(lg.busy_until&&lg.busy_until>now)return {error:'A match day is being played. Try again in a minute.'};
+    d.retired={league:lg.no,at:now};
+    const opp=row.next_opp;
+    await store.retireTeam(row,'retired:'+row.id+':'+now,now);
+    if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await store.attach(o.id,now);}catch(e){}}}   // the old opponent is not left without a match
+    return {retired:true};
+  }
   if(a==='trash'){   // the last word before tip-off, sent to the next opponent; i=null takes it back
     if(out)return {error:'Your team is not in the league yet.'};
     if(req.i===null||req.i===undefined){d.trash=null;dirty=true;}
