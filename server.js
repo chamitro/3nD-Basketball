@@ -790,7 +790,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     const opp=row.next_opp;
     await store.retireTeam(row,'retired:'+row.id+':'+now,now);
     if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await store.attach(o.id,now);}catch(e){}}}   // the old opponent is not left without a match
-    return {retired:true};
+    return {...await handle(store,{a:'view',key:req.key,_ip:req._ip},now,hash),retired:true};   // straight to the new draft (the page needs a screen to show)
   }
   if(a==='trash'){   // the last word before tip-off, sent to the next opponent; i=null takes it back
     if(out)return {error:'Your team is not in the league yet.'};

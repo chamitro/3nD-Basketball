@@ -1102,7 +1102,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='51fce919';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='d4b9e030';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1866,7 +1866,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     const opp=row.next_opp;
     await store.retireTeam(row,'retired:'+row.id+':'+now,now);
     if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await store.attach(o.id,now);}catch(e){}}}   // the old opponent is not left without a match
-    return {retired:true};
+    return {...await handle(store,{a:'view',key:req.key,_ip:req._ip},now,hash),retired:true};   // straight to the new draft (the page needs a screen to show)
   }
   if(a==='trash'){   // the last word before tip-off, sent to the next opponent; i=null takes it back
     if(out)return {error:'Your team is not in the league yet.'};
