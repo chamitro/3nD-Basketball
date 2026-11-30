@@ -330,7 +330,7 @@ fastTire 0.009, setPlay 0, zone 0, shadow 0). Tuned in 5 rounds of 160 leagues (
 Measured on 3000 matches per rule (random squads and moods): "Close shots count three" (`paint`) made the most blowouts (38%) and
 was a second rule for tall teams, who already win 65% of normal weeks; "The tallest player sits out" (`tall_out`) changed nothing
 measurable. Both are out of the draw (`RETIRED_RULES`, kept for lookup; a voted retired rule is replaced by a random one). New:
-"Old hands' night: players aged 30 or more score +1!" (`oldhands`; teams with more starters aged 30+ win +12). Stronger
+"Veterans' night: players aged 30 or more score +1!" (`oldhands`; teams with more starters aged 30+ win +12). Stronger
 (`RULE_FX`): the low ceiling only hits players taller than medium, harder (tall teams -14 instead of -4, 27 points a side);
 long shots for five favour good shooters in accuracy and in who takes them (shooters +12 instead of +3). First to eleven stays.
 - Play-offs only (26 Nov 2026, season leagues): after the regular season only play-off games are played. No friendlies (`poPair`
@@ -340,7 +340,7 @@ long shots for five favour good shooters in accuracy and in who takes them (shoo
   the banners on the real page (banner_check), the whole-Winter audit.
 - 26 Nov 2026, later: "Iron legs" and "First to eleven" retired too (they do not use the playing-time plan; a manager's minutes were ignored under first-to-eleven without a word). 12 rules remain; RETIRED_RULES holds four. The playing-time box still warns if the next match is ever under one of them.
 - New rules (26 Nov 2026): Rookies' night (players aged 23 or younger score +1; teams with more of them +13), Heavyweights' night (fat players score +1; +10), Rebound frenzy (every offensive rebound is a point, and height and weight win more rebounds: RULE_FX.reb 0.5, rebFat 0.05; taller +9, heavier +7). 15 rules.
-- More rules (26 Nov 2026): Fresh legs night (players with at least 3.5 energy before the match score +1; RULE_FX.freshFrom; teams with more rested starters +15) and Underdog week (the lower winning percentage starts RULE_FX.head = 5 points up, set by the server/page as team.head before playMatch; the weaker squad wins 43% instead of 31%; test underdog_test.js). 17 rules.
+- More rules (26 Nov 2026): Well-rested night (players with at least 3.5 energy before the match score +1; RULE_FX.freshFrom; teams with more rested starters +15) and Underdog week (the lower winning percentage starts RULE_FX.head = 5 points up, set by the server/page as team.head before playMatch; the weaker squad wins 43% instead of 31%; test underdog_test.js). 17 rules.
 - Trash talk, version C (27 Nov 2026, Dgle's idea, Harry's choice after 900 simulated leagues): in the season leagues one trash
   talk a week (Wednesday to Sunday, `weekKey`) and one per play-off series (`trashKey`), and no ban (`CFG.TRASH_LIMIT:'week'`,
   `CFG.TRASH_BAN:false`; League 1 keeps its ban to the end). `data.trashUsed` marks the week or series once a line has landed;
