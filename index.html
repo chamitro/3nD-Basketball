@@ -355,7 +355,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.11.30-1233"></script>
+<script src="engine.js?v=2026.12.01-0828"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -624,7 +624,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.11.30-1233';   // stamped by build.py
+const APP_VERSION='2026.12.01-0828';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1467,6 +1467,7 @@ function renderHelp(){
   <li><b>Play-offs only:</b> once the regular season ends, only play-off games are played. No friendlies and no vote: teams outside the top eight, or knocked out, rest until the next league (section 14).</li>
   <li><b>Your own badge:</b> instead of an emoji, up to three letters or digits (your initials) on a shape in your team's colours, in the table, the reports and on the shirts (section 1).</li>
   <li><b>No more fresh drafts after League 1:</b> your seven stay with you (new managers still pick seven of fourteen when they join). To start over, "Start a new team" on the Table tab: the old team retires (section 13).</li>
+  <li><b>A new name every league if you like:</b> when you enter the next league, like a club with a new sponsor; your record stays (section 13).</li>
   <li><b>An NBA table:</b> wins, losses and winning percentage instead of points; a late starter needs half the regular season played to be ranked with the rest (section 11).</li>
   <li><b>Rules of the week:</b> six new ones: <b>Veterans' night</b> (players aged 30 or more score +1), <b>Rookies' night</b> (players aged 23 or younger score +1), <b>Heavyweights' night</b> (fat players score +1), <b>Rebound frenzy</b> (every offensive rebound is a point), <b>Well-rested night</b> (rested players score +1) and <b>Underdog week</b> (the team lower in the table starts 5 points up); the low ceiling now really helps small teams and long shots for five really help shooters; "Close shots count three", "The tallest player sits out", "Iron legs" and "First to eleven" are gone (section 10).</li>
   <li><b>Starts Friday 11 December.</b> <b>Twenty-minute matches, three a week</b> (Sunday, Wednesday, Friday), 35 matches in all (26 in the regular season, then the play-offs), and a <b>mid-season window</b> to change two players (sections 11 and 13).</li>
@@ -1604,7 +1605,7 @@ function renderHelp(){
   <ul><li><b>Winter League</b>: December, January, February.</li><li><b>Spring League</b>: March, April, May.</li><li><b>Summer League</b>: June, July, August.</li><li><b>Autumn League</b>: September, October, November.</li></ul>
   <p>Between two leagues:</p>
   <ul><li><b>Every new league starts with no teams.</b> When a league ends, open the game: you see how it ended, and you press <b>Enter the league</b> to put your team in the next one. A team whose manager does not press the button is not in it.</li>
-  <li><b>Your team stays yours.</b> The same name, the same players and the same record go with you into every league. Nobody else can take your team name. (Once, at the fresh draft after League 1, you may give it a new name.)</li>
+  <li><b>Your team stays yours.</b> The same players and the same record go with you into every league. Nobody else can take your team name. <b>At the start of every league you may give your team a new name</b>, like a club with a new sponsor: on the screen where you enter the next league; the record and titles stay with your team, and the all-time list shows the former name.</li>
   <li><b>The fresh draft, once.</b> When League 1 ends, every team starts afresh for the Winter League: it may take a new name, new colours and a new badge, and drafts seven new players from fourteen, the players with heights and builds, so everyone starts the Winter League on equal terms. It happens only that once: from then on the seven stay together from league to league, with the one change between leagues and the two at the mid-season window.</li>
   <li><b>One change.</b> Before you enter you may change <b>${SWAP_WORDS}</b> of your seven players for a free agent, as long as the squad stays under the wage cap: to sign a dearer player you let a good one go.</li>
   <li><b>The mid-season window.</b> In a season league, once half the matches are played (in the Winter League, after match 18 of 35, open for matches 19 and 20), every team gets <b>its own</b> seven free agents for two match days and may change <b>up to two players</b>, one free agent in for each player out, under the cap (${money(CAP)}, and ${money(CAP_BONUS)} more for the teams in the lower half of the table when the window opens). A yellow banner at the top of the locker room says while the window is open, with a button that takes you to it. The window is in the locker room under the game plan; whoever you let go is replaced in the line-up by the best of the rest until you set it yourself. The free agents leave two match days later.</li>
@@ -1821,6 +1822,7 @@ function renderEnter(){
     <h3 style="margin:18px 0 6px">Your team's name</h3><div class="small" style="margin:0 0 6px">A fresh start: keep your name or give your team a new one. Your record of the leagues you finished stays with your team.</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}">
     <h3 style="margin:18px 0 6px">${kitChip(KIT())} Your colours and badge</h3><div class="small" style="margin:0 0 6px">New as well: your players wear your team's colours, and the badge stands next to your name. You can change them later in the Table tab.</div>${kitPickerHtml(KIT())}</div>`+btn('newcup2');
   }
+  if(!re&&fresh)h+=`<div class="card" style="margin-top:16px"><h3>Your team's name</h3><div class="small" style="margin:0 0 6px">A new league, a new name if you like, as a club with a new sponsor. Your record and titles stay with your team (the all-time list shows the former name).</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}"></div>`;
   if(!re&&fresh&&S.agents.length){
     h+=`<div class="card" style="margin-top:16px"><h3>Before you enter: change ${SWAP_WORDS} player${MAX_SWAPS===1?'':'s'} · out ${S.swapOut.length}, in ${S.swapIn.length}</h3><div class="capline ${over?'over':''}">Squad value after the change ${money(pv)} of your ${money(myCap)} window cap${myCap>CAP_WINDOW?' ('+money(CAP_WINDOW)+' for everyone, '+money(myCap-CAP_WINDOW)+' extra for the lower half of the last table)':''}${over?': over, let a dearer player go':''}</div><div class="small" style="margin:0 0 8px">Tap one of yours to let go, and a free agent to bring in. Or change nobody and keep your seven. The free agents leave once you have entered.</div><div class="pool">${S.me.players.map((p,i)=>candHtml(p,S.swapOut.includes(p.id)?'out':'',i)).join('')}</div>
     <h3 style="margin-top:16px">Free agents</h3><div class="pool">${S.agents.map((p,i)=>candHtml(p,S.swapIn.includes(p.id)?'in':'',i)).join('')}</div></div>`+btn('newcup2');
@@ -1837,7 +1839,7 @@ function renderEnter(){
     pools[1].querySelectorAll('.cand').forEach(d=>d.onclick=()=>{const id=S.agents[+d.dataset.i].id;if(S.swapIn.includes(id))S.swapIn=S.swapIn.filter(x=>x!==id);else if(S.swapIn.length<MAX_SWAPS)S.swapIn.push(id);else if(MAX_SWAPS===1)S.swapIn=[id];renderEnter();});
   }
   if($('rename'))$('rename').oninput=e=>{S.renameDraft=e.target.value;};
-  for(const id of ['newcup','newcup2'])if($(id))$(id).onclick=()=>goOnline('enter',re?{picks:S.rePicks,kit:S.kitPreview||undefined,name:$('rename')?$('rename').value:undefined}:{outs:S.swapOut,ins:S.swapIn});
+  for(const id of ['newcup','newcup2'])if($(id))$(id).onclick=()=>goOnline('enter',re?{picks:S.rePicks,kit:S.kitPreview||undefined,name:$('rename')?$('rename').value:undefined}:{outs:S.swapOut,ins:S.swapIn,name:$('rename')?$('rename').value:undefined});
 }
 function renderCupEnd(){
   if(ONLINE){renderEnter();return;}

@@ -1102,7 +1102,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='7242b513';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='adbb023e';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1917,17 +1917,17 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     const fresh=!!(d.final&&!d.final.seen);   // this team finished a league and has not started another since
     if(!out&&!fresh)return a==='enter'?makeView(store,row,lg,now,null):{error:'No swaps now. They open when a league ends.'};
     const outs=Array.isArray(req.outs)?[...new Set(req.outs)]:[],ins=Array.isArray(req.ins)?[...new Set(req.ins)]:[];
+    // a new name on the way into a league (Harry, 23 Nov 2026 at the fresh draft; since 1 Dec 2026 at the start of every league, like a
+    // club with a new sponsor), checked as for a new team; the old name is remembered (the all-time list shows it)
+    if(typeof req.name==='string'&&out){const name=cleanName(req.name);
+      if(name&&name!==row.name){if(name.length<2)return {error:'Give your team a name.'};
+        if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
+        const lc=name.toLowerCase();if(lc===CFG.HOUSE_NAME.toLowerCase()||(lc!==row.name_lc&&await store.nameTaken(lc)))return {error:'That team name is taken. Try another.'};
+        d.formerly=[...(d.formerly||[]),row.name].slice(-5);row.name=name;row.name_lc=lc;}}
     if(d.redraft){   // the fresh draft: seven of the fourteen new players replace the whole squad
       const picks=Array.isArray(req.picks)?[...new Set(req.picks)]:[];const mine=d.redraft.pool.filter(p=>picks.includes(p.id));
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven of the new players. (If you see no new players, update the game first.)'};
       {const e=overCap(mine,capOf(d));if(e)return {error:e};}
-      // a fresh start: a new name too if the manager wants one (Harry, 23 Nov 2026), checked as for a new team; only on the way
-      // into a league, where the name is written with the entry
-      if(typeof req.name==='string'&&out){const name=cleanName(req.name);
-        if(name&&name!==row.name){if(name.length<2)return {error:'Give your team a name.'};
-          if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
-          const lc=name.toLowerCase();if(lc===CFG.HOUSE_NAME.toLowerCase()||(lc!==row.name_lc&&await store.nameTaken(lc)))return {error:'That team name is taken. Try another.'};
-          d.formerly=[...(d.formerly||[]),row.name].slice(-5);row.name=name;row.name_lc=lc;}}
       d.players=mine;firstLineup(d,lg.rule);d.sheet={...DEF_SHEET,...(d.sheet||{})};d.orders=null;d.teamTalked=false;d.heard={};delete d.redraft;
       const k=cleanKit(req.kit);if(k&&badgeFit(k.t))row.pub={...row.pub,kit:k};
     }else if(outs.length||ins.length){
