@@ -315,6 +315,32 @@ function useWeek(active,house,met,no,m){
   if(left.length&&!house.next_opp)pairUp(left,house,met,0);   // the others (and anyone whose fixture broke) play each other, the last the computer team
   const hf=house.pub&&house.pub.fx;if(hf&&hf.lg===no)for(const t of left)if(t.next_opp===house.id&&fxOf(t,no,m)===undefined)t.pub={...t.pub,fx:{lg:no,from:m,opps:Array(Math.max(1,hf.from+hf.opps.length-m)).fill(house.id)}};
 }
+// The late switch (Harry, 3 Dec 2026: the Winter update may go out AFTER League 1's last match, so the friends play that match
+// on the rules they know). Then League 1 was ended by the old code: League 2 set for Wednesday 9 December, seven free agents
+// for one swap, and some managers may already have entered with their old squad. Once, before anything else, this does what
+// the Winter code does at the end of League 1: every team gets the fresh draft (fourteen new players, seven to pick) and is
+// out of League 2 until it enters again through it; the computer team gets new players; injuries heal, energy is full; the
+// lower half gets the cap bonus; League 2 starts on its set date. A short lock keeps two requests from doing it at once.
+const lateSwitchDue=lg=>lg&&lg.match_no===1&&CFG.REDRAFT_AFTER.includes(lg.no-1)&&lg.final&&lg.final.no===lg.no-1&&!lg.final.fresh;
+async function lateSwitch(store,now){
+  if(!store.lockFree||!(await store.lockFree(now)))return;
+  const lg=await store.league();if(!lateSwitchDue(lg)){await store.commit({league:lg,teams:[],matches:[],reset:false});return;}
+  const ended=lg.no-1,house=await store.house(),teams=[...await store.allTeams(),...(house?[house]:[])],taken=await takenNames(store,true);
+  const fresh=()=>{const ps=fairPool([...taken],CAP);for(const p of ps)taken.add(p.n);return ps;};
+  const champ=lg.final.champion||'';
+  for(const t of teams){const d=t.data;t.next_opp=null;
+    if(t.is_house){const pool=fresh();d.players=capSeven(pool,CAP)||pool.slice(0,7);firstLineup(d);d.orders=null;t.league_no=lg.no;continue;}
+    if(t.league_no===lg.no)t.league_no=ended;   // entered under the old code: out again until the fresh draft
+    t.w=t.l=t.pf=t.pa=t.pts=0;
+    d.agents=[];d.redraft={after:ended,pool:fresh()};
+    for(const p of d.players||[]){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}
+    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};d.capBonus=d.final.place>Math.ceil(d.final.of/2)?CAP_BONUS:0;}
+  }
+  lg.final={...lg.final,top:lg.final.top||champ,fresh:true};
+  if(CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];
+  lg.busy_until=null;
+  await store.commit({league:lg,teams,matches:[],reset:false});   // writes everything and frees the lock
+}
 // the first week of a season league, drawn once CFG.FIRST_DRAW before its first match for everybody who has entered by then
 // (until then managers are paired as they enter); a short lock keeps two requests from drawing at once
 async function firstDraw(store,lg,now){
@@ -381,6 +407,7 @@ async function ensureLeague(store,now){
 // Several match days that nobody opened the game for are played in order, each with the plans as they stood.
 async function tick(store,now){
   let lg=await ensureLeague(store,now);
+  if(lateSwitchDue(lg)){await lateSwitch(store,now);lg=await store.league();}
   if(isSeasonal(lg.no)&&lg.match_no===1&&now>=lg.next_match_at-CFG.FIRST_DRAW)await firstDraw(store,lg,now);   // also right before the first match if nobody came by since the draw time
   let n=0;
   while(now>=lg.next_match_at&&n++<2){   // at most two match days per request, to stay well inside the server's time limit; the next request carries on
@@ -533,7 +560,7 @@ async function runMatchday(store,lg,now){
     // the all-time list: how many leagues each team has won, of how many it finished
     const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
-    lg.final={no:lg.no,name:endedName,champion:champ,top,table:tbl.slice(0,10).map(t=>({name:t.name,w:t.w,l:t.l,pts:t.pts})),hall};
+    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:tbl.slice(0,10).map(t=>({name:t.name,w:t.w,l:t.l,pts:t.pts})),hall};
     // Everyone goes back to zero, and nobody is in the next league yet: a team is in it once its manager enters it.
     // (league_no of a manager's team is the last league it entered; only the house team moves on by itself)
     for(const t of rows){t.w=t.l=t.pf=t.pa=t.pts=0;t.pub={...t.pub,lw:null};if(t.is_house)t.league_no=lg.no+1;}
