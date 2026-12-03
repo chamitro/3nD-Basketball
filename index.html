@@ -355,7 +355,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.03-1337"></script>
+<script src="engine.js?v=2026.12.03-1356"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -624,7 +624,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.03-1337';   // stamped by build.py
+const APP_VERSION='2026.12.03-1356';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1618,7 +1618,7 @@ function renderHelp(){
   <li><b>Late is allowed.</b> You can enter a league that is already running. You start at 0 wins and 0 losses, and you are ranked by winning percentage like everyone once you have played half the regular season. Since a team needs half the regular season played (13 of 26 in the Winter League) to be ranked with the others, a team that joins after about match 13 cannot reach the play-offs that league.</li>
   <li><b>A whole new team.</b> After League 1 nobody drafts a whole new seven again: teams keep their players, with one change between leagues and two at the mid-season window. A manager who wants to start over presses <b>Start a new team</b> on the Table tab: the old team retires (it leaves the league and plays no more, its record and titles stay in the history), and the manager picks a new seven from fourteen and a name, the same one if they like, and enters the league from zero. One new team per league, and not during the play-offs. Starting over in the middle of a league means the new team cannot reach the play-offs either if it is past about match 13.</li>
   <li><b>Away is allowed too.</b> A team whose manager stops opening the game keeps playing every match until the league ends, with its last line-up, plan and orders, tiring and sulking like any team nobody talks to. That goes for the play-offs too: such a team plays its series, under the rule drawn for each game like everybody else. It stays in the league with its players, and the manager can come back at any time and pick up where they left.</li>
-  <li><b>The record.</b> The Table tab keeps every league your team finished ("1st once, 4th three times") and a list of the teams that have <b>won a league</b>, with how many (a renamed team shows its former name). From the Winter League on, a league is won by winning the play-offs.</li></ul>
+  <li><b>The record.</b> The Table tab keeps every league your team finished ("1st once, 4th three times"), each with the name your team had in it if that was another and a list of the teams that have <b>won a league</b>, with how many (a renamed team shows its former name). From the Winter League on, a league is won by winning the play-offs.</li></ul>
   <h4><i>14</i>Play-offs</h4>
   <p>The last three weeks of a season league are the play-offs, one round a week. The table is final after the regular season: play-off games do not count in it. Every series is <b>best of three</b>: the first to two wins goes on, and a third game is played only if needed. <b>Winning 2–0 pays twice:</b> the team rests on the day of game 3 and starts the next round fresh, while a team that needed game 3 starts it on tired legs, unless it rested its starters along the way.</p>
   <ul><li><b>The top eight.</b> Week one, the quarter-finals: 1st v 8th, 4th v 5th, 3rd v 6th, 2nd v 7th. Week two, the semi-finals: the winner of 1 v 8 against the winner of 4 v 5, and the winner of 3 v 6 against the winner of 2 v 7. Week three: the final. Its winner is the <b>champion</b> in the list of leagues won; finishing top of the table is shown as well.</li>
@@ -1666,7 +1666,7 @@ function archiveHtml(){
   const times=n=>n===1?'once':n===2?'twice':n+' times';
   h+=`<div style="font-size:17px;margin-bottom:8px">${Object.keys(count).map(Number).sort((a,b)=>a-b).map(p=>`<b>${ord(p)}</b> ${times(count[p])}`).join(' · ')}</div>`;
   h+=`<table><tr><th>league</th><th>place</th><th class="n">W</th><th class="n">L</th><th class="n">PCT / Pts</th><th>champion</th></tr>`;
-  for(const x of [...hs].reverse())h+=`<tr class="${x.place===1?'me':''}"><td>${(x.name||'League '+x.league).replace(' League','')}</td><td><b>${ord(x.place)}</b> of ${x.of}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${(x.league||0)>=2?pctText(x):x.pts}</td><td>${x.champion||''}</td></tr>`;
+  for(const x of [...hs].reverse())h+=`<tr class="${x.place===1?'me':''}"><td>${(x.name||'League '+x.league).replace(' League','')}${x.as&&x.as!==S.me.name?` <span class="small" style="margin:0">(as ${esc(x.as)})</span>`:''}</td><td><b>${ord(x.place)}</b> of ${x.of}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${(x.league||0)>=2?pctText(x):x.pts}</td><td>${x.champion||''}</td></tr>`;
   return h+`</table></div>`;
 }
 // ── match reports: one match day as everybody may read it (every score, and three strong and three weak points per team)
@@ -1821,7 +1821,7 @@ function renderEnter(){
   <div class="small" style="margin-top:6px;color:var(--ink)">${V.league.match_no===1?'The first match is on '+when+'.':'It is at match '+V.league.match_no+' of '+V.league.of+'. You would start at 0 wins and 0 losses. The next match is on '+when+'.'} ${re?'Your team name, your titles and your record stay with you.':'Your players and your record stay with you.'}</div>${btn('newcup')}</div>`;
   if(re){
     h+=`<div class="card" style="margin-top:16px"><h3>New players for everyone: pick your seven · ${S.rePicks.length} of 7</h3><div class="capline ${over?'over':''}">Squad value ${money(pv)} of your ${money(myCap)} cap${myCap>CAP?' ('+money(CAP)+' for everyone, '+money(myCap-CAP)+' extra for the lower half of the last table)':''}${over?': over, let a dearer player go':''}</div><div class="small" style="margin:0 0 8px">From now on players come in four heights and three builds, and it matters: the tall and the fat tire faster, the tiny and the slim slower, tiny players tend to be quick and tall ones slow, and fat players are strong on rebounds and under the hoop (see "How to play"). So every team starts again, this once: your old squad leaves, and you pick seven of these fourteen. After this, it is the usual one change between leagues.</div><div class="pool">${re.map((p,i)=>candHtml(p,S.rePicks.includes(p.id)?'in':'',i)).join('')}</div>
-    <h3 style="margin:18px 0 6px">Your team's name</h3><div class="small" style="margin:0 0 6px">A fresh start: keep your name or give your team a new one. Your record of the leagues you finished stays with your team.</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}">
+    <h3 style="margin:18px 0 6px">Your team's name</h3><div class="small" style="margin:0 0 6px">A fresh start: keep your name or give your team a new one. Your record of the leagues you finished stays with your team, each league with the name you played it under.</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}">
     <h3 style="margin:18px 0 6px">${kitChip(KIT())} Your colours and badge</h3><div class="small" style="margin:0 0 6px">New as well: your players wear your team's colours, and the badge stands next to your name. You can change them later in the Table tab.</div>${kitPickerHtml(KIT())}</div>`+btn('newcup2');
   }
   if(!re&&fresh)h+=`<div class="card" style="margin-top:16px"><h3>Your team's name</h3><div class="small" style="margin:0 0 6px">A new league, a new name if you like, as a club with a new sponsor. Your record and titles stay with your team (the all-time list shows the former name).</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}"></div>`;

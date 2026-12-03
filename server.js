@@ -544,7 +544,7 @@ async function runMatchday(store,lg,now){
       const title=P?(t.id===champId?'champion':null):null;
       t.data.final={league:lg.no,name:endedName,next:nextName,place,of:tbl.length,champion:champ,top,title,seen:false};
       t.data.played=(t.data.played||0)+1;if(t.id===champId)t.data.won=(t.data.won||0)+1;
-      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,place,of:tbl.length,w:t.w,l:t.l,pts:t.pts,champion:champ,title,ended:now}].slice(-80);
+      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of:tbl.length,w:t.w,l:t.l,pts:t.pts,champion:champ,title,ended:now}].slice(-80);
       t.data.agents=redraft?[]:fresh(7);
       for(const p of t.data.players){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}   // the break between leagues heals everyone, restores every player's energy (Harry, 26 Nov 2026) and starts the count of injuries again
     }
@@ -886,7 +886,9 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       if(name&&name!==row.name){if(name.length<2)return {error:'Give your team a name.'};
         if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
         const lc=name.toLowerCase();if(lc===CFG.HOUSE_NAME.toLowerCase()||(lc!==row.name_lc&&await store.nameTaken(lc)))return {error:'That team name is taken. Try another.'};
-        d.formerly=[...(d.formerly||[]),row.name].slice(-5);row.name=name;row.name_lc=lc;}}
+        d.formerly=[...(d.formerly||[]),row.name].slice(-5);
+        for(const x of d.history||[])if(!x.as)x.as=row.name;   // the leagues played so far keep the name they were played under (Harry, 3 Dec 2026)
+        row.name=name;row.name_lc=lc;}}
     if(d.redraft){   // the fresh draft: seven of the fourteen new players replace the whole squad
       const picks=Array.isArray(req.picks)?[...new Set(req.picks)]:[];const mine=d.redraft.pool.filter(p=>picks.includes(p.id));
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven of the new players. (If you see no new players, update the game first.)'};
