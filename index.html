@@ -332,7 +332,7 @@
         </div>
         <div class="dials">
           <div class="dial"><div class="lab">Defence</div><div class="seg" data-k="def"><button>man</button><button>zone</button><button>press</button></div><div class="d" data-d="def"></div></div>
-          <div class="dial"><div class="lab">Their star</div><div class="seg" data-k="guard"><button>as normal</button><button>shadow</button><button>double</button></div><div class="d" data-d="guard"></div></div>
+          <div class="dial"><div class="lab">Their star</div><div class="seg" data-k="guard"><button>as normal</button><button>shadow</button><button>deny</button></div><div class="d" data-d="guard"></div></div>
           <div class="dial"><div class="lab">Rebounds</div><div class="seg" data-k="boards"><button>get back</button><button>balanced</button><button>crash</button></div><div class="d" data-d="boards"></div></div>
         </div>
         <div class="orders" id="orders"></div>
@@ -355,7 +355,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.02-0941"></script>
+<script src="engine.js?v=2026.12.03-0954"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -624,7 +624,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.02-0941';   // stamped by build.py
+const APP_VERSION='2026.12.03-0954';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1058,9 +1058,9 @@ const MOODTIP={happy:'Buzzing: shoots better and loves a fast game. A good day t
 const DESC={
   tempo:['The slower team\'s game: fewer, harder shots, fresher legs. Keeps a quicker team\'s edge small: being quicker always helps, and a slow game takes most of the running out of it. Steadies anxious players.','Nothing special.','The quicker team\'s game: makes the most of being quicker, with more shots and fast breaks; if they are quicker it hands them the same. Tires legs a little. Bad for sulking or anxious players.'],
   shots:['Close shots. Height decides.','A bit of both.','Long shots. Attack dots decide.'],
-  off:['Everyone shoots. Nobody for them to double. Bad if a starter is in no state to shoot.','Most balls go to your star. Pays by how much better your star shoots than the other two, and by the star\'s mood today.','Rehearsed moves. Work only if the starters trust you. Spoiled by a fast tempo or by their press.'],
+  off:['Everyone shoots. Little for them to deny. Bad if a starter is in no state to shoot.','Most balls go to your star. Pays by how much better your star shoots than the other two, and by the star\'s mood today.','Rehearsed moves. Work only if the starters trust you. Spoiled by a fast tempo or by their press.'],
   def:['Each guards his man. Defence dots decide.','Guards the hoop, leaves long shots open and second shots to the attack. Hides weak defenders. Fuming players wander out of it.','Steals the ball, most of all from tall, slow or tired players. Tires you, gives easy shots when beaten. Fuming players love it, sulking ones jog.'],
-  guard:['Nobody special on their star.','Your best defender follows their most dangerous player everywhere. A smaller bet than the double: it pays against a team that plays star ball, but against a team that shares or runs set plays their others get room, and it can cost you. Tiring for your defender.','Two on their most dangerous player, your two best defenders: their star if they play star ball, their best shooter if they share or run set plays. Stops the star most of the time, but a star with more attack, or a buzzing, fresh one, beats it more often, and so does any star against weak or tired defenders. Leaves someone else open. Bad against a team that shares.'],
+  guard:['Nobody special on their star.','Your best defender (defence dots) follows their most dangerous player everywhere. Needs a really good defender: a weak one leaves the others room for nothing. Pays most against star ball; against a team that shares their others get room. Tiring for your defender.','Deny the ball: your quickest defender (speed counts most, defence a little) stays between their most dangerous player and the ball, so others have to shoot. Needs a defender quicker than their man: a slow one gets beaten by back-door cuts for easy baskets. Pays most against star ball, can cost you against a team that shares. Tiring for your defender.'],
   boards:['Run back after every shot. Stops their fast breaks, gives up second shots.','A bit of both.','Everyone to the hoop for second shots. A quick team runs past you. Tires legs.']};
 const heightWord=h=>h>0.75?'very tall':h>0.5?'tall':h>0.25?'short':'tiny';
 function render(){
@@ -1174,7 +1174,7 @@ function planCheck(){
       else if(m==='angry'&&star.temp!=='fighter')L.push([-1,`${star.n} is fuming and will force bad shots as the star.`]);
       else if(star.sh<2.5)L.push([-1,`${star.n} is not a good enough shooter to carry the attack.`]);
       else if(m==='happy'||m==='cool'||m==='angry')L.push([1,`${star.n} is ${WORD[m]}: the right day to run everything through him.`]);
-      if(ol&&ol.guard===2)L.push([-1,'They double-teamed the star last time. Star ball walks into that.']);
+      if(ol&&ol.guard===2)L.push([-1,'They denied the ball to the star last time. Star ball keeps looking for him.']);
       else if(ol&&ol.guard===1)L.push([-1,'They put a shadow on the star last time.']);
     }
   }
@@ -1187,7 +1187,7 @@ function planCheck(){
   }
   if(sh.off===0){const weak=[...sad,...nerv];
     if(weak.length)L.push([-1,`Sharing means ${names(weak)}, in no state to shoot, ${weak.length>1?'shoot':'shoots'} as often as anyone.`]);
-    else if(ol&&ol.guard===2)L.push([1,'They double-teamed the star last time. Sharing gives them nobody to double.']);
+    else if(ol&&ol.guard===2)L.push([1,'They denied the ball to the star last time. Sharing gives them little to deny.']);
   }
   // defence
   if(sh.def===2){
@@ -1214,9 +1214,9 @@ function planCheck(){
   // their star
   if(oStar){
     if(sh.guard===2){
-      if(ol&&ol.off===1)L.push([1,`They ran everything through ${oStar.n} last time: two on him should hurt.`]);
-      else if(ol&&ol.off===0)L.push([-1,'They shared the ball last time. A double team leaves someone open.']);
-      else L.push([0,`Doubling ${oStar.n} pays only if they keep giving him the ball.`]);
+      if(ol&&ol.off===1)L.push([1,`They ran everything through ${oStar.n} last time: keeping the ball away from him should hurt.`]);
+      else if(ol&&ol.off===0)L.push([-1,'They shared the ball last time. Denying one player leaves the others less help.']);
+      else L.push([0,`Denying ${oStar.n} pays only if they keep looking for him.`]);
     }
     if(sh.guard===1){const s=[...st].sort((a,b)=>b.df-a.df)[0];
       if(s.mood==='angry'&&s.temp!=='fighter')L.push([-1,`${s.n}, your best defender, is fuming and will be reckless shadowing ${oStar.n}.`]);
@@ -1472,14 +1472,14 @@ function renderHelp(){
   <li><b>Rules of the week:</b> six new ones: <b>Veterans' night</b> (players aged 30 or more score +1), <b>Rookies' night</b> (players aged 23 or younger score +1), <b>Heavyweights' night</b> (fat players score +1), <b>Rebound frenzy</b> (every offensive rebound is a point), <b>Well-rested night</b> (rested players score +1) and <b>Underdog week</b> (the team lower in the table starts 5 points up); the low ceiling now really helps small teams and long shots for five really help shooters; "Close shots count three", "The tallest player sits out", "Iron legs" and "First to eleven" are gone (section 10).</li>
   <li><b>Starts Friday 11 December.</b> <b>Twenty-minute matches, three a week</b> (Sunday, Wednesday, Friday), 35 matches in all (26 in the regular season, then the play-offs), and a <b>mid-season window</b> to change two players (sections 11 and 13).</li>
   <li><b>Comebacks:</b> a team 8 down at half-time can come back with the right order and good players; a team 8 up eases off without one (section 8).</li>
-  <li><b>The double team and the shadow</b> go on their most dangerous player, and a star in good shape can beat a double (section 7).</li>
+  <li><b>Their star: the double team is gone.</b> In its place, <b>deny the ball</b>: your quickest defender keeps the ball away from their most dangerous player. The shadow needs a great defender, the denial a quick one; speed counts most there, defence a little (section 7).</li>
   <li><b>Who you play is drawn at random</b> among the teams you have not met yet, <b>a week at a time</b>: after each Sunday match you see your next three opponents (section 11).</li>
   <li><b>Trash talk:</b> three lines, each rattling three kinds of character and firing up one; you cannot see their characters, so it is a one-in-three gamble. <b>One a week</b> (one per play-off series), and no ban any more: plan which match gets it (section 9).</li>
   <li><b>Play-offs:</b> the top eight, best of three, every game under a rule drawn at random. The winner is the champion (section 14).</li>
   </ul></div>
   <h4><i>1</i>Pick your team</h4>
   <p>Choose <b>7 players</b> out of 14 (every player in the league is one of a kind: no two share a name, a funny first name and a funny surname, and about one player in five a legend straight out of the films, each at most once in a league) <b>under the wage cap</b>: every player has a value in millions, from the dots they were drafted with, their height and build and a little from character (never from mood or form), and the <b>sum</b> of your seven may not pass ${money(CAP)}. It is not money you spend, only a line the squad's total stays under. Seven stars do not fit; who you take is the first real decision (see section 13). Then give your team a name (a name that is an insult is refused: it stands on a table everybody sees), and pick its two colours and its badge: an emoji, or <b>your own badge</b>, up to three letters or digits (your initials) on a circle, shield, diamond or hexagon in your colours (you can change the colours and the badge later in the Table tab; they change nothing in a match; letters that are insults are refused). Look at the players' stats, their bodies and their character.</p>
-  <details class="more"><summary>More detail</summary><p class="small" style="margin:0">The fourteen are offered once: a new or cleared browser on the same connection sees the same fourteen until one of them joins, so nobody can fish for better players.</p></details>
+  <details class="more"><summary>More detail</summary><p class="small" style="margin:0">The fourteen are offered once: a new or cleared browser on the same connection sees the same fourteen until one of them joins, so nobody can fish for better players. If two people there pick the same player, the second gets a completely fresh player in his place, never dearer.</p></details>
   <ul><li><b>Stats</b>: Attack, Defence and Speed, each from 1 to 4 dots, and the player's body: how tall and how heavy (see 2). <b>The dots count for a lot.</b> Attack decides the shots, defence what the other team makes against you, height the close shots and the rebounds, speed the fast breaks and the press. Choose with care: a squad with better dots wins more over a season, and the same goes for the player you may change between leagues and the two at the mid-season window.</li>
   <li><b>Form.</b> A partly filled dot is a stat between two numbers. Talks and matches move the stats in small steps. What a talk does stays until another talk moves it; what a match does is form, and it fades away over a few weeks, as a hot or a cold game does in real basketball. A stat never strays more than half a dot from the level the player was drafted with: good coaching gets the most out of a player, it does not turn a 2 into a 4. An arrow next to the dots marks a change made this week.</li>
   <li><b>Energy.</b> Every player also has four Energy dots, and starts with all four.</li>
@@ -1554,12 +1554,14 @@ function renderHelp(){
   <p>Based on the state of your players and on your next opponent, decide how the team will play.</p>
   <ul><li><b>Three starters</b> and up to <b>two substitutes</b>. A substitute comes on when a starter tires, and only if they are worth more on the court right now than the tired starter: dots against tiredness. So a weak substitute may never play, a good one rests your starters, and tired starters without substitutes play on at a loss. In Bench week substitutes score double, so they come on a lot. Look at Energy before you choose.</li>
   <li><b>Playing time.</b> Instead of letting substitutes come on when a starter tires, you can share out the match yourself: give each of the five named players none, a quarter, a half, three quarters or all of the match, twelve quarters in all since three are on the court the whole time, and the coach rotates to those shares; when each player goes in and out is the coach's. Three starters at three quarters and two substitutes at half and a quarter means the two substitutes share three quarters of a match between them, fresh. A half-time change that brings players on (fresh legs, or everything through one player from the bench) outranks the plan for the rest of that match. The box score shows the minutes each player got.</li>
-  <li><b>One star</b>: the starter your attack looks for. The star gets the ball most and takes the last shots of a close game. Star ball pays by how much better your star shoots than the other two on the court, and by the star's mood today: a clearly better shooter who is buzzing or locked in pays most, an anxious or sulking one costs you. A double team on your star is answered by sharing the ball, so look at what the opponent did last time. While the star sits on the bench the attack simply shares the ball; nobody else becomes the star, and the ball goes back through them when they return.</li>
-  <li><b>When star ball pays</b>: the star is clearly the best shooter (the bigger the gap, the more it pays), the star is buzzing or locked in (a sulking or anxious star with the ball costs you about as much as a happy one gains), the opponent did not double last time, and the star is fresh, because the ball carrier tires faster. If one of those fails, share, and let the star take the last shots anyway: in the final stretch of a close match 60% of your shots go to the named star whatever the dial says.</li>
-  <li><b>The double team is a bet</b>, not a wall: on every doubled shot your star may beat it. A star in good condition beats it more often: more attack dots (and a little more speed), buzzing or locked in, and fresh. And it depends on who doubles: their two best defenders on the court. A star clearly better than them gets through more often; good, fresh, calm defenders hold it, weak, tired or upset ones let the star through. There is no order for it: it just happens, or not. The double goes on the player their defence fears most: your star when you play star ball; when you share or run set plays, your best shooter on the court. Naming a weak player as star does not fool it. Nobody can double every week: plans are public.<details class="more"><summary>More detail</summary><span class="small">Measured on the twenty-minute match, a star beats about half of the doubled shots, more against weak defenders and fewer against strong ones; against star ball a double is worth about +6 points of win chance to the doubler, against set plays about +4, and against a sharing team it costs them about 2, because one of your other two is always open. The shadow is the smaller bet: about +4 against star ball, nothing against set plays, and about -3 against a sharing team.</span></details></li>
+  <li><b>One star</b>: the starter your attack looks for. The star gets the ball most and takes the last shots of a close game. Star ball pays by how much better your star shoots than the other two on the court, and by the star's mood today: a clearly better shooter who is buzzing or locked in pays most, an anxious or sulking one costs you. A denial on your star is answered by sharing the ball, so look at what the opponent did last time. While the star sits on the bench the attack simply shares the ball; nobody else becomes the star, and the ball goes back through them when they return.</li>
+  <li><b>When star ball pays</b>: the star is clearly the best shooter (the bigger the gap, the more it pays), the star is buzzing or locked in (a sulking or anxious star with the ball costs you about as much as a happy one gains), the opponent did not deny the ball to your star last time, and the star is fresh, because the ball carrier tires faster. If one of those fails, share, and let the star take the last shots anyway: in the final stretch of a close match 60% of your shots go to the named star whatever the dial says.</li>
+  <li><b>The shadow and the denial</b> both go on the player their defence fears most: your star when you play star ball; when you share or run set plays, your best shooter on the court. Naming a weak player as star does not fool them. Plans are public, so nobody can do it every week unseen.</li>
+  <li><b>The shadow</b> puts your best defender on him everywhere: it is as good as that defender's <b>defence dots</b> and mood. A great, calm defender holds him; a middling or upset one does little, and your other two are left with more to cover.</li>
+  <li><b>Deny the ball</b>: your <b>quickest</b> defender stays between him and the ball, so the pass often goes to someone else. It is as good as the <b>speed</b> gap, and a little his <b>defence dots</b> (about a fifth: speed decides most): a defender clearly quicker than him denies most passes; a slower one denies few and gets beaten on <b>back-door cuts</b> (he slips behind for an easy close shot). With one defender busy, the others help less. The denier tires faster.<details class="more"><summary>More detail</summary><span class="small">Measured on the twenty-minute match (3 Dec 2026), in points of win chance: the denial is worth about +8 against star ball; with a quick denier about +4 against set plays and nothing lost against a sharing team, with a slow one about -4 against sharing. The shadow with a great defender: about +7 against star ball and set plays, +2 against sharing; with an average defender little; with a weak one about -8. Over whole simulated seasons (200 leagues) as normal, the shadow and the denial win about the same: each pays when it suits your squad and the opponent of the day.</span></details></li>
   <li>Everything is saved the moment you set it, and stays from match to match until you change it. <b>Name three starters</b> (they stay from match to match until you change them): a team that has never named any plays its three weakest players.</li>
   </ul><p>Then six dials. <b>No dial is right for every team:</b> a fast game suits a team quicker than its opponent and a slow one a slower team, crashing the boards or getting back suits a tall team, shooting from outside suits good shooters (and players with a touch), and star ball a star who clearly outshoots the other two. Read your players and the next opponent.</p>
-  <div class="two">${dial('Tempo','tempo',['slow','steady','fast'])}${dial('Shots','shots',['inside','mixed','outside'])}${dial('Attack','off',['share','star ball','set plays'])}${dial('Defence','def',['man','zone','press'])}${dial('Their star','guard',['as normal','shadow','double'])}${dial('Rebounds','boards',['get back','balanced','crash'])}</div>
+  <div class="two">${dial('Tempo','tempo',['slow','steady','fast'])}${dial('Shots','shots',['inside','mixed','outside'])}${dial('Attack','off',['share','star ball','set plays'])}${dial('Defence','def',['man','zone','press'])}${dial('Their star','guard',['as normal','shadow','deny'])}${dial('Rebounds','boards',['get back','balanced','crash'])}</div>
   <p>Under the dials your <b>assistant</b> marks the plan with ✓ and ✗: what fits your players today and what the opponent did last time. After every match all game plans become public, yours too, so do not play the same match twice.</p>
   <h4><i>8</i>Half-time orders</h4>
   <p>The match is played without you, so you leave orders for half-time. There are three cases: <b>behind</b> means you are 8 points or more down at half-time, <b>ahead</b> means 8 or more up, and <b>close</b> is anything less than 8 points apart, for example 20-14 or 16-23. For each you choose one order, or nothing. At half-time your team reads the score and follows the order for that case for the rest of the match.</p>
@@ -1726,7 +1728,7 @@ function roundHtml(){
 }
 // a team's league so far in two lines: the plans it chose most often, and its numbers per match
 function leagueSoFarHtml(sc){
-  const most=a=>{const i=a.indexOf(Math.max(...a));return a[i]/sc.n>=0.5?i:-1;},W={t:['slow','steady','fast'],s:['inside','mixed','outside'],o:['share','star ball','set plays'],d:['man','zone','press'],g:['no special guard','shadow','double'],b:['get back','balanced','crash']};
+  const most=a=>{const i=a.indexOf(Math.max(...a));return a[i]/sc.n>=0.5?i:-1;},W={t:['slow','steady','fast'],s:['inside','mixed','outside'],o:['share','star ball','set plays'],d:['man','zone','press'],g:['no special guard','shadow','deny'],b:['get back','balanced','crash']};
   const plans=['t','s','o','d','g','b'].map(k=>{const i=most(sc[k]);return i<0?null:W[k][i]+' ('+sc[k][i]+')';}).filter(Boolean);
   const r1=x=>Math.round(x/sc.n*10)/10,pc=(m,a)=>a?Math.round(100*m/a)+'%':'none taken';
   return `<div class="rdt" style="margin-top:8px;font-weight:600"><b>Their league so far</b> (${sc.n} matches, ${sc.w} won). Most often: ${plans.length?plans.join(' · '):'something different every match'}.

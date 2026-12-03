@@ -212,17 +212,17 @@ const oneOrder=x=>{if(!x||typeof x!=='object'||x.k!==undefined||(x.ch===undefine
   const ch=x.ch&&typeof x.ch==='object'?x.ch:{};for(const k of Object.keys(HALF_DIAL))if(ch[HALF_DIAL[k][0]]===HALF_DIAL[k][1])return {k,talk};
   return talk?{k:null,talk}:null;};
 // orders as stored on a team: {behind:{k,pid}|null, close:..., ahead:...}; anything unknown is dropped
-// The double team is a bet, not a wall (Harry, 17-18 Nov 2026): on every doubled shot the star may beat it. A star in good
-// condition (attack dots most, a little speed; buzzing or locked in; fresh) and clearly better than the two who double him
-// (the two best defenders on the court: their defence dots, tiredness and moods) beats it more often. There is no order
-// for it: it just happens, or not.
-const BEAT={base:0.43,sh:0.18,sp:0.05,fit:0.30,mood:{happy:0.15,cool:0.12,ok:0,nervous:-0.12,sad:-0.15,angry:0},
-  df:0.12,dfit:0.25,dmood:{happy:-0.03,cool:-0.06,ok:0,nervous:0.05,sad:0.05,angry:0.03}};   // base 0.34 in the ten-minute match; the twenty-minute match doubles the doubled shots, so the star beats it more often here
-const stateBonus=(T,p)=>(T.mood[p.mood]||0)+(p.temp==='fighter'&&p.mood==='angry'?0.12:0);
-const dblPair=D=>[...D.court].sort((a,b)=>b.df-a.df).slice(0,2);
-const dblHold=D=>{const d=D?dblPair(D):[];if(!d.length)return 0;
-  return d.reduce((s,q)=>s+BEAT.df*nrm(q.df)-BEAT.dfit*((D.st&&D.st[q.id]?D.st[q.id].f:0.3*tiredOf(q)))-(BEAT.dmood[q.mood]||0),0)/d.length;};
-const beatChance=(p,f,D)=>clamp(BEAT.base+stateBonus(BEAT,p)+BEAT.sh*nrm(p.sh)+BEAT.sp*nrm(p.sp)-BEAT.fit*(f||0)-dblHold(D),0.05,0.8);
+// Deny the ball (Harry and friends, 3 Dec 2026; replaced the double team, which sent two of three defenders onto one player).
+// Their quickest defender stays between their dangerous player and the ball: when the attack looks for him, the pass is
+// often denied and someone else has to shoot. A quick, fresh denier against a slower man denies more; his defence dots
+// count for about a fifth (Harry, 3 Dec 2026: speed decides most). Now and then the
+// man slips behind him on a back-door cut for an easy close shot, and with one defender busy the others help less.
+// It pays most against star ball (the ball keeps looking for the star), little against sharing. Tiring for the denier.
+const SHADOW={get base(){return BAL.shBase;},get df(){return BAL.shDf;},get tire(){return BAL.shTire;}};   // the shadow is as good as the defender: a great one (4 defence dots) holds their man, an average one does not (3 Dec 2026)
+const DENY={base:0.24,sp:0.26,df:0.3,cutSp:0.10,fit:0.25,mood:{happy:0.03,cool:0.05,ok:0,nervous:-0.03,sad:-0.10,angry:0.02},cut:0.20,cutQ:0.22,help:[0.05,0.03,0.04]};
+const denyEdge=(dn,man)=>(nrm(dn.sp)-nrm(man.sp))+DENY.df*nrm(dn.df);   // speed against his man, and a little defence
+const denierOf=D=>[...D.court].sort((p,q)=>(q.sp+DENY.df*q.df-2*tiredOf(q))-(p.sp+DENY.df*p.df-2*tiredOf(p)))[0];
+const denyChance=(man,dn,D)=>clamp(DENY.base+DENY.sp*denyEdge(dn,man)-DENY.fit*((D.st&&D.st[dn.id])?D.st[dn.id].f:0.3*tiredOf(dn))+(DENY.mood[dn.mood]||0),0.1,0.75);
 function cleanOrders(team,rule){
   const o=team.orders&&typeof team.orders==='object'?team.orders:{};const out={};
   for(const w of ORDER_KEYS){const x=oneOrder(o[w]);const talk=x&&TONES.includes(x.talk)?x.talk:null;
@@ -280,7 +280,7 @@ const range3=p=>p.ht===undefined?-tall3(p):p.rg===undefined?-tall3(p):p.rg?RANGE
 const CAP=125,CAP_WINDOW=125,CAP_BONUS=8;   // the same line at the windows (Harry, 13 Nov 2026: "make the market cap 125M");   // measured 12 Nov 2026: at 125 the free best seven of a pool fit in 3% of pools and a drafter gives up about one good player's worth to fit; at 130 it was 11% and little sacrifice (Harry: too easy);   // seven average players are worth about 122: the draft cap leaves room for one dear player, not for seven; at the two windows (between leagues, mid-season) the cap is tighter, so a change is a trade (Harry, 12 Nov 2026)
 const CHAR_VALUE={veteran:1,easygoing:0.5,hothead:-1,worrier:-0.5};
 // the balance knobs: see the comment above `DOT` further down
-const BAL={mood:0.45,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.5,tempoFit:0.2,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.04,speedBy:[0,0.3,1],spPrice:0.9,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
+const BAL={mood:0.45,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.5,tempoFit:0.2,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
 // speed is priced closer to the other dots (Harry, 24 Nov 2026: at 0.6 a slow squad bought more attack and defence for the same
 // money and slow squads playing slow were the strongest teams in 1000 simulated leagues); x1.98 keeps the average price as it was
 function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(b.sp||p.sp)*BAL.spPrice;
@@ -501,11 +501,11 @@ function playMatch(A,B,ruleKey){
     // an injury among the named players: the bench is filled back up to the substitutes the manager named, with the best left
     if([...(T.starters||[]),...(T.subs||[])].some(id=>{const p=T.players.find(q=>q.id===id);return p&&p.inj>0;})){
       const want=Math.min(2,(T.subs||[]).length);for(const p of avail.filter(p=>!court.includes(p)&&!bench.includes(p)).sort((a,b)=>rating(b)-rating(a))){if(bench.length>=want)break;bench.push(p);}}
-    const st={};for(const p of avail)st[p.id]={pts:0,fga:0,fgm:0,a3:0,m3:0,to:0,free:0,bonus:0,bench:!court.includes(p),f:0.3*tiredOf(p),min:0,dbl:0,dblM:0,shad:0,shadM:0,reb:0,stl:0,dg:0,da:0};
+    const st={};for(const p of avail)st[p.id]={pts:0,fga:0,fgm:0,a3:0,m3:0,to:0,free:0,bonus:0,bench:!court.includes(p),f:0.3*tiredOf(p),min:0,den:0,cut:0,cutM:0,shad:0,shadM:0,reb:0,stl:0,dg:0,da:0};
     // the playing-time plan, as shares of the match, when it is whole and the rules allow substitutions
     const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&court.every(p=>T.starters.includes(p.id))&&bench.length===2&&cleanMins(T))?Object.fromEntries([...court,...bench].map(p=>[p.id,T.mins[p.id]/MINS.game])):null;
     const head=rule==='underdog'?(T.head||0):0;   // Underdog week: the lower team starts with points (set by the caller from the table)
-    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,openA:0,openM:0,playQ:0,playN:0,plan,planOff:false};
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,plan,planOff:false};
   };
   const a=mk(A),b=mk(B);
   let P=rule==='first11'?60:Math.round((POSS[A.sheet.tempo]+POSS[B.sheet.tempo])/2);
@@ -527,9 +527,15 @@ function playMatch(A,B,ruleKey){
       if(star&&R()<(late?0.6:[0,0.55,0.3][os.off]))shooter=star;
       else{const w=O.court.map(p=>p.sh+0.5);let x=R()*w.reduce((s,v)=>s+v,0);for(let i=0;i<w.length;i++){x-=w[i];if(x<=0){shooter=O.court[i];break;}}shooter=shooter||O.court[0];}
     }
+    // deny the ball: the pass to their dangerous player is often cut off, and someone else shoots; now and then he cuts behind
+    let cut=false,denier=null;
+    if(ds.guard===2&&shooter===focus&&O.court.length>1){denier=denierOf(D);
+      if(R()<denyChance(focus,denier,D)){const fs=O.st[focus.id];fs.den=(fs.den||0)+1;
+        if(R()<clamp(DENY.cut-DENY.cutSp*denyEdge(denier,focus),0.05,0.4)){cut=true;fs.cut=(fs.cut||0)+1;}
+        else{shooter=wpick(O.court.filter(p=>p!==focus),p=>p.sh+0.5);hog=false;}}}
     const sst=O.st[shooter.id];if(hog)sst.free++;
     const fx=MOODFX[shooter.mood],m=shooter.mood;
-    const isF=shooter===focus,dbl=ds.guard===2,shadow=ds.guard===1;
+    const isF=shooter===focus,deny=ds.guard===2,shadow=ds.guard===1;
     // turnover
     // A press works best on those who handle the ball badly anyway: the tall, the slow and the tired. Against quick,
     // small, fresh players it wins little. `loose` is about -1..1 and close to zero for an average player, so a press
@@ -540,7 +546,6 @@ function playMatch(A,B,ruleKey){
     pTO+=0.04*tiredOf(shooter);
     if(os.tempo===2&&m==='nervous')pTO+=0.05;
     if(ds.def===2&&m==='nervous')pTO+=0.03;
-    if(dbl&&isF)pTO+=0.03;
     if(rule==='slippery')pTO*=2;if(rule==='no_dribble')pTO*=1.4;
     if(R()<pTO){sst.to++;if(ds.def===2||rule==='defence'){D.steals++;const thief=D.st[wpick(D.court,d=>d.df+(d.mood==='angry'?1.5:0)+(d.mood==='sad'?-0.8:0)).id];thief.stl++;if(rule==='defence'){D.score++;D.rb++;thief.pts++;}}return;}
     let q=(O.lift||0)+swing(O,D);if(ds.def===2)q+=0.035+0.012*D.court.filter(d=>d.mood==='sad').length; // broke the press
@@ -563,9 +568,10 @@ function playMatch(A,B,ruleKey){
       pFB+=0.03*D.court.filter(d=>d.mood==='sad').length-(ds.boards===0?0.20:0)-(ds.tempo===0?0.08:0); // getting back, or slowing the game, takes the running out of them
     }
     if(R()<pFB){q+=0.20;forceInside=true;O.fast++;}
+    if(cut){q+=DENY.cutQ;forceInside=true;}   // a back-door cut: an easy close shot
     // who guards him
     const stp=shadow&&!forceInside?stopperOf(D):null;
-    let def;if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
+    let def;if(cut&&denier)def=denier;else if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
     const dfx=MOODFX[def.mood];
     const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for five: good shooters take them, poor ones go inside
     const zoneIn=ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0;const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
@@ -579,8 +585,8 @@ function playMatch(A,B,ruleKey){
     pm+=(q+BAL.mood*(fx[0]-dfx[3])-0.12*sst.f+0.08*D.st[def.id].f)*(three?0.67:1); // a long shot is worth more, so the same edge moves it less
     let tag=0;
     if(!forceInside){
-      if(shadow){pm+=BAL.shadow;if(isF){pm+=0.01-0.04*nrm(def.df)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;}else pm+=[0.04,0.03,0.06][os.off];}   // the shadow is a smaller bet than the double (Harry, 19 Nov 2026: it gained against every attack, about +11 against star ball, +4 against sharing, +8 against set plays; on the twenty-minute match now about +5, -2, 0, the double +9, -5, +3)
-      if(dbl){if(isF){sst.dbl++;if(R()<beatChance(shooter,sst.f,D)){tag=4;sst.beat=(sst.beat||0)+1;}else{pm-=0.14;tag=2;}}else{pm+=[0.11,0.06,0.08][os.off];tag=3;O.openA++;}} // the star may beat the double; a sharing team finds the open man, a star-ball team does not (a wrong double costs less than a right one gains since 17 Nov 2026)
+      if(shadow){pm+=BAL.shadow;if(isF){pm+=SHADOW.base-SHADOW.df*nrm(def.df)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;}else pm+=[0.04,0.03,0.06][os.off];}   // the shadow is a smaller bet than the double (Harry, 19 Nov 2026: it gained against every attack, about +11 against star ball, +4 against sharing, +8 against set plays; on the twenty-minute match now about +5, -2, 0, the double +9, -5, +3)
+      if(deny&&!isF)pm+=DENY.help[os.off];   // one defender busy denying: the others get less help
     }
     if(shooter.temp==='fighter'&&shooter.mood==='angry')pm+=0.08;   // a fighter shoots better when angry (0.11 until 14 Nov 2026: challenging a fighter was worth more than any other talk, and trash talk at fighters cost the sender 11 points; Harry: unfair)
     if(late){if(shooter.mood==='happy'||shooter.mood==='cool')pm+=0.04;if(shooter.mood==='nervous'&&!shooter.clutch)pm-=0.08;if(shooter.temp==='showoff')pm+=0.04;if(shooter.clutch)pm+=GIFT.clutch;}   // a clutch player rises in crunch time and never freezes
@@ -598,7 +604,7 @@ function playMatch(A,B,ruleKey){
       if(rule==='party'&&shooter.mood==='happy'){pts++;sst.bonus++;O.rb++;}
       if(rule==='bench'&&sst.bench){O.rb+=pts;pts*=2;}
       sst.fgm++;if(three)sst.m3++;sst.pts+=pts;O.score+=pts;if(late)sst.lateM=(sst.lateM||0)+1;   // made in crunch time (a clue to clutch players)
-      if(tag===1)sst.shadM++;if(tag===2||tag===4)sst.dblM++;if(tag===3)O.openM++;
+      if(tag===1)sst.shadM++;if(cut)sst.cutM=(sst.cutM||0)+1;
     }else{
       // the miss: a second shot for the attack, or the defence takes the ball. The rebound goes to a player: the tall
       // ones and the ones sent to crash (or to get back) take most of them.
@@ -611,8 +617,8 @@ function playMatch(A,B,ruleKey){
       if(!kept)D.st[wpick(D.court,p=>0.25+p.h+(ds.boards===0?0.3:0)+(isFat(p)?FAT.reb:0)).id].reb++;
     }
   }
-  function tire(X){const sh=X.sheet;const stp=sh.guard===1?stopperOf(X):null;
-    for(const p of X.court){X.st[p.id].min++;X.st[p.id].f=Math.min(1,X.st[p.id].f+POSS_SCALE*tireOf(p)*(0.011+(sh.tempo===2?BAL.fastTire:sh.tempo===0?-0.003:0)+(sh.def===2?0.011:0)+(sh.boards===2?0.005:0)+(sh.off===1&&p.id===X.ball?0.008:0)+(p===stp?0.008:0)));}}   // big and heavy bodies tire faster
+  function tire(X){const sh=X.sheet;const stp=sh.guard===1?stopperOf(X):sh.guard===2?denierOf(X):null;
+    for(const p of X.court){X.st[p.id].min++;X.st[p.id].f=Math.min(1,X.st[p.id].f+POSS_SCALE*tireOf(p)*(0.011+(sh.tempo===2?BAL.fastTire:sh.tempo===0?-0.003:0)+(sh.def===2?0.011:0)+(sh.boards===2?0.005:0)+(sh.off===1&&p.id===X.ball?0.008:0)+(p===stp?(sh.guard===1?SHADOW.tire:BAL.dnTire):0)));}}   // big and heavy bodies tire faster
   // The bench works like a real one: a substitute comes on for a starter who has tired enough, and only when the fresh
   // player is worth more on the court right now (dots against tiredness; under the bench rule a substitute scores
   // double, so they are worth more). Named substitutes can only help; weak ones simply stay seated. Until 11 Nov 2026
@@ -687,9 +693,9 @@ function playMatch(A,B,ruleKey){
   if(a.score===b.score)a.score++;
   return {a,b};
 }
-// after a match, the player the defence went after: the one who drew the most doubles and shadows; if nobody did, the star
+// after a match, the player the defence went after: the one who was most denied and shadowed; if nobody did, the star
 // (or the best shooter on the court)
-const dblTarget=Z=>{const ps=Z.T.players.filter(p=>Z.st[p.id]),n=p=>(Z.st[p.id].dbl||0)+(Z.st[p.id].shad||0);
+const dblTarget=Z=>{const ps=Z.T.players.filter(p=>Z.st[p.id]),n=p=>(Z.st[p.id].den||0)+(Z.st[p.id].shad||0);
   const top=[...ps].sort((p,q)=>n(q)-n(p))[0];if(top&&n(top)>0)return top;
   return Z.T.players.find(p=>p.id===Z.ball&&Z.st[p.id])||[...Z.court].sort((p,q)=>q.sh-p.sh)[0];};
 function reportLines(X,Y,won,rule){
@@ -723,11 +729,11 @@ function reportLines(X,Y,won,rule){
   const xs=X.sheet,ys=Y.sheet;
   const foc=Z=>dblTarget(Z);
   const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id];
-  if(ys.guard===2&&ms.dbl>=4&&ms.dblM/ms.dbl<0.34)bad.push([ms.dbl+5,`They double-teamed ${mf.n}: ${ms.dblM} of ${ms.dbl}.${xs.off===1?' Star ball walked straight into it.':''}`]);
-  if(ys.guard===2&&X.openM>=4)good.push([X.openM+3,`Their double team on ${mf.n} left your others open for ${X.openM} easy ones.`]);
+  if(ys.guard===2&&(ms.den||0)>=5)bad.push([ms.den+3,`They kept the ball away from ${mf.n}: ${ms.den} passes to him denied.${xs.off===1?' Star ball kept looking for him.':''}`]);
+  if(ys.guard===2&&(ms.cutM||0)>=2)good.push([ms.cutM*2+3,`${mf.n} cut behind their denial for ${ms.cutM} easy baskets.`]);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)bad.push([ms.shad+4,`Their best defender shadowed ${mf.n} all game: ${ms.shadM} of ${ms.shad}.`]);
-  if(xs.guard===2&&yst.dbl>=4&&yst.dblM/yst.dbl<0.34)good.push([yst.dbl+5,`Your double team smothered ${yf.n}: ${yst.dblM} of ${yst.dbl}.`]);
-  if(xs.guard===2&&Y.openM>=4)bad.push([Y.openM+4,`Your double team on ${yf.n} left the others open: ${Y.openM} easy baskets.${ys.off===0?' They share the ball.':''}`]);
+  if(xs.guard===2&&(yst.den||0)>=5)good.push([yst.den+3,`${denierOf(X).n} kept the ball away from ${yf.n}: ${yst.den} passes denied.`]);
+  if(xs.guard===2&&(yst.cutM||0)>=2)bad.push([yst.cutM*2+4,`${yf.n} cut behind your denial for ${yst.cutM} easy baskets.${ys.off===0?' They share the ball: little to deny.':''}`]);
   const stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad<0.3)good.push([yst.shad+4,`${stopper.n} shadowed ${yf.n} out of the game: ${yst.shadM} of ${yst.shad}.`]);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad>=0.6)bad.push([yst.shad+3,`${yf.n} scored over ${stopper.n}${stopper.mood==='angry'?', too furious to guard cleanly,':stopper.mood==='sad'?', who was sulking,':''} all afternoon.`]);
@@ -815,12 +821,12 @@ function scoutReport(X,Y,rule){
   // the star and the special guard on a star
   const foc=Z=>dblTarget(Z);
   const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id],stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
-  if(ys.guard===2&&ms.dbl>=4&&ms.dblM/ms.dbl<0.34)add(-(0.6+0.12*ms.dbl),`${mf.n} was double-teamed and made ${ms.dblM} of ${ms.dbl}.`);
-  if(ys.guard===2&&X.openM>=4)add(0.4+0.15*X.openM,`Beat the double team on ${mf.n}: ${X.openM} open baskets for the others.`);
+  if(ys.guard===2&&(ms.den||0)>=5)add(-(0.5+0.08*ms.den),`${mf.n} was kept away from the ball: ${ms.den} passes denied.`);
+  if(ys.guard===2&&(ms.cutM||0)>=2)add(0.4+0.3*ms.cutM,`${mf.n} cut behind the denial for ${ms.cutM} easy baskets.`);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)add(-(0.6+0.1*ms.shad),`${mf.n} was shadowed out of the game: ${ms.shadM} of ${ms.shad}.`);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad>=0.6)add(0.6+0.1*ms.shad,`${mf.n} scored over the shadow: ${ms.shadM} of ${ms.shad}.`);
-  if(xs.guard===2&&yst.dbl>=4&&yst.dblM/yst.dbl<0.34)add(0.6+0.12*yst.dbl,`The double team held ${yf.n} to ${yst.dblM} of ${yst.dbl}.`);
-  if(xs.guard===2&&Y.openM>=4)add(-(0.4+0.15*Y.openM),`The double team on ${yf.n} left ${Y.openM} open baskets.`);
+  if(xs.guard===2&&(yst.den||0)>=5)add(0.5+0.08*yst.den,`Kept the ball away from ${yf.n}: ${yst.den} passes denied.`);
+  if(xs.guard===2&&(yst.cutM||0)>=2)add(-(0.4+0.3*yst.cutM),`${yf.n} cut behind the denial for ${yst.cutM} easy baskets.`);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad<0.3)add(0.6+0.1*yst.shad,`${stopper.n} shadowed ${yf.n}: ${yst.shadM} of ${yst.shad}.`);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad>=0.6)add(-(0.6+0.1*yst.shad),`${yf.n} scored over ${stopper.n}'s shadow: ${yst.shadM} of ${yst.shad}.`);
   // sticking to the plan
@@ -861,7 +867,7 @@ function seasonCard(prev,leagueNo,X,Y,won){
   if(X.court.reduce((s,p)=>s+X.st[p.id].f,0)/X.court.length>=0.3)c.tired++;    // matches finished on tired legs
   if(fga>0)c.hog=Math.round((c.hog+Math.max(...xs.map(v=>v.fga))/fga)*1000)/1000;   // how much of the shooting one player does
   const star=dblTarget(X),ss=X.st[star.id];
-  if(os.guard===2){c.dn++;c.db+=ss.dbl;c.dbm+=ss.dblM;c.opn+=X.openM;}         // when their star was double-teamed
+  if(os.guard===2){c.dn++;c.db+=ss.den||0;c.dbm+=ss.cutM||0;}                  // when their star was denied the ball: passes denied, back-door baskets
   if(os.guard===1){c.sn++;c.sh+=ss.shad;c.shm+=ss.shadM;}                      // when their star was shadowed
   c.t[sh.tempo]++;c.s[sh.shots]++;c.d[sh.def]++;c.o[sh.off||0]++;c.g[sh.guard||0]++;c.b[sh.boards===undefined?1:sh.boards]++;   // the plans they chose
   return c;
@@ -1012,4 +1018,4 @@ function aftermath(team,X,won,conceded){
   for(const x of ups)moves.push(x);
   return moves;
 }
-function sheetWords(s){return [['slow','steady','fast'][s.tempo],['inside','mixed','outside'][s.shots],['share','star ball','set plays'][s.off||0],['man','zone','press'][s.def],['','shadow','double'][s.guard||0],['get back','','crash'][s.boards===undefined?1:s.boards]].filter(Boolean).join(' · ');}
+function sheetWords(s){return [['slow','steady','fast'][s.tempo],['inside','mixed','outside'][s.shots],['share','star ball','set plays'][s.off||0],['man','zone','press'][s.def],['','shadow','deny'][s.guard||0],['get back','','crash'][s.boards===undefined?1:s.boards]].filter(Boolean).join(' · ');}

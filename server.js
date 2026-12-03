@@ -754,10 +754,16 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       {const e=overCap(mine,CAP);if(e)return {error:e};}
       if(name.toLowerCase()===CFG.HOUSE_NAME.toLowerCase()||await store.nameTaken(name.toLowerCase()))return {error:'That team name is taken. Try another.'};
       // a player already taken by a team that joined in the meantime (two people on one connection see the same fourteen)
-      // becomes a different player: a fresh name, a fresh face and outfit, a fresh favourite and hated talk; the dots,
-      // body and character stay, so the price the manager drafted under the cap stays (Harry, 20 Nov 2026: no twins).
+      // is replaced by a completely fresh player: new name, body, dots, character, age and hidden traits, of a price as close
+      // as possible to his and never higher, so the squad stays under the cap (Harry, 3 Dec 2026: not even a twin in disguise).
       // The other open pools do not count here, they were made to avoid this one.
-      {const taken=await takenNames(store,false);for(const p of mine)if(taken.has(p.n)){usedNames.clear();for(const x of taken)usedNames.add(x);for(const q of mine)usedNames.add(q.n);p.n=makeName();taken.add(p.n);newLooks(p);quirks(p);}}
+      {const taken=await takenNames(store,false);
+        for(let i=0;i<mine.length;i++){const p=mine[i];if(!taken.has(p.n))continue;
+          usedNames.clear();for(const x of taken)usedNames.add(x);for(const q of mine)usedNames.add(q.n);
+          const v=valueOf(p);let best=null;
+          for(let t=0;t<400;t++){const q=makePlayer();const d=v-valueOf(q);if(d>=0&&(!best||d<v-valueOf(best)))best=q;else usedNames.delete(q.n);if(best&&v-valueOf(best)<0.5)break;}
+          if(best){best.id=p.id;mine[i]=best;taken.add(best.n);}
+          else{p.n=makeName();taken.add(p.n);newLooks(p);quirks(p);}}}   // (never seen: no cheaper player in 400 draws)
       const fresh=newTeamRow(h,name,mine,lg.no,now,req.kit);enforceRule(fresh.data,lg.rule);fresh.pub.sv=squadValue(mine);
       try{row=await store.insertTeam(fresh);}
       catch(e){   // the same manager joining twice at once (two taps, two devices), or two managers taking one name at once
