@@ -90,7 +90,7 @@ begin
    where id = 1;
   delete from b3_pools where created_at < now() - interval '14 days';
   if p_reset then   -- (until 4 Dec 2026 the matches of the league that just ended were deleted here. Since SQL 5 at the end
-                    -- of this file the trigger b3_keep_matches skips every delete of a match: all scores of every league stay.)
+                    -- of this file the trigger b3_keep_matches skips the delete; since SQL 6 a league's matches go one week after its last match.)
     delete from b3_matches where league_no = (p_league->>'no')::int - 1;
   end if;
 end $$;
@@ -152,3 +152,32 @@ end $$;
 drop trigger if exists b3_keep_matches on public.b3_matches;
 create trigger b3_keep_matches before delete on public.b3_matches
   for each row execute function public.b3_keep_matches();
+
+-- 3nD Basketball, SQL 6 (4 Dec 2026): a league's matches stay for one week after its last match, then they go.
+-- Replaces the guard of SQL 5. A match can be deleted only when its league has ended (an older league
+-- than the one in b3_league) AND that league's last match was played more than 7 days ago.
+-- The clean-up runs by itself whenever a new match day is saved. Run once in Supabase > SQL Editor.
+create or replace function public.b3_keep_matches() returns trigger language plpgsql as $$
+begin
+  if old.league_no < (select no from public.b3_league where id = 1)
+     and (select max(played_at) from public.b3_matches where league_no = old.league_no) < now() - interval '7 days'
+  then return old;   -- an ended league, over a week ago: the delete goes ahead
+  end if;
+  return null;       -- otherwise the match stays
+end $$;
+drop trigger if exists b3_keep_matches on public.b3_matches;
+create trigger b3_keep_matches before delete on public.b3_matches
+  for each row execute function public.b3_keep_matches();
+
+create or replace function public.b3_clear_old_matches() returns trigger language plpgsql as $$
+begin
+  delete from public.b3_matches
+   where league_no in (select league_no from public.b3_matches
+                        where league_no < (select no from public.b3_league where id = 1)
+                        group by league_no
+                       having max(played_at) < now() - interval '7 days');
+  return null;
+end $$;
+drop trigger if exists b3_clear_old_matches on public.b3_matches;
+create trigger b3_clear_old_matches after insert on public.b3_matches
+  for each statement execute function public.b3_clear_old_matches();
