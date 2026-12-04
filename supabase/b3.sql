@@ -89,8 +89,8 @@ begin
          vote_opts = p_league->'vote_opts', final = p_league->'final', busy_until = null
    where id = 1;
   delete from b3_pools where created_at < now() - interval '14 days';
-  if p_reset then   -- the matches of the league that just ended are deleted, scores, reports and box scores, its last match day
-                    -- included (Harry, 11 Nov 2026). What stays: the teams with their players, the champion and the record.
+  if p_reset then   -- (until 4 Dec 2026 the matches of the league that just ended were deleted here. Since SQL 5 at the end
+                    -- of this file the trigger b3_keep_matches skips every delete of a match: all scores of every league stay.)
     delete from b3_matches where league_no = (p_league->>'no')::int - 1;
   end if;
 end $$;
@@ -141,3 +141,14 @@ on conflict (key) do update set value = excluded.value;
 -- select no, match_no, to_timestamp(next_match_at/1000) as next_match, rule from public.b3_league;
 -- select name, pts, w, l, is_house, (select name from public.b3_teams o where o.id = t.next_opp) as next_opponent, to_timestamp(last_seen/1000) as last_seen from public.b3_teams t order by pts desc;
 -- select league_no, match_no, a_name, score_a, score_b, b_name, rule, played_at from public.b3_matches order by id desc limit 20;
+
+-- 3nD Basketball, SQL 5 (4 Dec 2026): keep every match of every league.
+-- Until now the matches of a league were deleted when it ended. From now on they stay, so the scores
+-- of every match day can still be browsed after a league ends. Run once in Supabase > SQL Editor.
+create or replace function public.b3_keep_matches() returns trigger language plpgsql as $$
+begin
+  return null;   -- skip the delete: the match stays
+end $$;
+drop trigger if exists b3_keep_matches on public.b3_matches;
+create trigger b3_keep_matches before delete on public.b3_matches
+  for each row execute function public.b3_keep_matches();
