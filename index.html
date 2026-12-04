@@ -1602,7 +1602,7 @@ function renderHelp(){
   <li><b>Look back.</b> With "Earlier" and "Later" you can read the reports of every earlier match day, also those of a league that ended less than a week ago.</li>
   <li><b>A team's season.</b> Tap a team's name in the table to see every match it played in this league in one list, latest first, with its plan, half-time, trash talk, strong and weak points and box score each time, and its league so far in numbers. The best way to spot what a team keeps doing.</li></ul>
   <p><b>The box score.</b> Under your result, and under every team in the match reports, a table gives each player's numbers from that match: <b>On</b> (the share of the match they were on the court), <b>Pts</b>, <b>Shots</b> made of taken, <b>3s</b> made of taken, <b>Reb</b> (rebounds: the tall take most, more if sent to crash), <b>Stl</b> (steals: only a press or Defenders' week steals the ball, other ball losses are the attacker's own), <b>Lost</b> (ball losses) and <b>Stops</b>: of the shots that player guarded, how many missed. A player with 2 of 9 stops is being hunted. A substitute who did not come on is marked "did not play".</p>
-  <p><b>A league's matches stay for a week after it ends.</b> Scores, reports and box scores of every match day can still be read for one week after the league's last match: in the match reports, "Earlier" goes back into the league that just ended. After that week they are deleted. What always stays is every team with its players, each league's champion, and each team's record line of every league (section 13).</p>
+  <p><b>A league's matches stay for a week after it ends.</b> Scores, reports and box scores of every match day can still be read for one week after the league's last match: in the match reports, "Earlier" goes back into the league that just ended. In the League tab its final table stays on show until the new league's third match day: tap a team there to see its whole season in that league. After that week the matches are deleted. What always stays is every team with its players, each league's champion, and each team's record line of every league (section 13).</p>
   <p>Match reports are part of the online league; the box score is also shown in practice.</p>
   <h4><i>13</i>The league</h4>
   <p>There are <b>four leagues a year</b>, one for each season. Each lasts three months, about 35 to 39 matches, three a week: Sunday, Wednesday and Friday. The last three weeks are the <b>play-offs</b> (section 14): the play-off winner is the champion. Before the first Winter League there is one shorter trial league (League 1), three matches a week, in which every team meets every other once.</p>
@@ -1676,12 +1676,12 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let RD=null,RD_KEY='',RD_BUSY=false;
 // one team's season: every match of this league in one list (tap a team in the table)
 let TV=null,TV_BUSY=false;
-async function loadTeam(id){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
+async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',league?{id,league}:{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
 function teamSeasonHtml(){
   if(!TV)return '';
   if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">Close</button></div>`;
   const mine=S.me?S.me.id:null;
-  let h=`<div class="card" style="margin-bottom:16px"><h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points · squad value ${money(TV.sv)}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
+  let h=`<div class="card" style="margin-bottom:16px"><h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
   if(TV.sc&&TV.sc.n>=2)h+=leagueSoFarHtml(TV.sc);
   for(const m of [...TV.matches].reverse()){const won=m.us>m.them,r=m.side;
     h+=`<details class="rd" open><summary><span>Match ${m.match}</span><span class="scb">${m.us}–${m.them}</span><span>${won?'beat':'lost to'} ${kitChip(m.theirs.kit)}${esc(m.opp)}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule).txt)}</span></summary>
@@ -1737,6 +1737,14 @@ function leagueSoFarHtml(sc){
     <div class="small" style="margin-top:2px;color:var(--ink)">Per match: loses the ball ${r1(sc.to)} times · ${r1(sc.fb)} fast breaks, outrun on ${r1(sc.ofb)} · second shots ${r1(sc.sec)} for, ${r1(sc.osec)} against. Close shots ${pc(sc.m2,sc.a2)}, long shots ${pc(sc.m3,sc.a3)}; teams against them: close ${pc(sc.om2,sc.oa2)}, long ${pc(sc.om3,sc.oa3)}.</div></div>`;
 }
 // every team's titles: how many leagues it has won, of how many it finished (the server counts when a league ends)
+// the final table of the league that ended last (4 Dec 2026): every team, and while its matches are kept (a week) a tap opens that team's season
+function endedTableHtml(){
+  if(!ONLINE||!V||!V.league)return '';const lf=V.league.final;if(!lf||!lf.table||!lf.table.length||lf.no!==V.league.no-1||V.league.match_no>3)return '';   // until the new league's third match day, about when the old matches go
+  const pm=x=>Number.isFinite(x.pf)&&Number.isFinite(x.pa)?(x.pf-x.pa>0?'+':'')+(x.pf-x.pa):'';
+  let h=`<div class="card" style="margin-bottom:16px"><h3>${esc(lf.name||'The last league')}: final table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th><th class="n">+/−</th><th class="n">Pts</th></tr>`;
+  lf.table.forEach((x,i)=>{h+=`<tr class="${S.me&&(x.id===S.me.id||(!x.id&&x.name===S.me.name))?'me':''}"><td>${i+1}</td><td>${x.id?`<span class="tlink" data-team="${x.id}" data-lg="${lf.no}">${esc(x.name)}</span>`:esc(x.name)}${x.name===lf.champion?' 🏆':''}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${pm(x)}</td><td class="n"><b>${x.pts}</b></td></tr>`;});
+  return h+`</table><div class="small">${lf.table.some(x=>x.id)?'Tap a team to see its whole season in '+esc(lf.name||'that league')+': every match, its plan, strong and weak points and box scores. They are kept for a week after the league ended.':''}</div></div>`;
+}
 function hallHtml(){
   if(!ONLINE||!V)return '';
   const hall=((V.league.final&&V.league.final.hall)||[]).filter(t=>t.won>0);   // only teams that have won a league (Harry, 23 Nov 2026)
@@ -1754,6 +1762,7 @@ function renderLeague(){
   h+=poHtml();
   h+=weekHtml();
   h+=roundHtml();
+  h+=endedTableHtml();
   h+=`<div class="row" style="margin-top:0"><div class="card"><h3>${LG()} table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th>${nbaTable()?'<th class="n">PCT</th><th class="n">GB</th>':''}<th class="n">+/−</th>${nbaTable()?'':'<th class="n">Pts</th>'}</tr>`;
   const TB=table(),need=nbaTable()?tableNeed(TB,regLen()):0,lead=nbaTable()?TB.find(t=>(t.w+t.l)>=need):null;let shortSeen=false;
   const zoneOf=(()=>{const po=poInfo();if(!po)return ()=>null;if(S.poPos)return (t)=>(S.poPos.get(t.id)||{}).cup||null;const n=table().length,ts=n>=8?8:n>=6?6:n>=4?4:n>=2?2:0;return (t,i)=>i<ts?'t':null;})();let zPrev=null;
@@ -1767,7 +1776,7 @@ function renderLeague(){
     ?`<button id="toPractice" style="font-size:13px">Go to practice mode</button><button id="showKey" style="font-size:13px">Play this team on another device</button>${V&&V.league&&V.league.no>=2?'<button id="newTeam" style="font-size:13px;opacity:.75">Start a new team</button>':''}`
     :`<button id="toOnline" style="font-size:13px">Go to the online league</button><button id="wipe" style="font-size:13px;opacity:.7">Start a new practice game (wipes this one)</button>`)+installHtml()+`</div>`;
   $('league').innerHTML=h;
-  $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>loadTeam(e.dataset.team));
+  $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0));
   $('league').querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{S.poCup=b.dataset.cup;renderLeague();});
   $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));if($('tvClose'))$('tvClose').onclick=()=>{TV=null;renderLeague();};
   wireKitPicker($('league'),KIT,k=>{if(ONLINE)goOnline('kit',{kit:k});else{S.me.kit=k;save();renderLeague();}});
