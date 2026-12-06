@@ -83,6 +83,9 @@ function newPlayers(n,avoid){
   return out;
 }
 // the computer team's seven, like everyone's, fit under the cap: the best seven of a pool that do
+// a season league bans nobody for trash talk (TRASH_BAN false): a ban still standing from League 1's last match is lifted
+// (Harry, 6 Dec 2026: six teams were banned in the Winter League for trash talk sent in League 1)
+function seasonBanGone(d,no){if(CFG.TRASH_BAN||!isSeasonal(no)||!d||!((d.ban||0)>0))return false;d.ban=0;d.banFor=null;return true;}
 function capSeven(pool,cap){const ps=[...pool].sort((a,b)=>rating(b)-rating(a));const out=[];let v=0;
   for(const p of ps){if(out.length<7&&v+valueOf(p)<=cap){out.push(p);v+=valueOf(p);}}
   if(out.length===7)return out;
@@ -462,6 +465,7 @@ async function runMatchday(store,lg,now){
     const ordersOf=T=>{const o=T.data.orders||{};return ORDER_KEYS.some(w=>o[w])?{behind:o.behind||null,close:o.close||null,ahead:o.ahead||null}:null;};
     const before={a:{st:[...A.data.starters],ball:A.data.ball,sheet:{...A.data.sheet},orders:ordersOf(A)},b:{st:[...B.data.starters],ball:B.data.ball,sheet:{...B.data.sheet},orders:ordersOf(B)}};
     // trash talk: the last word before tip-off. Each side's line (if any) lands on the other team's players; the sender is banned next match.
+    seasonBanGone(A.data,lg.no);seasonBanGone(B.data,lg.no);   // a ban left from League 1 does not reach the Winter League (6 Dec 2026)
     const wasBanned={a:(A.data.ban||0)>0,b:(B.data.ban||0)>0};
     const trash={a:null,b:null};
     for(const [X,Y,k] of [[A,B,'a'],[B,A,'b']]){let t=X.data.trash;X.data.trash=null;
@@ -831,6 +835,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       if(!rests){await store.attach(row.id,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}
   }
   const d=row.data;let extra=null,dirty=false;
+  if(seasonBanGone(d,lg.no))dirty=true;
   if(now-row.last_seen>3600000){row.last_seen=now;dirty=true;}
   if(out&&['talk','teamtalk','plan','vote'].includes(a))return {error:'Your team is not in '+(isSeasonal(lg.no)?'the ':'')+leagueName(lg.no,lg.next_match_at,true)+' yet. Enter the league first.'};
   // a banned coach is kept away from the players for one match: no talks, no team talk, no half-time talk, no trash talk (the plan is set as usual)
