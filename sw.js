@@ -1,7 +1,7 @@
 // 3nD Basketball service worker: network first for the page so updates win, cache as a fallback when offline.
 // Bump CACHE_NAME whenever the shell changes.
-const CACHE_NAME = 'b3-2026.12.06-1842';
-const ASSETS = ['./', 'index.html', 'engine.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE_NAME = 'b3-2026.12.06-1848';
+const ASSETS = ['./', 'index.html', 'engine.js', 'manifest.json', 'icons/logo-192.png', 'icons/logo-512.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -39,7 +39,7 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
   e.waitUntil(self.registration.showNotification(d.t || '3nD Basketball', {
     body: d.b || 'Your match has been played. Open the game to see the result.',
-    icon: 'icons/icon-192.png',
+    icon: 'icons/logo-192.png',
     tag: d.tag || 'b3-result',
     data: { url: './' }
   }));

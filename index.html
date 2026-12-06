@@ -9,15 +9,15 @@
 <meta property="og:title" content="3nD Basketball">
 <meta property="og:description" content="You are the coach. Talk to your players, set the tactics, matches on fixed evenings.">
 <meta property="og:url" content="https://chamitro.github.io/3nD-Basketball/">
-<meta property="og:image" content="https://chamitro.github.io/3nD-Basketball/icons/icon-512.png">
+<meta property="og:image" content="https://chamitro.github.io/3nD-Basketball/icons/logo-512.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff9f1c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="3nD Basketball">
-<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-logo-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-logo.png">
 <style>
   :root{--ink:#2b2233;--paper:#fff6e3;--card:#ffffff;--orange:#ff9f1c;--yellow:#ffd23f;--teal:#2ec4b6;--pink:#ff5d8f;--blue:#4d9de0;--green:#6bcb77;--red:#ef476f;--soft:#6b6477}
   *{box-sizing:border-box}
@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.06-1842"></script>
+<script src="engine.js?v=2026.12.06-1848"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -626,7 +626,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.06-1842';   // stamped by build.py
+const APP_VERSION='2026.12.06-1848';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
