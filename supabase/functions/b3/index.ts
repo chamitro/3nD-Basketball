@@ -1108,7 +1108,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='2dee9263';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='24c1d175';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1403,6 +1403,17 @@ function useWeek(active,house,met,no,m){
 // the Winter code does at the end of League 1: every team gets the fresh draft (fourteen new players, seven to pick) and is
 // out of League 2 until it enters again through it; the computer team gets new players; injuries heal, energy is full; the
 // lower half gets the cap bonus; League 2 starts on its set date. A short lock keeps two requests from doing it at once.
+// The full final table of an ended league, worked out from its matches (they stay a week after it ends, SQL 6, 4 Dec 2026):
+// the old code kept only the top ten, without points scored and let in. Regular-season games only; the computer team is left out
+// of the table (its games still count for the teams that played it). Null when the matches are gone.
+async function fullTable(store,L,teams){
+  const res=await store.leagueResults(L);if(!res||!res.length)return null;
+  const by=new Map(),row=id=>{if(!by.has(id)){const t=teams.find(x=>x.id===id);by.set(id,t&&!t.is_house?{id,name:t.name,w:0,l:0,pf:0,pa:0,pts:0}:null);}return by.get(id);};
+  for(const m of res){if(m.po)continue;const A=row(m.a),B=row(m.b),won=m.score_a>m.score_b;
+    if(A){A.pf+=m.score_a;A.pa+=m.score_b;if(won){A.w++;A.pts+=3;}else A.l++;}
+    if(B){B.pf+=m.score_b;B.pa+=m.score_a;if(!won){B.w++;B.pts+=3;}else B.l++;}}
+  return [...by.values()].filter(Boolean).sort(standing);
+}
 const lateSwitchDue=lg=>lg&&lg.match_no===1&&CFG.REDRAFT_AFTER.includes(lg.no-1)&&lg.final&&lg.final.no===lg.no-1&&!lg.final.fresh;
 async function lateSwitch(store,now){
   if(!store.lockFree||!(await store.lockFree(now)))return;
@@ -1418,7 +1429,9 @@ async function lateSwitch(store,now){
     for(const p of d.players||[]){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}
     if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};d.capBonus=d.final.place>Math.ceil(d.final.of/2)?CAP_BONUS:0;}
   }
+  const full=await fullTable(store,ended,teams);   // every team of League 1 in the final table, not only the top ten
   lg.final={...lg.final,top:lg.final.top||champ,fresh:true};
+  if(full&&full.length)lg.final.table=full;
   if(CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];
   lg.busy_until=null;
   await store.commit({league:lg,teams,matches:[],reset:false});   // writes everything and frees the lock
@@ -1642,7 +1655,7 @@ async function runMatchday(store,lg,now){
     // the all-time list: how many leagues each team has won, of how many it finished
     const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
-    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:tbl.slice(0,10).map(t=>({name:t.name,w:t.w,l:t.l,pts:t.pts})),hall};
+    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts})),hall};   // the whole table (4 Dec 2026), each team openable while its matches are kept
     // Everyone goes back to zero, and nobody is in the next league yet: a team is in it once its manager enters it.
     // (league_no of a manager's team is the last league it entered; only the house team moves on by itself)
     for(const t of rows){t.w=t.l=t.pf=t.pa=t.pts=0;t.pub={...t.pub,lw:null};if(t.is_house)t.league_no=lg.no+1;}
@@ -1753,11 +1766,14 @@ const ROUND_MAX=60;   // matches sent for one match day
 // one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
 async function teamView(store,lg,req){
   const id=req.id;if(typeof id!=='string'&&typeof id!=='number')return {error:'bad team'};
-  const t=await store.teamById(id);if(!t||(t.league_no!==lg.no&&!t.is_house))return {error:'No such team in this league.'};
+  const L=Number.isInteger(req.league)&&req.league>0&&req.league<lg.no?req.league:lg.no;   // an ended league: its season while its matches are kept (a week, SQL 6)
+  const t=await store.teamById(id);if(!t||(L===lg.no&&t.league_no!==lg.no&&!t.is_house))return {error:'No such team in this league.'};
+  const fin=L<lg.no&&lg.final&&lg.final.no===L&&(lg.final.table||[]).find(x=>x.id===t.id);if(L<lg.no&&!fin)return {error:'That league\'s season is no longer kept.'};
   const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
-  const rows=await store.teamMatches(lg.no,t.id);
+  const rows=await store.teamMatches(L,t.id);
+  if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
-  return {id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:t.w,l:t.l,pf:t.pf,pa:t.pa,sv:squadValue(t.data.players),sc:t.pub.sc&&t.pub.sc.lg===lg.no?t.pub.sc:null,league:lg.no,lname:leagueName(lg.no,lg.next_match_at),matches};
+  const S0=fin||t;return {id:t.id,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }
 async function roundView(store,req){
   let L=Number.isInteger(req.league)&&req.league>0?req.league:null,M=Number.isInteger(req.match)&&req.match>0?req.match:null;
