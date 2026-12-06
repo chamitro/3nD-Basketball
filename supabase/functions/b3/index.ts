@@ -1110,7 +1110,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='bbcc67c2';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='4a7a783b';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1201,6 +1201,22 @@ function nameFit(name){
 // the letters on a home-made badge: the same insults as team names, and initials that are insults on their own
 const BAD_INITIALS=['KKK','SS','NIG','FCK','FUK','FUC','SEX','ASS','XXX','WTF','STFU','MLK','MLKA','PTN','GMW','GMT'];
 const badgeFit=t=>!t||(nameFit(t)&&!BAD_INITIALS.includes(String(t).toUpperCase()));
+// league leaders (Harry, 7 Dec 2026: "tables with top scorers and top defenders"): each team keeps a small tally of its players'
+// regular-season numbers in pub.ld = {lg, p:{id:[name, games, points, stops, steals, rebounds, shots guarded]}}; a player who
+// left the squad drops out. Built from the box score of every match, so the match itself is untouched.
+function leadCard(prev,no,X,players){const c={lg:no,p:prev&&prev.lg===no&&prev.p?{...prev.p}:{}};
+  for(const p of players){const z=X.st[p.id];if(!z||!(z.min>0))continue;const o=c.p[p.id]||[p.n,0,0,0,0,0,0];
+    c.p[p.id]=[p.n,o[1]+1,o[2]+(z.pts||0),o[3]+((z.dg||0)-(z.da||0)),o[4]+(z.stl||0),o[5]+(z.reb||0),o[6]+(z.dg||0)];}
+  const ids=new Set(players.map(p=>String(p.id)));for(const id of Object.keys(c.p))if(!ids.has(String(id)))delete c.p[id];
+  return c;}
+// the top ten of the league: points a game, and stops plus steals a game; a player needs half the games of the busiest player
+function leadersOf(tbl,no){const all=[];
+  for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)continue;
+    for(const [id,v] of Object.entries(ld.p||{}))all.push({id:+id,n:v[0],team:t.name,tid:t.id,kit:kitOf(t.pub.kit,t.name),g:v[1],pts:v[2],stops:v[3],stl:v[4],reb:v[5],gd:v[6]});}
+  if(!all.length)return null;const minG=Math.ceil(Math.max(...all.map(x=>x.g))/2),ok=all.filter(x=>x.g>=minG&&x.g>0);
+  const r1=v=>Math.round(v*10)/10,top=(f,tie)=>[...ok].sort((a,b)=>f(b)-f(a)||tie(b)-tie(a)||(a.n<b.n?-1:1)).slice(0,10);
+  return {minG,scorers:top(x=>x.pts/x.g,x=>x.pts).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,pts:x.pts,ppg:r1(x.pts/x.g)})),
+    defenders:top(x=>(x.stops+x.stl)/x.g,x=>x.stops+x.stl).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,stops:x.stops,stl:x.stl,gd:x.gd,dpg:r1((x.stops+x.stl)/x.g)}))};}
 function threeRules(not){return RULES.filter(r=>r.k!==not).sort(()=>R()-0.5).slice(0,3).map(r=>r.k);}
 const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 
@@ -1595,7 +1611,7 @@ async function runMatchday(store,lg,now){
         X.data.last={league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,won,lines,moves,oppSheet:theirs.sheet,oppKit:kitOf(Y.pub.kit,Y.name),oppHalf:null,half,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs),oppBox:boxOf(ys)};}
       // pub.rep: this team's last match as everybody may see it (shown to its next opponent)
       // pub.sc: this team's league so far in numbers (one small record, updated after each match)
-      X.pub={...X.pub,ls:mine.sheet,lw:won,st:mine.st,ball:mine.ball,sc:seasonCard(X.pub.sc,lg.no,xs,ys,won),rep:{league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,half,trash:sent?sent.line:null}};
+      X.pub={...X.pub,ls:mine.sheet,lw:won,st:mine.st,ball:mine.ball,sc:seasonCard(X.pub.sc,lg.no,xs,ys,won),ld:X.is_house||pday>0?X.pub.ld:leadCard(X.pub.ld,lg.no,xs,X.data.players),rep:{league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,half,trash:sent?sent.line:null}};
       rec.detail[X===A?'a':'b']={kit:kitOf(X.pub.kit,X.name),sheet:mine.sheet,half,trash:sent?{line:sent.line,rattled:sent.rattled,fired:sent.fired}:null,lines,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs)};
     }
     matches.push(rec);
@@ -1762,7 +1778,7 @@ async function makeView(store,row,lg,now,extra){
     me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
-    opp,week:weekView(lg,tbl,row,await store.house()),table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no)})),teams:tbl.length,...(extra||{})};
+    opp,week:weekView(lg,tbl,row,await store.house()),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no)})),teams:tbl.length,...(extra||{})};
 }
 
 // ───────────────────────── match reports ─────────────────────────

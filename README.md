@@ -351,3 +351,11 @@ long shots for five favour good shooters in accuracy and in who takes them (shoo
 - Hidden gifts (28 Nov 2026): about one player in twelve is clutch (`p.clutch`: +GIFT.clutch on shots in crunch time, never freezes when anxious) and one in twelve a big-game player (`p.biggame`: +GIFT.big on shots in play-off games, `team.poGame` set by the server). Hidden (ownPlayer deletes them); the report says who made 2+ shots in crunch time. On the star: clutch +3.8 points of win chance a match, big-game +4.8 in play-off games.
 - Start a new team (28 Nov 2026): action `newteam` (season leagues, not in the play-offs, once per league via `data.born`): the team retires (store.retireTeam: league_no 0, a new key_hash, name_lc freed, record kept) and its opponent is attached anew; the manager drafts like a newcomer, the same name allowed. Test: localseason/newteam_test.js.
 - A new name at the start of every league (1 Dec 2026, Harry's friends: like a club with a new sponsor): the enter action takes req.name whenever a team enters a new league (not only at the fresh draft); same checks; d.formerly remembers the old names. Test: localseason/rename_every_league_test.js.
+
+## League leaders (7 Dec 2026)
+
+Each team's `pub.ld` = `{lg, p:{id:[name, games, points, stops, steals, rebounds, shots guarded]}}`, added to after every
+regular-season match from the box score (`leadCard`, server.js; play-off games and the computer team are left out; a player who
+leaves the squad drops out). The view sends `leaders` (`leadersOf`): the top ten scorers by points a game and the top ten defenders
+by stops (shots guarded that missed) plus steals a game, for players with at least half the games of the busiest player. Shown
+as "League leaders" in the Table tab. No match code changed.
