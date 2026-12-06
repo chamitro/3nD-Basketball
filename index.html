@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.06-2005"></script>
+<script src="engine.js?v=2026.12.06-2026"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -631,7 +631,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.06-2005';   // stamped by build.py
+const APP_VERSION='2026.12.06-2026';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -721,16 +721,41 @@ const inkOn=hex=>lum(hex)>0.45?INK:'#fff';
 function KIT(){return S.kitPreview?kitOf(S.kitPreview,''):S.me?kitOf(S.me.kit,S.me.name):kitOf(S.draftKit,'');}
 // a team's badge on its two colours, to stand next to its name
 // a home-made badge (28 Nov 2026): the team's letters on its shape, the shirt colour inside and the trim colour around
-const BADGE_PATHS=['M12 1.6a10.4 10.4 0 1 0 0.01 0Z','M12 1.5 21.5 4.6V11c0 6-4.4 10-9.5 11.5C6.9 21 2.5 17 2.5 11V4.6Z','M12 1.3 22.7 12 12 22.7 1.3 12Z','M12 1.4 21.6 6.8v10.4L12 22.6 2.4 17.2V6.8Z'];
-const badgeSvg=k=>{const p=BADGE_PATHS[k.s||0]||BADGE_PATHS[0],n=k.t.length,fs=n===1?11:n===2?9:7;
-  return `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-label="${esc(k.t)}"><path d="${p}" fill="${KIT_COLS[k.a]}" stroke="${KIT_COLS[k.b]}" stroke-width="3.2"/><path d="${p}" fill="none" stroke="#2b2233" stroke-width="1.2"/><text x="12" y="${12+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="900" font-family="system-ui,sans-serif" fill="${inkOn(KIT_COLS[k.a])}">${esc(k.t)}</text></svg>`;};
+const BADGE_PATHS=['M12 1.6a10.4 10.4 0 1 0 0.01 0Z','M12 1.5 21.5 4.6V11c0 6-4.4 10-9.5 11.5C6.9 21 2.5 17 2.5 11V4.6Z','M12 1.3 22.7 12 12 22.7 1.3 12Z','M12 1.4 21.6 6.8v10.4L12 22.6 2.4 17.2V6.8Z',
+  'M12.00 1.50 15.88 7.56 22.84 9.38 18.28 14.94 18.70 22.12 12.00 19.50 5.30 22.12 5.72 14.94 1.16 9.38 8.12 7.56Z',   // star
+  'M5.5 2h13a3.5 3.5 0 0 1 3.5 3.5v13a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18.5v-13A3.5 3.5 0 0 1 5.5 2Z',   // square
+  'M2.5 2.5h19V10c0 6.5-4.5 10.5-9.5 12.2C7 20.5 2.5 16.5 2.5 10Z',   // round shield
+  'M2 2.5h20L12 22.5Z',   // pennant
+  'M12 1.6a10.4 10.4 0 1 0 0.01 0Z',   // ball (the circle with seams)
+  'M2.5 3.2 7 1.6 12 3.6 17 1.6 21.5 3.2V11c0 6-4.4 10-9.5 11.5C6.9 21 2.5 17 2.5 11Z'];   // crest
+// where the letters sit in each shape (the star and the pennant have their room higher or lower)
+const BADGE_TEXT_Y=[12,12,12,12,13.4,12,11.4,8.6,12,11.6];
+// with a symbol: [symbol centre y, symbol size, letters centre y] per shape
+const BADGE_SYM_AT=[[7.6,7,15.6],[7.6,7,15.2],[8.4,5.6,14.9],[7.8,7,15.6],[9.6,5.6,15.3],[7.4,7.5,15.8],[7.2,7.5,14.6],[5.7,5,10.6],[7.6,7,15.6],[7.8,7,14.8]];
+// the symbols behind the letters, drawn in a 10x10 box (6 Dec 2026)
+const BADGE_SYM_PATHS=['M5 .4a4.6 4.6 0 1 0 .01 0Z',   // ball (seams drawn on top)
+  'M5.00 0.40 6.23 3.60 9.66 3.79 7.00 5.95 7.88 9.26 5.00 7.40 2.12 9.26 3.00 5.95 0.34 3.79 3.77 3.60Z',   // star
+  'M.8 8.6 1.3 2.6 3.6 5.3 5 1.4 6.4 5.3 8.7 2.6 9.2 8.6Z',   // crown
+  'M5 .3C7.3 2.9 8.8 4.6 8.8 6.6A3.8 3.8 0 0 1 1.2 6.6C1.2 4.9 2.2 3.8 3.1 2.9 3.2 4.5 3.9 5.3 4.6 5.4 4.1 3.6 4.3 1.9 5 .3Z',   // flame
+  'M6.4.3 1.6 5.8h3.2L3.6 9.7 8.4 4.1H5.2Z',   // bolt
+  'M.5 7C2.2 2.6 5.8.9 9.6 1.1 8.7 2.4 7.6 3 6.3 3.3 7.6 3.4 8.5 3.9 8.9 4.5 7.6 5.1 6.3 5.3 5 5.3 6.1 5.7 6.8 6.2 7.1 6.9 4.9 7.9 2.8 8.1.5 7Z',   // wing
+  'M6.6.6A4.5 4.5 0 1 0 9.4 7.6 3.7 3.7 0 0 1 6.6.6Z',   // moon
+  'M5 9.2 1 5.2A2.4 2.4 0 0 1 5 2.2 2.4 2.4 0 0 1 9 5.2Z'];   // heart
+const BALL_SEAMS='M.4 5h9.2M5 .4v9.2M1.9 1.6q2.6 3.4 0 6.8M8.1 1.6q-2.6 3.4 0 6.8';
+const badgeSvg=k=>{const si=k.s||0,p=BADGE_PATHS[si]||BADGE_PATHS[0],n=k.t.length,A=KIT_COLS[k.a],B=KIT_COLS[k.b],ink=inkOn(A),y=Number.isInteger(k.y)?k.y:-1;
+  // with a symbol: the symbol on top, the letters smaller under it (BADGE_SYM_AT: the symbol's centre and size, the letters' centre, per shape)
+  const at=y>=0?BADGE_SYM_AT[si]:null,fs=(n===1?11:n===2?9:7)*(si===4||si===7?0.85:1)*(at?(n>2&&(si===2||si===4||si===7)?0.62:0.72):1),ty=at?at[2]:(BADGE_TEXT_Y[si]||12);
+  const seams=si===8?`<path d="M1.6 12h20.8M12 1.6v20.8M5.2 4.2q5 7.8 0 15.6M18.8 4.2q-5 7.8 0 15.6" fill="none" stroke="${B}" stroke-width="1.1" opacity=".7"/>`:'';   // the ball shape
+  const sym=at?`<g transform="translate(${(12-at[1]/2).toFixed(2)} ${(at[0]-at[1]/2).toFixed(2)}) scale(${(at[1]/10).toFixed(3)})"><path d="${BADGE_SYM_PATHS[y]}" fill="${ink}"/>${y===0?`<path d="${BALL_SEAMS}" fill="none" stroke="${A}" stroke-width=".7"/>`:''}</g>`:'';   // the symbol over the letters, in the letters' colour
+  return `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-label="${esc(k.t)}"><path d="${p}" fill="${A}" stroke="${B}" stroke-width="3.2"/>${seams}${sym}<path d="${p}" fill="none" stroke="#2b2233" stroke-width="1.2"/><text x="12" y="${ty+fs*0.36}" text-anchor="middle" font-size="${fs}" font-weight="900" font-family="system-ui,sans-serif" fill="${ink}">${esc(k.t)}</text></svg>`;};
 const kitChip=k=>{if(!k)return '';k=kitOf(k,'');if(k.t)return `<i class="kit kitsvg">${badgeSvg(k)}</i>`;return `<i class="kit" style="background:linear-gradient(135deg,${KIT_COLS[k.a]} 50%,${KIT_COLS[k.b]} 50%)">${BADGES[k.g]}</i>`;};
 // the three choices of a kit: shirt colour, trim colour, badge. `set` is called with the new kit.
 function kitPickerHtml(k){k=kitOf(k,'');const sw=(f,other)=>KIT_COLS.map((c,i)=>`<button type="button" class="${i===k[f]?'on':''}" data-f="${f}" data-i="${i}" style="background:${c}" ${i===other?'disabled':''} aria-label="colour ${i+1}"></button>`).join('');
-  return `<div class="kitpick"><div class="small" style="margin:0"><b>Shirt</b></div><div class="sw">${sw('a',k.b)}</div><div class="small" style="margin:0"><b>Trim and shorts</b></div><div class="sw">${sw('b',k.a)}</div><div class="small" style="margin:0"><b>Badge</b></div><div class="sw">${BADGES.map((b,i)=>`<button type="button" class="bdg ${!k.t&&i===k.g?'on':''}" data-f="g" data-i="${i}">${b}</button>`).join('')}</div><div class="small" style="margin:0"><b>Or your own badge:</b> up to three letters or digits, your initials, on a shape</div><div class="sw" style="align-items:center"><input type="text" class="bdgtxt" maxlength="3" value="${esc(k.t||'')}" placeholder="ABC" style="width:84px;text-transform:uppercase" aria-label="badge letters">${BADGE_SHAPES.map((nm,i)=>`<button type="button" class="bdg ${k.t&&(k.s||0)===i?'on':''}" data-f="s" data-i="${i}" aria-label="${nm}" style="padding:3px"><span class="kit kitsvg" style="width:26px;height:26px;margin:0">${badgeSvg({a:k.a,b:k.b,s:i,t:k.t||'AB'})}</span></button>`).join('')}</div></div>`;}
+  return `<div class="kitpick"><div class="small" style="margin:0"><b>Shirt</b></div><div class="sw">${sw('a',k.b)}</div><div class="small" style="margin:0"><b>Trim and shorts</b></div><div class="sw">${sw('b',k.a)}</div><div class="small" style="margin:0"><b>Badge</b></div><div class="sw">${BADGES.map((b,i)=>`<button type="button" class="bdg ${!k.t&&i===k.g?'on':''}" data-f="g" data-i="${i}">${b}</button>`).join('')}</div><div class="small" style="margin:0"><b>Or your own badge:</b> up to three letters or digits, your initials, on a shape</div><div class="sw" style="align-items:center"><input type="text" class="bdgtxt" maxlength="3" value="${esc(k.t||'')}" placeholder="ABC" style="width:84px;text-transform:uppercase" aria-label="badge letters">${BADGE_SHAPES.map((nm,i)=>`<button type="button" class="bdg ${k.t&&(k.s||0)===i?'on':''}" data-f="s" data-i="${i}" aria-label="${nm}" style="padding:3px"><span class="kit kitsvg" style="width:26px;height:26px;margin:0">${badgeSvg({a:k.a,b:k.b,s:i,t:k.t||'AB',y:k.y})}</span></button>`).join('')}</div><div class="small" style="margin:0"><b>A symbol over the letters</b> (if you like)</div><div class="sw" style="align-items:center">${[-1,...BADGE_SYMS.keys()].map(i=>`<button type="button" class="bdg ${k.t&&(Number.isInteger(k.y)?k.y:-1)===i?'on':''}" data-f="y" data-i="${i}" aria-label="${i<0?'no symbol':BADGE_SYMS[i]}" style="padding:3px"><span class="kit kitsvg" style="width:26px;height:26px;margin:0">${badgeSvg({a:k.a,b:k.b,s:k.s||0,t:k.t||'AB',y:i<0?undefined:i})}</span></button>`).join('')}</div></div>`;}
 function wireKitPicker(root,cur,set){root.querySelectorAll('.kitpick button').forEach(b=>b.onclick=()=>{const k={...kitOf(cur(),'')};const f=b.dataset.f;k[f]=+b.dataset.i;
     if(f==='g'){delete k.t;delete k.s;}   // an emoji: the home-made badge is put away
-    if(f==='s'&&!k.t)k.t='AB';             // a shape before any letters: start with placeholder initials
+    if((f==='s'||f==='y')&&!k.t)k.t='AB';  // a shape or a symbol before any letters: start with placeholder initials
+    if(f==='y'&&k.y<0)delete k.y;           // no symbol
     if(cleanKit(k))set(k);});
   root.querySelectorAll('.kitpick .bdgtxt').forEach(inp=>inp.onchange=()=>{const t=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);const k={...kitOf(cur(),'')};
     if(t){k.t=t;if(!Number.isInteger(k.s))k.s=0;}else{delete k.t;delete k.s;}if(cleanKit(k))set(k);else toast('Up to three letters or digits.');});}
@@ -1472,7 +1497,7 @@ function renderHelp(){
   <li><b>Hidden gifts:</b> about one player in twelve is clutch (better in crunch time), one in twelve a big-game player (better in the play-offs); nobody can see them (section 2).</li>
   <li><b>Injuries:</b> tired players get hurt during a match and miss one to three matches. A rare giant hardly ever breaks, and about one player in ten breaks easily: nobody can tell in the draft, the card counts the injuries (section 6).</li>
   <li><b>Play-offs only:</b> once the regular season ends, only play-off games are played. No friendlies and no vote: teams outside the top eight, or knocked out, rest until the next league (section 14).</li>
-  <li><b>Your own badge:</b> instead of an emoji, up to three letters or digits (your initials) on a shape in your team's colours, in the table, the reports and on the shirts (section 1).</li>
+  <li><b>Your own badge:</b> instead of an emoji, up to three letters or digits (your initials) on one of ten shapes in your team's colours, with a symbol over them if you like (a ball, a star, a crown, a flame, a bolt, a wing, a moon or a heart), in the table, the reports and on the shirts (section 1).</li>
   <li><b>No more fresh drafts after League 1:</b> your seven stay with you (new managers still pick seven of fourteen when they join). To start over, "Start a new team" on the Table tab: the old team retires (section 13).</li>
   <li><b>A new name every league if you like:</b> when you enter the next league, like a club with a new sponsor; your record stays (section 13).</li>
   <li><b>An NBA table:</b> wins, losses and winning percentage instead of points; a late starter needs half the regular season played to be ranked with the rest (section 11).</li>
@@ -1485,7 +1510,7 @@ function renderHelp(){
   <li><b>Play-offs:</b> the top eight, best of three, every game under a rule drawn at random. The winner is the champion (section 14).</li>
   </ul></div>
   <h4><i>1</i>Pick your team</h4>
-  <p>Choose <b>7 players</b> out of 14 (every player in the league is one of a kind: no two share a name, a funny first name and a funny surname, and about one player in five a legend straight out of the films, each at most once in a league) <b>under the wage cap</b>: every player has a value in millions, from the dots they were drafted with, their height and build and a little from character (never from mood or form), and the <b>sum</b> of your seven may not pass ${money(CAP)}. It is not money you spend, only a line the squad's total stays under. Seven stars do not fit; who you take is the first real decision (see section 13). Then give your team a name (a name that is an insult is refused: it stands on a table everybody sees), and pick its two colours and its badge: an emoji, or <b>your own badge</b>, up to three letters or digits (your initials) on a circle, shield, diamond or hexagon in your colours (you can change the colours and the badge later in the Table tab; they change nothing in a match; letters that are insults are refused). Look at the players' stats, their bodies and their character.</p>
+  <p>Choose <b>7 players</b> out of 14 (every player in the league is one of a kind: no two share a name, a funny first name and a funny surname, and about one player in five a legend straight out of the films, each at most once in a league) <b>under the wage cap</b>: every player has a value in millions, from the dots they were drafted with, their height and build and a little from character (never from mood or form), and the <b>sum</b> of your seven may not pass ${money(CAP)}. It is not money you spend, only a line the squad's total stays under. Seven stars do not fit; who you take is the first real decision (see section 13). Then give your team a name (a name that is an insult is refused: it stands on a table everybody sees), and pick its two colours and its badge: an emoji, or <b>your own badge</b>, up to three letters or digits (your initials) on one of ten shapes (circle, shield, diamond, hexagon, star, square, round shield, pennant, ball or crest) in your colours, with a symbol over them if you like (you can change the colours and the badge later in the Table tab; they change nothing in a match; letters that are insults are refused). Look at the players' stats, their bodies and their character.</p>
   <details class="more"><summary>More detail</summary><p class="small" style="margin:0">The fourteen are offered once: a new or cleared browser on the same connection sees the same fourteen until one of them joins, so nobody can fish for better players. If two people there pick the same player, the second gets a completely fresh player in his place, never dearer.</p></details>
   <ul><li><b>Stats</b>: Attack, Defence and Speed, each from 1 to 4 dots, and the player's body: how tall and how heavy (see 2). <b>The dots count for a lot.</b> Attack decides the shots, defence what the other team makes against you, height the close shots and the rebounds, speed the fast breaks and the press. Choose with care: a squad with better dots wins more over a season, and the same goes for the player you may change between leagues and the two at the mid-season window.</li>
   <li><b>Form.</b> A partly filled dot is a stat between two numbers. Talks and matches move the stats in small steps. What a talk does stays until another talk moves it; what a match does is form, and it fades away over a few weeks, as a hot or a cold game does in real basketball. A stat never strays more than half a dot from the level the player was drafted with: good coaching gets the most out of a player, it does not turn a 2 into a 4. An arrow next to the dots marks a change made this week.</li>
