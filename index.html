@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.06-1926"></script>
+<script src="engine.js?v=2026.12.06-2005"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -399,6 +399,11 @@ function startWeek(first){
 }
 
 function roundOf(){return (S.sunday-1+(S.cup-1))%7;}
+// before a season league's first draw (a day before its first match, CFG.FIRST_DRAW on the server) the opponent is only for now:
+// managers are paired as they enter, and the draw pairs everyone again (Harry, 6 Dec 2026: "it says we will play together")
+const FIRST_DRAW_MS=24*3600000;
+function preDraw(){return !!(ONLINE&&V&&V.league&&V.league.no>=2&&V.league.match_no===1&&Date.now()+SKEW<V.league.next_match_at-FIRST_DRAW_MS);}
+function drawWhen(){return new Date(V.league.next_match_at-FIRST_DRAW_MS).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}   // the phone's own time, as the draw note under the plan
 function nextOpp(){if(ONLINE)return S.opp||null;const idx=S.teams.indexOf(S.me);for(const [i,j] of roundPairs(8,roundOf())){if(i===idx)return S.teams[j];if(j===idx)return S.teams[i];}return null;}
 function profile(t){const top=oppView(t).top;const av=f=>top.reduce((x,p)=>x+f(p),0)/3;const w=[];
   const a=av(p=>p.sh),d=av(p=>p.df),sp=av(p=>p.sp),h=av(p=>p.h);
@@ -626,7 +631,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.06-1926';   // stamped by build.py
+const APP_VERSION='2026.12.06-2005';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1079,7 +1084,7 @@ function render(){
   if(S.phase==='draft'){renderDraft();return;}
   const pl=placeOf(S.me);
   $('chipTeam').innerHTML=ONLINE&&S.out?`${S.me.name}`:`${S.me.name} · <b>${ord(pl)}</b>`;
-  $('chipCup').innerHTML=ONLINE&&S.out?`${LGS()} · <b>not entered yet</b>`:S.phase==='cupend'?`${ONLINE&&S.me.final?doneName(S.me.final):'League '+S.cup} is over`:`${LGS()} · ${ONLINE?'Match':'Sunday'} <b>${S.sunday}</b> of ${ONLINE?V.league.of:7}${nextOpp()&&S.phase==='week'?' · vs '+nextOpp().name:''}`;
+  $('chipCup').innerHTML=ONLINE&&S.out?`${LGS()} · <b>not entered yet</b>`:S.phase==='cupend'?`${ONLINE&&S.me.final?doneName(S.me.final):'League '+S.cup} is over`:`${LGS()} · ${ONLINE?'Match':'Sunday'} <b>${S.sunday}</b> of ${ONLINE?V.league.of:7}${nextOpp()&&S.phase==='week'?' · vs '+nextOpp().name+(preDraw()?' (for now)':''):''}`;
   const rule=ruleOf(ONLINE&&S.phase==='results'&&S.lastResults?S.lastResults.rule:S.rule);$('ruleLab').textContent=S.phase==='cupend'?(ONLINE?'RULE OF THE NEXT MATCH':'FIRST RULE OF THE NEXT LEAGUE'):S.phase==='results'?'THIS MATCH WAS PLAYED UNDER':ONLINE?'RULE OF THE NEXT MATCH':'RULE OF THE WEEK';$('ruleTxt').textContent=rule.txt;$('ruleWhy').textContent=rule.why;
   {const mp=ONLINE&&S.phase==='week'&&V&&V.me&&V.me.po;if(mp&&mp.role==='series'){$('ruleLab').textContent='RULE OF YOUR NEXT PLAY-OFF GAME';
     $('ruleWhy').textContent+=' Drawn at random for this play-off game.';}}
@@ -1284,8 +1289,8 @@ function poBox(cup,k,cls){
 // the week's fixtures (23 Nov 2026): drawn after each Sunday match for the coming week
 const wkDay=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 function myWeekHtml(){const w=ONLINE&&V&&V.week;
-  if((!w||!w.days||!w.days.length)&&ONLINE&&V&&V.league&&V.league.no>=2&&V.league.match_no===1){const at=V.league.next_match_at-24*3600000;
-    return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>The first week is drawn on ${new Date(at).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b>, a day before the first match, for every team that has entered by then. Until then the opponent shown may change as managers enter; after it, a manager who enters takes the computer team's place.</div>`;}
+  if((!w||!w.days||!w.days.length)&&ONLINE&&V&&V.league&&V.league.no>=2&&V.league.match_no===1){
+    return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>The first week is drawn on ${drawWhen()}</b>, a day before the first match, for every team that has entered by then. Until then the opponent shown may change as managers enter; after it, a manager who enters takes the computer team's place.</div>`;}
   if(!w||!w.days||!w.days.length)return '';
   return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>Your week:</b> ${w.days.map(d=>`${wkDay(d.at)} ${d.opp?'v <b>'+esc(d.opp)+'</b>':'no match'}`).join(' · ')}. The whole week is drawn after each Sunday match; a new manager takes the computer team's place.</div>`;}
 function weekHtml(){const w=ONLINE&&V&&V.week;if(!w||!w.days||!w.days.length)return '';
@@ -1369,7 +1374,7 @@ function renderTrash(){
   const wk=!!(V&&V.me&&V.me.trashWeek),po=!!(V&&V.me&&V.me.po&&V.me.po.role==='series');
   if(wk&&!sent&&V.me.trashUsed){el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 0">You have used your trash talk ${po?'in this series. One per play-off series: the next one in the next series.':'this week. One a week: the next one after Sunday\'s match, when the new week starts.'}</div></div>`;return;}
   const price=wk?`<b>One a week</b> (one per play-off series), so choose the match: the week's fixtures are under the game plan.`:`<b>You are banned for the next match:</b> no talks with your players, no team talk, no half-time talk.`;
-  el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 4px">One line to ${esc(op.name)}, delivered right before tip-off. Three lines, each heard by their players named for the match: each line rattles three kinds of character and fires up one (the table in section 9). You do not see their characters, so it is a one-in-three gamble. ${price}</div>
+  el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 4px">One line to ${preDraw()?'your opponent (for now '+esc(op.name)+'; the first week is drawn on '+drawWhen()+')':esc(op.name)}, delivered right before tip-off. Three lines, each heard by their players named for the match: each line rattles three kinds of character and fires up one (the table in section 9). You do not see their characters, so it is a one-in-three gamble. ${price}</div>
     ${sent?`<div style="margin:6px 0"><b>Sent:</b> "${esc(TRASH[me.trash].txt)}" <button id="trashBack" style="background:#fff">Take it back</button></div>`
     :`<select id="trashSel">${TRASH.map((l,i)=>`<option value="${i}">${esc(l.txt)} (${l.kind||''}${l.at==='star'?', at their star':''})</option>`).join('')}</select><button id="trashGo">Send it</button>`}</div>`;
   const go=$('trashGo'),back=$('trashBack');
@@ -1430,7 +1435,7 @@ function renderPlan(){
   {const myW=(ONLINE&&V&&V.me&&V.me.capW)||CAP_WINDOW,sv=squadValue(S.me.players);$('capNote').innerHTML=`Squad value <b>${money(sv)}</b>. Window cap <b>${money(myW)}</b>${myW>CAP_WINDOW?' ('+money(myW-CAP_WINDOW)+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):''}: ${sv>myW?'over it by '+money(sv-myW)+', so your next change must shed value':'room for '+money(myW-sv)+' at the next change'}.`;}
   $('subNote').innerHTML=(sn.length?`Substitutes: <b>${sn.join('</b> and <b>')}</b>. They come on when a starter tires, if they are worth more on the court than the tired starter.`:'No substitutes. Your starters play the whole game and will tire. Pick up to two.')+(idle.length?` <span style="color:var(--soft)">Not playing: ${idle.join(', ')}.</span>`:'');
   const op=nextOpp();if(!op)$('oppNote').innerHTML='';if(op){const ov=oppView(op);
-    $('oppNote').innerHTML=`${DAY()}'s opponent: <b>${op.name}</b> (${op.house?'the computer team, here because the number of managers is odd':ord(placeOf(op))}). Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
+    $('oppNote').innerHTML=`${DAY()}'s opponent${preDraw()?', for now':''}: <b>${op.name}</b> (${op.house?'the computer team, here because the number of managers is odd':ord(placeOf(op))}). Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
       +myWeekHtml()+(ONLINE&&op.sc&&op.sc.n>=2?leagueSoFarHtml(op.sc):'')
       +(ONLINE&&op.rep&&((op.rep.pros||[]).length||(op.rep.cons||[]).length)?`<div class="rdt" style="margin-top:8px;font-weight:600"><b>Their last match:</b> ${op.rep.us>op.rep.them?'beat':'lost to'} ${esc(op.rep.opp)} ${op.rep.us}–${op.rep.them}.${halfWords(op.rep.half)}${repLines(op.rep)}<div class="small" style="margin-top:4px">All match reports are in the Table tab.</div></div>`:'');}
   const L=planCheck();
