@@ -47,7 +47,7 @@ async function sendPush(sub,payload,vapid){
   try{
     const body=await pushEncrypt(JSON.stringify(payload),sub.p256dh,sub.auth);
     const r=await fetch(sub.endpoint,{method:'POST',signal:ctl.signal,body,
-      headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal',Authorization:await vapidHeader(sub.endpoint,vapid)}});
+      headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'high',Authorization:await vapidHeader(sub.endpoint,vapid)}});
     return r.status;
   }catch(e){return 0;}
   finally{clearTimeout(timer);}

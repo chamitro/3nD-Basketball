@@ -12,7 +12,47 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const ord=n=>n+(['st','nd','rd'][n-1]||'th');
 const SYL=['bo','mi','ra','te','ku','zi','lo','pa','nu','gri','fla','sno','wib','dub','zog','pim','tok','mog','bel','faz','yub','nib','ruk','sha','vee','oz','kip','dax','lum','wug'];
 const usedNames=new Set();
-function makeName(){for(let t=0;t<80;t++){let n=pick(SYL)+pick(SYL);if(R()<0.2)n+=pick(SYL);n=n[0].toUpperCase()+n.slice(1);if(n.length<=7&&!usedNames.has(n)){usedNames.add(n);return n;}}return 'Zed'+Math.floor(R()*99);}
+// Names (Harry, 19 Nov 2026, Winter League): a funny first name and a funny surname (basketball puns until 20 Nov 2026: not liked), and often (20%, Harry 20 Nov 2026;
+// 3% before) a legend, a spoof of a film character (92 of them), each at most once in a league. Film characters only, never real people. Letters,
+// spaces and hyphens only (an apostrophe can break the page). The gym shows the short form (`shortName`). Players from
+// before keep their old one-word names (SYL, kept for them).
+const FIRST=['Biff','Noodle','Gus','Pickles','Dorian','Waldo','Tibbs','Moxie','Sully','Ziggy','Bubba','Fergus','Mabel','Otis','Pip',
+  'Rufus','Bertie','Clem','Doris','Fifi','Gertie','Hank','Iggy','Lulu','Mungo','Nell','Ozzie','Percy','Rocco','Stan',
+  'Vinnie','Wanda','Chuck','Dudley','Edna','Floyd','Gladys','Hector','Jasper','Lenny','Nigel','Olive','Reggie','Sid','Trudy',
+  'Wilbur','Crumpet','Muffin','Taco','Pudding','Biscuit','Sprout','Waffles','Nugget','Bean','Dotty','Fizz','Gumbo','Tater','Yolanda'];
+const LAST=['Snodgrass','Wobbles','Puddlefoot','Bumblesby','Noodleman','Picklesby','Waddleton','Wigglesby','Butterfoot','Pumpkinson',
+  'McWobble','Fizzwick','Gobbleton','Snorkel','Puddingham','Muddlesby','Grumbleton','Bottomley','Sniffles','Wonkers',
+  'Doodle','Fumbleton','Twiddle','Crumbsby','Jellybean','Pillowfort','Moonsock','Wafflesby','Toadley','Bogsworth',
+  'Plopsby','Squishy','Burpington','Snoozle','Tumbleweed','Gigglesby','Hiccupson','Sockless','Bananas','Fiddlewick',
+  'Honkwell','Quackers','Mumbles','Scramble','Bumbleford','Parsnip','Turnipseed','Spudsworth','Cabbage','Noodlehead',
+  'Fuzzbucket','Lollipop','Kerfuffle','Hullabaloo','Brouhaha','Malarkey','Shenanigan','Rigmarole','Gobbledy','Dumpling'];
+const LEGENDS=[['Donnie Darkio','Darkio'],['Donnie Dunko','Dunko'],['Dunk Skywalker','Skywalker'],['Hoop Solo','Solo'],['Darth Dribbler','Darth'],
+  ['Forrest Dunk','Forrest'],['Rocky Rebound','Rocky'],['Indiana Hoops','Indiana'],['Marty McDunk','McDunk'],['Jack Sparrowball','Sparrowball'],
+  ['Ferris Brickler','Ferris'],['Obi-Wan Swishobi','Obi-Wan'],['Hoopy Gilmore','Gilmore'],['Napoleon Dunkamite','Napoleon'],['Edward Swishorhands','Edward'],
+  ['Jason Bounce','Bounce'],['Ace Rimtura','Ace'],['Austin Powerdunk','Austin'],['Sherlock Hoops','Sherlock'],['Harry Potshot','Potshot'],
+  ['Gandalf the Swish','Gandalf'],['Frodo Bagshots','Frodo'],['Optimus Dunk','Optimus'],['James Bondball','Bondball'],['Jeffrey Lebounce','Lebounce'],
+  ['Neo Dunkerson','Neo'],['The Dunkinator','Dunkinator'],['Maximus Rebound','Maximus'],['John Rimbo','Rimbo'],['Max Madball','Madball'],
+  ['Chewbounce','Chewbounce'],['Master Hooda','Hooda'],['Princess Layup','Layup'],['Lando Calrimshot','Lando'],['Kylo Rebound','Kylo'],
+  ['Jabba the Hoop','Jabba'],['Legolas Longshot','Legolas'],['Aragorn Alleyoop','Aragorn'],['Samwise Swishgee','Samwise'],['Bilbo Bankshot','Bilbo'],
+  ['Hermione Grandunk','Hermione'],['Albus Dunkledore','Dunkledore'],['Severus Swipe','Severus'],['Hagrid Hooper','Hagrid'],['Bruce Wayneball','Wayneball'],
+  ['Clark Kentshot','Kentshot'],['Peter Parkhoop','Parkhoop'],['Tony Starkdunk','Starkdunk'],['Thor Odunkson','Odunkson'],['Loki Layup','Loki'],
+  ['Doc Brownball','Doc'],['Vito Dunkleone','Dunkleone'],['Maverick Swish','Maverick'],['Captain Hookshot','Hookshot'],['Shreck Rebound','Shreck'],
+  ['Buzz Rimyear','Rimyear'],['Sheriff Woodball','Woodball'],['Simba Swish','Simba'],['Mufasa Dunk','Mufasa'],['Aladdunk','Aladdunk'],
+  ['Genie Jumpshot','Genie'],['Peter Panball','Panball'],['Elsa Freezethrow','Elsa'],['Olaf Snowdunk','Olaf'],['Morpheus Rebound','Morpheus'],
+  ['Agent Swishmith','Swishmith'],['Trinity Treys','Trinity'],['The Predunktor','Predunktor'],['Dunkzilla','Dunkzilla'],['King Konk','Konk'],
+  ['ET Phonehoop','Phonehoop'],['John McSlam','McSlam'],['Vincent Vegadunk','Vegadunk'],['Dorothy Dunk','Dorothy'],['Scarecrow Swish','Scarecrow'],
+  ['Willy Wonkashot','Wonkashot'],['Mary Hoppins','Hoppins'],['Jack Dunkson','Dunkson'],['William Wallball','Wallball'],['Count Dunkula','Dunkula'],
+  ['Captain Kirkshot','Kirkshot'],['Mister Spockball','Spockball'],['Kung Fu Pandunk','Pandunk'],['Katniss Everdunk','Everdunk'],['Mrs Doubtswish','Doubtswish'],
+  ['Frankendunk','Frankendunk'],['Jaws Rebound','Jaws'],['Smeagol Swish','Smeagol'],['Goose Bounce','Goose'],['Daniel Layusso','Layusso'],
+  ['Ron Weaslam','Weaslam'],['The Ghostblocker','Ghostblock']];
+const LEGEND_ODDS=0.2,RECENT_LAST=[];
+function makeName(){
+  if(R()<LEGEND_ODDS){const free=LEGENDS.filter(l=>!usedNames.has(l[0]));if(free.length){const n=pick(free)[0];usedNames.add(n);return n;}}
+  for(let t=0;t<200;t++){const l=pick(LAST);if(t<60&&RECENT_LAST.includes(l))continue;const n=pick(FIRST)+' '+l;if(!usedNames.has(n)){usedNames.add(n);RECENT_LAST.push(l);if(RECENT_LAST.length>12)RECENT_LAST.shift();return n;}}   // no surname twice among the last twelve: a pool of fourteen is mixed
+  for(let t=0;t<80;t++){let n=pick(SYL)+pick(SYL)+pick(SYL);n=n[0].toUpperCase()+n.slice(1);if(!usedNames.has(n)){usedNames.add(n);return n;}}   // all 3600 taken: the old kind
+  return 'Zed '+Math.floor(R()*9999);}
+const isLegend=n=>LEGENDS.some(l=>l[0]===n);
+const shortName=n=>{const l=LEGENDS.find(x=>x[0]===n);if(l)return l[1];const i=String(n).indexOf(' ');return i<0?n:n.slice(i+1);};   // the gym's name tag
 const TEAM_NAMES=['The Lanterns','Greyhound Row','Salt Street','Old Mill','Pickle Yard','The Wet Socks','Bin Lids United','Noodle Arms','Friday Leftovers','The Slow Clappers','Moon Boots','Soggy Biscuits','Elbow Room','The Loud Sneezers','Third Floor Flat'];
 
 // ───────────────────────── temperaments ─────────────────────────
@@ -71,17 +111,31 @@ const RULES=[
   {k:'tiny_court',txt:'The court is the size of a rug!',why:'Helps tall teams. Height decides everything, speed counts for nothing.'},
   {k:'low_ceiling',txt:'The ceiling is very low!',why:'Helps small teams. Tall players have to duck and shoot worse.'},
   {k:'three5',txt:'Long shots count FIVE!',why:'Helps outside shooters. A zone defence gets punished.'},
-  {k:'paint',txt:'Close shots count three, long shots only two!',why:'Helps tall teams that play inside. A zone protects the hoop.'},
   {k:'bench',txt:'Bench week: substitutes score double!',why:'Helps deep squads. Who you name as substitute matters most.'},
-  {k:'iron',txt:'Iron legs: no substitutions!',why:'Your three starters play every minute. Slow tempo saves legs, a press burns them.'},
   {k:'slippery',txt:'The ball is buttered!',why:'Twice the fumbles. Helps pressing teams and calm heads.'},
   {k:'hotheads',txt:'Furious players score +1!',why:'Helps a team with angry players. Do you dare make someone fume?'},
   {k:'party',txt:'Happy players score +1!',why:'Helps a happy locker room. Your talks are worth points this week.'},
-  {k:'first11',txt:'First to eleven wins!',why:'Short game. Helps a fast tempo and a strong first three.'},
-  {k:'tall_out',txt:'The tallest player sits out!',why:'Hurts teams built around one giant. Yours cannot play, theirs neither.'},
   {k:'no_dribble',txt:'No dribbling. Passes only!',why:'Speed is useless. Players who ignore the plan ruin everything, so trust matters.'},
+  {k:'oldhands',txt:"Veterans' night: players aged 30 or more score +1!",why:'Helps a squad with experience. Start your veterans.'},
+  {k:'heavy',txt:"Heavyweights' night: fat players score +1!",why:'Helps the big bodies. Start your heaviest players.'},
+  {k:'rookies',txt:"Rookies' night: players aged 23 or younger score +1!",why:'Helps a young squad. Start your rookies.'},
+  {k:'rebounds',txt:'Rebound frenzy: every offensive rebound is a point!',why:'Helps tall and heavy teams. Crash the boards.'},
+  {k:'freshlegs',txt:'Well-rested night: rested players score +1!',why:'Helps the team that rested its players: +1 a basket for anyone with at least three and a half energy dots before the match.'},
+  {k:'underdog',txt:'Underdog week: the team lower in the table starts 5 points up!',why:'Helps the underdog. Lower winning percentage, five points before tip-off.'},
 ];
-const ruleOf=k=>RULES.find(r=>r.k===k);
+// rules taken out of the draw (Harry, 26 Nov 2026, Winter League): "Close shots count three" made the most blowouts and was a
+// second rule for tall teams; "The tallest player sits out" changed nothing measurable; "Iron legs" and "First to eleven" do not
+// use the playing-time plan (a manager's minutes were ignored without a word). Kept here so that a league already
+// playing under one of them still finds it.
+const RETIRED_RULES=[
+  {k:'iron',txt:'Iron legs: no substitutions!',why:'Your three starters play every minute. Slow tempo saves legs, a press burns them.'},
+  {k:'first11',txt:'First to eleven wins!',why:'Short game. Helps a fast tempo and a strong first three.'},
+  {k:'paint',txt:'Close shots count three, long shots only two!',why:'Helps tall teams that play inside. A zone protects the hoop.'},
+  {k:'tall_out',txt:'The tallest player sits out!',why:'Hurts teams built around one giant. Yours cannot play, theirs neither.'},
+];
+const ruleOf=k=>RULES.find(r=>r.k===k)||RETIRED_RULES.find(r=>r.k===k);
+// how strong two rules are (26 Nov 2026: both kept their promise too weakly; tuned on 3000 matches each)
+const RULE_FX={lowCeil:1.1,lowFrom:0.42,five:0.12,fiveTake:0.25,reb:0.5,rebFat:0.05,freshFrom:3.5,head:5};   // reb, rebFat: under Rebound frenzy height and weight win more of the rebounds
 // ───────────────────────── half-time orders ─────────────────────────
 // The manager leaves one order for each way the first half can end. At half-time the engine looks at the score and
 // the second half is played with the changed plan. Every order has its cost from the ordinary rules (a press tires,
@@ -101,40 +155,38 @@ const ORDER_WHEN={behind:'If we are behind at half-time',close:'If it is close a
 // as a 304-game study of half-time speeches found, but shouting overshoots: it lifts less and makes the wrong players fume.
 const TALK_SHARP={honest:1,challenge:1,demand:1,shout:2};
 const TALK_WORD={praise:'praised them',comfort:'comforted them',challenge:'challenged them',demand:'demanded more',shout:'shouted at them',joke:'cracked a joke',honest:'gave it to them straight',calm:'calmed them down',space:'left them alone'};
-// ───────────────────────── trash talk ─────────────────────────
-// Before a match a manager may send one line from this menu to the other dugout. It is the last word before tip-off:
-// each opposing player takes it by character, moods only. Research (Yip, Schweitzer & Nurmohamed 2018): trash talk
-// mostly fires the target up and sometimes rattles them, so fighters and old hands get sharper while worriers,
-// pleasers, the proud and the hot-tempered lose their heads; jokers and loners are put off half the time. A line aimed at their star reaches the star for sure and
-// the others less. A team that has heard the same manager before is harder to rattle. The sender is banned for the next
-// match: no talks with their players, no team talk, no half-time talk, no trash talk (the plan is set as usual).
+// Trash talk (Harry, 25 Nov 2026): three lines. Each rattles three characters and fires up one; the three "rattles" lists do not
+// overlap, so every character has exactly one weak line and none is immune. The other team's characters are hidden, so each line is
+// a one-in-three gamble; the ban (no talks to your own players in the next match) is the price. Until 25 Nov 2026 the four lines
+// were talk tones read through each character's reactions. Only the players named for the match hear it; a team that has heard
+// the same manager before is harder to rattle; the sender is banned for the next match: no talks with their players, no team talk,
+// no half-time talk, no trash talk (the plan is set as usual).
 const TRASH=[
-  {txt:'We have watched your matches. We laughed.',at:'team'},
-  {txt:'Our substitutes would beat you.',at:'team'},
-  {txt:'Enjoy the bottom of the table. It suits you.',at:'team'},
-  {txt:'Bring tissues on match day.',at:'team'},
-  {txt:'Your star could not hit the sea from the beach.',at:'star'},
-  {txt:'Everybody knows your star folds when it matters.',at:'star'},
+  {txt:'Hope you are ready for the big stage: everyone will be watching.',at:'team',kind:'pressure',
+   fx:{worrier:'nervous',pleaser:'nervous',loner:'sad',showoff:'happy'}},
+  {txt:'Relax. Nobody expects anything from you.',at:'team',kind:'dismissal',
+   fx:{fighter:'sad',veteran:'angry',easygoing:'sad',worrier:'cool'}},
+  {txt:'We have watched your matches. We laughed.',at:'team',kind:'mockery',
+   fx:{showoff:'sad',hothead:'angry',joker:'sad',fighter:'angry'}},
 ];
-const TRASH_REACH={rattle:0.7,fire:0.45};   // chance that a player is reached: the ones who lose their heads, the ones who get sharper (fire 0.6 until 14 Nov 2026: a line at three fighters cost the sender 7 points, at three old hands 8; now about 5 and 6, Harry: the risk should sting, not decide the match) (a line aimed at the star: the star 0.95, the others 0.3). Measured 10 Nov 2026: about +2.5 points of win chance against a court that rattles, -4 against one that fires up, +1 on average.
-// what a character does with an insult from the other dugout: [mood, fired up?]
-const TRASH_FX={showoff:['angry',false],worrier:['nervous',false],pleaser:['nervous',false],hothead:['angry',false],
-  fighter:['angry',true],veteran:['cool',true],joker:['sad',false],loner:['nervous',false],easygoing:['ok',false]};
-// a joker wilts when it gets serious and a loner hates the attention, but only half the time, and never get sharper (Harry, 10 Nov 2026)
-const TRASH_CAP={joker:0.5,loner:0.5};
+const TRASH_REACH={team:0.7,star:0.95,others:0.3},TRASH_FIRE=0.28;   // firing up about two times in ten (0.4 until 23 Nov 2026: the four lines lost about 0.1 of a win per use; now a random line now and then is even over a season, +0.1 +-0.35)   // a line at the team reaches each named player seven times in ten (an opponent's words land
+// at 70% of the coach's own, Alex); a line at the star reaches the star almost surely and the others three times in ten
+const trashGood=(m,t)=>m==='happy'||m==='cool'||(m==='angry'&&t==='fighter');   // fired up; sad, nervous and (for all but fighters) angry are rattled
+const trashMood=(l,p)=>l.fx?(l.fx[p.temp]||null):(l.tone==='calm'&&p.temp==='hothead'&&p.mood!=='angry')?'angry':(TEMPS[p.temp]&&TEMPS[p.temp].r[l.tone]?TEMPS[p.temp].r[l.tone][1]:null);   // as replyTo: "calm down" to a hot-tempered player who is not fuming makes him fume (a new reader of the help found the line did the opposite, 23 Nov 2026)
 // apply one trash line to a team; `heard` = how often this team has heard that manager before. Returns who was rattled and who was fired up.
 function trashTeam(team,line,starId,heard){
   const rattled=[],fired=[];const l=TRASH[line];if(!l)return {rattled,fired};
   // only the players named for the match hear it (Harry, 22 Nov 2026: it used to land on players who did not even play)
   const named=new Set([...(team.starters||[]),...(team.subs||[])]);const ps=named.size?team.players.filter(p=>named.has(p.id)):team.players;
   for(const p of ps){
-    const isStar=p.id===starId;const [mood,up]=TRASH_FX[p.temp]||['ok',false];if(mood==='ok')continue;
-    const reach=Math.min(l.at==='star'?(isStar?0.95:0.3):(up?TRASH_REACH.fire:TRASH_REACH.rattle),TRASH_CAP[p.temp]||1);
-    // a player who trusts the coach, or is buzzing or locked in, shrugs most of it off (Harry, 22 Nov 2026: trash talk was
-    // worth +12 to +16 points of win chance against a well-managed team, wiping out a week of good talks; now about +3.5)
-    const calm=(p.mood==='happy'||p.mood==='cool'?0.4:1)*(1-0.25*Math.max(0,p.trust||0));
-    const chance=up?reach:calm*reach/(1+(heard||0));   // a team that has heard it before is harder to rattle, fire still catches
-    if(R()>=chance||p.mood===mood)continue;
+    const mood=trashMood(l,p);if(!mood||mood==='ok'||p.mood===mood)continue;
+    const up=trashGood(mood,p.temp),isStar=p.id===starId;
+    const reach=l.at==='star'?(isStar?TRASH_REACH.star:TRASH_REACH.others):TRASH_REACH.team;
+    // an opponent's words rattle more easily than they inspire: firing up 0.4 as often as rattling (23 Nov 2026, measured over
+    // whole leagues with the ban: a random line now and then comes out even over a season; the protection for well-run
+    // teams of 22 Nov is not needed with tones and the ban, and made every line a loss)
+    const chance=Math.min(0.95,(up?reach*TRASH_FIRE:reach/(1+(heard||0)))*ageImp(p));   // the young are moved more, the old less   // a team that has heard it before is harder to rattle
+    if(R()>=chance)continue;
     p.mood=mood;(up?fired:rattled).push(p.n);
   }
   return {rattled,fired};
@@ -142,7 +194,17 @@ function trashTeam(team,line,starId,heard){
 const TALK_REACH=0.45;   // chance that a player is moved by the half-time talk (a short moment in a locker room; 0.6 made "be honest" worth +5 points when close)
 const TALK_LIFT=[0,0.02,0.008];   // shot quality for the rest of the match, by sharpness (0.03 made "be honest" worth +5 points of win chance when close: too much of a default)
 const ORDER_KEYS=['behind','close','ahead'];
-const ORDER_MARGIN=5;   // behind or ahead from this many points on (Harry, 9 Nov 2026); anything less than that apart is "close"
+const ORDER_MARGIN=8;   // behind or ahead from this many points on (5 with the ten-minute match, Harry, 9 Nov 2026; 8 since the twenty-minute match, 14 Nov 2026); anything less than that apart is "close"
+// A match is twenty minutes of three-on-three: about 38 possessions a side (30 slow, 46 fast), twice the ten-minute
+// match of before (Harry, 14 Nov 2026: scores were too small for the friends). In-match tiring per possession is halved
+// to keep a whole match worth the same.
+const POSS=[30,38,46],POSS_SCALE=0.5;
+// Comebacks (Harry, 19 Nov 2026: "around 15-20%", for a really good team whose manager gives good orders). A team behind
+// at half-time plays the second half with urgency while it is still behind, if its manager left an order for that case
+// (not "slow", which gives up the chase), worth more the better its players are than the leader's. A team ahead at
+// half-time eases off while it is still ahead, half as much if its manager left an order to keep it busy. Before this,
+// 5% of teams behind by 8+ won; now about 14%, 21% from 8-11 down, 25-30% for a stronger team with a fitting order.
+const CB={ease:0.06,push:0.14};
 const orderOf=k=>ORDERS.find(o=>o.k===k);
 // From 17 to 18 Nov 2026 the half-time card took up to two changes per case, {ch:{dial:value},free,star,talk}; Harry's friends
 // found it too complicated, so it is one order per case again. An order saved in that format becomes one order: the player
@@ -153,17 +215,17 @@ const oneOrder=x=>{if(!x||typeof x!=='object'||x.k!==undefined||(x.ch===undefine
   const ch=x.ch&&typeof x.ch==='object'?x.ch:{};for(const k of Object.keys(HALF_DIAL))if(ch[HALF_DIAL[k][0]]===HALF_DIAL[k][1])return {k,talk};
   return talk?{k:null,talk}:null;};
 // orders as stored on a team: {behind:{k,pid}|null, close:..., ahead:...}; anything unknown is dropped
-// The double team is a bet, not a wall (Harry, 17-18 Nov 2026): on every doubled shot the star may beat it. A star in good
-// condition (attack dots most, a little speed; buzzing or locked in; fresh) and clearly better than the two who double him
-// (the two best defenders on the court: their defence dots, tiredness and moods) beats it more often. There is no order
-// for it: it just happens, or not.
-const BEAT={base:0.34,sh:0.18,sp:0.05,fit:0.30,mood:{happy:0.15,cool:0.12,ok:0,nervous:-0.12,sad:-0.15,angry:0},
-  df:0.12,dfit:0.25,dmood:{happy:-0.03,cool:-0.06,ok:0,nervous:0.05,sad:0.05,angry:0.03}};
-const stateBonus=(T,p)=>(T.mood[p.mood]||0)+(p.temp==='fighter'&&p.mood==='angry'?0.12:0);
-const dblPair=D=>[...D.court].sort((a,b)=>b.df-a.df).slice(0,2);
-const dblHold=D=>{const d=D?dblPair(D):[];if(!d.length)return 0;
-  return d.reduce((s,q)=>s+BEAT.df*nrm(q.df)-BEAT.dfit*((D.st&&D.st[q.id]?D.st[q.id].f:0.3*tiredOf(q)))-(BEAT.dmood[q.mood]||0),0)/d.length;};
-const beatChance=(p,f,D)=>clamp(BEAT.base+stateBonus(BEAT,p)+BEAT.sh*nrm(p.sh)+BEAT.sp*nrm(p.sp)-BEAT.fit*(f||0)-dblHold(D),0.05,0.8);
+// Deny the ball (Harry and friends, 3 Dec 2026; replaced the double team, which sent two of three defenders onto one player).
+// Their quickest defender stays between their dangerous player and the ball: when the attack looks for him, the pass is
+// often denied and someone else has to shoot. A quick, fresh denier against a slower man denies more; his defence dots
+// count for about a fifth (Harry, 3 Dec 2026: speed decides most). Now and then the
+// man slips behind him on a back-door cut for an easy close shot, and with one defender busy the others help less.
+// It pays most against star ball (the ball keeps looking for the star), little against sharing. Tiring for the denier.
+const SHADOW={get base(){return BAL.shBase;},get df(){return BAL.shDf;},get tire(){return BAL.shTire;}};   // the shadow is as good as the defender: a great one (4 defence dots) holds their man, an average one does not (3 Dec 2026)
+const DENY={base:0.24,sp:0.26,df:0.3,cutSp:0.10,fit:0.25,mood:{happy:0.03,cool:0.05,ok:0,nervous:-0.03,sad:-0.10,angry:0.02},cut:0.20,cutQ:0.22,help:[0.05,0.03,0.04]};
+const denyEdge=(dn,man)=>(nrm(dn.sp)-nrm(man.sp))+DENY.df*nrm(dn.df);   // speed against his man, and a little defence
+const denierOf=D=>[...D.court].sort((p,q)=>(q.sp+DENY.df*q.df-2*tiredOf(q))-(p.sp+DENY.df*p.df-2*tiredOf(p)))[0];
+const denyChance=(man,dn,D)=>clamp(DENY.base+DENY.sp*denyEdge(dn,man)-DENY.fit*((D.st&&D.st[dn.id])?D.st[dn.id].f:0.3*tiredOf(dn))+(DENY.mood[dn.mood]||0),0.1,0.75);
 function cleanOrders(team,rule){
   const o=team.orders&&typeof team.orders==='object'?team.orders:{};const out={};
   for(const w of ORDER_KEYS){const x=oneOrder(o[w]);const talk=x&&TONES.includes(x.talk)?x.talk:null;
@@ -175,20 +237,140 @@ function cleanOrders(team,rule){
 const orderWords=(o,team)=>!o||!o.k?'':orderOf(o.k).txt+(o.k==='star'&&team&&byId(team,o.pid)?' ('+byId(team,o.pid).n+')':'');
 
 // ───────────────────────── players & teams ─────────────────────────
-const COLS=['#ff7aa8','#6ec6ff','#f4a259','#ef6f6c','#8ce99a','#b197fc','#63e6be','#ffd43b','#74c0fc','#a9e34b','#da77f2','#ffa8a8','#66d9e8','#ff8787','#ffc078','#96f2d7'];
-const TOPS=['bun','band','cap','horns','antenna','mohawk','tuft','propeller','cone','duck','sprout','crown','pan'];
+const COLS=['#ff7aa8','#6ec6ff','#f4a259','#ef6f6c','#8ce99a','#b197fc','#63e6be','#ffd43b','#74c0fc','#a9e34b','#da77f2','#ffa8a8','#66d9e8','#ff8787','#ffc078','#96f2d7',
+  '#f6c9a0','#e0a878','#c68642','#9c6b43','#7a5236','#d0bfff','#b2f2bb','#ffe3a3','#c5d0e6','#f1aeb5','#9bd4c8','#e8d5b0'];   // the last twelve (skin and pastel tones) came with the players update of the Winter League 2026/27
+const TOPS=['bun','band','cap','horns','antenna','mohawk','tuft','propeller','cone','duck','sprout','crown','pan',
+  'afro','spikes','ponytail','flat','beanie','curls','visor','bald','bow','feather','sidepart'];
 const SHAPES=['pill','pill','pear','bean'];
+// Looks that came with the players update: hair colour, beard, glasses, sweatbands, socks, shoes, cheeks. Numbers into
+// these lists are kept with the player; the page draws them (toon in index.html).
+const HAIRS=['#2b2233','#5c3a21','#a0522d','#e8b04a','#d9480f','#f1f3f5','#ff6fb5','#3bc9db'];
+const BEARDS=['none','moustache','goatee','beard','stubble'];
+const SPECS=['none','glasses','shades','goggles'];
+const ACCS=['none','headband','wristbands','both'];
+const SOCKS=['none','short','high','striped'];
+const SHOES=['#ffffff','#2b2233','#ff6b6b','#ffd43b','#4dabf7','#69db7c'];
+const CHEEKS=['none','freckles','blush','plaster','mole'];
+// Body types (Harry, 12 Nov 2026): four heights by three builds, drawn so that they can be seen, and they matter.
+//   height (`ht`): tall players tire faster and tend to be slow, tiny ones tire slower and tend to be quick
+//   build (`bd`): fat players tire faster but rebound better and are tougher to score on close to the hoop; slim ones tire slower
+// `h` (0..1, used by every height rule of the match) and `bulk` (0..1, the drawing) follow from them.
+// Players from before the update have no `ht`/`bd`: for them nothing changes (TIRE 1, no fat rules).
+const HEIGHTS=['tiny','medium','tall','very tall'],BUILDS=['slim','normal','fat'];
+const HT_ODDS=[0.2,0.35,0.3,0.15],BD_ODDS=[0.3,0.45,0.25];
+const HT_H=[0.08,0.38,0.68,0.94],BD_BULK=[0.08,0.5,0.95];
+// Set against real basketball (12 Nov 2026): bigs are 6-12% taller and 17-25% heavier than guards, have a 21-26% lower
+// aerobic capacity and slower repeated sprints, and play about a quarter fewer minutes (EuroLeague centres ~21 of 40,
+// guards ~28); guards cover almost twice the high-intensity distance. So a typical big tires about a quarter faster than
+// a typical guard, the extremes (very tall and fat against tiny and slim) not quite twice as fast; the height-speed link
+// is a tendency of a dot, weight slows a little as well; height and weight both win rebounds.
+const SP_SHIFT=[0.6,0,0.3,0.6],BD_SP=[0.2,0,0.4];   // chance that the body moves the speed by a dot: tiny and slim up, tall, very tall and fat down
+const TIRE_HT=[0.9,1,1.1,1.2],TIRE_BD=[0.9,1,1.2];   // how fast a body tires, in a match and from match to match: 0.81 (tiny, slim) to 1.44 (very tall, fat)
+const FAT={reb:0.5,team:0.03,inside:0.04};
+const TALL3=[0,0,0.03,0.06];   // what a long shot loses by height: real centres shoot worse from range than guards (Harry, 12 Nov 2026)
+const tall3=p=>p.ht===undefined?0:TALL3[p.ht];
+// Range (Harry, 19 Nov 2026): a touch from outside that a player is born with or not, hidden; found out from the 3s in the
+// box scores. Most small players have it, few tall ones, very few very tall ones, so a giant who scores from outside is
+// rare and a real find. With range a long shot is a little better whatever the height; without it the tall shoot worse
+// and the very tall much worse. It does not change a player's value. Players from before it (no `rg`) keep TALL3.
+const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.03,no:[0,0,0.04,0.08]};
+const range3=p=>p.ht===undefined?-tall3(p):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot
+// ───────────────────────── the wage cap ─────────────────────────
+// Every team has the same cap (Harry, 12 Nov 2026). A player's value comes from the dots they were drafted with (attack
+// most, then defence, then speed), their height and build, and a little from character; never from mood or form. The
+// cap binds every time a squad changes: the draft, the one change between leagues, the mid-season window. The lower half
+// of a table gets a little extra room for the next league. Values are shown as millions.
+const CAP=125,CAP_WINDOW=125,CAP_BONUS=8;   // the same line at the windows (Harry, 13 Nov 2026: "make the market cap 125M");   // measured 12 Nov 2026: at 125 the free best seven of a pool fit in 3% of pools and a drafter gives up about one good player's worth to fit; at 130 it was 11% and little sacrifice (Harry: too easy);   // seven average players are worth about 122: the draft cap leaves room for one dear player, not for seven; at the two windows (between leagues, mid-season) the cap is tighter, so a change is a trade (Harry, 12 Nov 2026)
+const CHAR_VALUE={veteran:1,easygoing:0.5,hothead:-1,worrier:-0.5};
+// the balance knobs: see the comment above `DOT` further down
+const BAL={mood:0.45,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.5,tempoFit:0.2,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
+// speed is priced closer to the other dots (Harry, 24 Nov 2026: at 0.6 a slow squad bought more attack and defence for the same
+// money and slow squads playing slow were the strongest teams in 1000 simulated leagues); x1.98 keeps the average price as it was
+function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(b.sp||p.sp)*BAL.spPrice;
+  return Math.max(6,Math.round(dots*BAL.priceK+2+(p.h-0.5)*BAL.hPrice+(p.bd===2?1:0)+(CHAR_VALUE[p.temp]||0)));}   // height: h*4 ($0-4M) until 3 Dec 2026; then 2+(h-0.5)*10 (Harry, 3 Dec 2026: tall squads won 4.5 matches more than short ones in 1000 Winter Leagues; now 1.7), the same average price
+const squadValue=ps=>(ps||[]).reduce((s,p)=>s+valueOf(p),0);
+const money=v=>'$'+v+'M';
+const capOf=(d,window)=>(window?CAP_WINDOW:CAP)+((d&&d.capBonus)||0);   // a fat player: weight in who takes a rebound, the side's chance of a second shot per fat player more on the court, and what a close shot loses against them
+const bodyOf=p=>p.ht===undefined||p.bd===undefined?null:{ht:p.ht,bd:p.bd};
+const tireOf=p=>{const b=bodyOf(p);return b?TIRE_HT[b.ht]*TIRE_BD[b.bd]:1;};
+const isFat=p=>p.bd===2&&p.ht!==undefined;
+const bodyWords=p=>{const b=bodyOf(p);return b?HEIGHTS[b.ht]+(b.bd===1?'':' and '+BUILDS[b.bd]):'';};
+const odds=a=>{let x=R();for(let i=0;i<a.length;i++){x-=a[i];if(x<=0)return i;}return a.length-1;};
+// Team kits: two colours and a badge, chosen by the manager (a team without one gets a kit from its name).
+const KIT_COLS=['#e03131','#f76707','#f59f00','#ffd43b','#74b816','#2f9e44','#0ca678','#1098ad','#1c7ed6','#3b5bdb','#7048e8','#ae3ec9','#d6336c','#f783ac','#ffffff','#ced4da','#495057','#212529','#7f5539','#0b3d91'];
+const BADGES=['🦉','🦁','🔥','🏀','🐺','🦅','🐻','🐝','🦈','🐉','⚡','⭐','🌵','🍕','🚀','👑','🐙','🦊','🐸','🌙','💀','🐢','🦄','🍩'];
+// the badge maker (Harry, 28 Nov 2026): instead of an emoji, a team may wear its own badge: 1 to 3 letters or digits (its
+// initials) on a shape, in its two colours. `t` = the letters, `s` = the shape; without `t` the emoji `g` is the badge.
+const BADGE_SHAPES=['circle','shield','diamond','hexagon'];
+function cleanKit(k){if(!k||typeof k!=='object')return null;const a=k.a,b=k.b,g=k.g;
+  if(!Number.isInteger(a)||!Number.isInteger(b)||!Number.isInteger(g)||a<0||b<0||g<0||a>=KIT_COLS.length||b>=KIT_COLS.length||g>=BADGES.length||a===b)return null;
+  const out={a,b,g};
+  if(k.t!==undefined&&k.t!==null&&k.t!==''){const t=String(k.t).toUpperCase();if(!/^[A-Z0-9]{1,3}$/.test(t))return null;out.t=t;out.s=Number.isInteger(k.s)&&k.s>=0&&k.s<BADGE_SHAPES.length?k.s:0;}
+  return out;}
+function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codePointAt(0))%1000003;const a=x%KIT_COLS.length;let b=Math.floor(x/20)%KIT_COLS.length;if(b===a)b=(b+7)%KIT_COLS.length;return {a,b,g:Math.floor(x/400)%BADGES.length};}
+const kitOf=(kit,name)=>cleanKit(kit)||nameKit(name);
+const randomKit=()=>{const a=Math.floor(R()*KIT_COLS.length);let b=Math.floor(R()*KIT_COLS.length);if(b===a)b=(b+1)%KIT_COLS.length;return {a,b,g:Math.floor(R()*BADGES.length)};};
 let NEXT_ID=1;
-function makePlayer(){const q=makePlayer0();quirks(q);return q;}
+const LOOKS=['col','top','shape','hair','beard','specs','acc','socks','shoe','cheek','num','ph','eye','teeth'];
+function newLooks(p){const f=makePlayer0();usedNames.delete(f.n);for(const k of LOOKS)p[k]=f[k];}   // a fresh face and outfit, nothing else changes
+// hidden gifts (Harry, 28 Nov 2026): about one player in twelve is clutch (shoots better in crunch time and never freezes),
+// about one in twelve a big-game player (shoots better in the play-offs); never shown, found out from the reports and the box
+// scores. With range or a tough body on top, a real talent.
+const GIFT={odds:0.083,clutch:0.10,big:0.06};
+function makePlayer(){const q=makePlayer0();quirks(q);if(q.ht===3&&q.bd===2&&R()<INJ.toughOdds)q.tough=true;else if(R()<INJ.frailOdds)q.frail=true;
+  if(R()<GIFT.odds)q.clutch=true;if(R()<GIFT.odds)q.biggame=true;return q;}   // a rare very tall, fat body that seldom breaks; one player in ten whose body breaks easily (both hidden; never both)
+// Age (Harry, 23 Nov 2026): every new player is born with one, mostly 21-29, a few young ones and veterans. One year is a whole
+// season of four leagues (Winter, Spring, Summer, Autumn): everybody turns a year older at the start of each Winter League.
+// What age does (young players improve, older ones slow down, careers end) comes before the Spring League.
+const AGE_ODDS=[[18,1],[19,2],[20,3],[21,5],[22,6],[23,7],[24,7],[25,7],[26,7],[27,6],[28,6],[29,5],[30,4],[31,3],[32,2],[33,1.5],[34,1]];
+// What age does (Harry, 23 Nov 2026, in the Winter League; tuned by simulated leagues):
+//  - impressionability `ageImp`: talks, team and half-time talks and trash talk move young players more and older ones less
+//  - recovery `ageRec`: younger players get their energy back more easily, older ones more slowly
+//  - speed: older players are born with less speed more often, and lose a little each Winter (the birthday)
+const AGE_FX={imp:0.04,impMin:0.65,impMax:1.3,rec:0.02,recMin:0.9,recMax:1.2,spFrom:28,spBirth:0.12,spYear:0.08};
+const ageImp=p=>p&&p.age?clamp(1+AGE_FX.imp*(25-p.age),AGE_FX.impMin,AGE_FX.impMax):1;
+const ageRec=p=>p&&p.age?clamp(1+AGE_FX.rec*(25-p.age),AGE_FX.recMin,AGE_FX.recMax):1;   // the young get their energy back more easily (Harry, 23 Nov 2026)
+function birthday(p){if(!p.age)return;p.age++;   // a year older; from 29 on a growing chance of half a dot less speed (on the base, talks and form stay)
+  if(p.age>AGE_FX.spFrom&&R()<AGE_FX.spYear*(p.age-AGE_FX.spFrom)){p.base=p.base||{};if(p.base.sp===undefined)p.base.sp=p.sp;
+    p.base.sp=Math.max(1,p.base.sp-0.5);const t=(p.tk&&p.tk.sp)||0,f=(p.fm&&p.fm.sp)||0;p.sp=clamp(clamp(p.base.sp+t+f,p.base.sp-STAT_BAND,p.base.sp+STAT_BAND),1,4);}}
+// old hands have seen it all because they have been around: most are over 30, a few 27 to 29 (Harry, 23 Nov 2026)
+const AGE_ODDS_OLDHAND=[[27,1],[28,1.5],[29,2],[30,3],[31,3],[32,3],[33,2.5],[34,2]];
+const newAge=temp=>{const T=temp==='veteran'?AGE_ODDS_OLDHAND:AGE_ODDS;let x=R()*T.reduce((s,a)=>s+a[1],0);for(const [a,w] of T){x-=w;if(x<=0)return a;}return 25;};
 function makePlayer0(){
-  const temp=pick(TEMPKEYS);const h=R();
-  let sh,df,sp,tries=0;do{sh=1+Math.floor(R()*4);df=1+Math.floor(R()*4);sp=1+Math.floor(R()*4);tries++;}while((sh+df+sp<6||sh+df+sp>9)&&tries<50);
-  return {id:NEXT_ID++,n:makeName(),temp,h,bulk:clamp(h*0.6+R()*0.5,0,1),col:pick(COLS),top:pick(TOPS),shape:pick(SHAPES),num:1+Math.floor(R()*98),
-    sh,df,sp,base:{sh,df,sp},tk:{sh:0,df:0,sp:0},fm:{sh:0,df:0,sp:0},mood:'ok',trust:0,talked:false,ph:R()*10,eye:R()*0.3-0.15,teeth:R()<0.35,x:null,tr:{sh:0,df:0,sp:0},idle:0,notes:{},en:4};
+  const temp=pick(TEMPKEYS);const ht=odds(HT_ODDS),bd=odds(BD_ODDS);
+  const h=clamp(HT_H[ht]+(R()-0.5)*0.1,0,1),d4=()=>1+Math.floor(R()*4);
+  // speed follows the height as a tendency, not a rule: after the dots are drawn, a tiny player usually gains a dot of
+  // speed, a very tall one usually loses one, a tall one sometimes. A quick tall player exists, but is rare.
+  let sh,df,sp,tries=0;do{sh=d4();df=d4();sp=d4();tries++;}while((sh+df+sp<6||sh+df+sp>9)&&tries<50);
+  if(R()<SP_SHIFT[ht])sp=clamp(sp+(ht===0?1:-1),1,4);if(R()<BD_SP[bd])sp=clamp(sp+(bd===0?1:-1),1,4);
+  const age=newAge(temp);if(age>AGE_FX.spFrom&&R()<AGE_FX.spBirth*(age-AGE_FX.spFrom))sp=clamp(sp-1,1,4);   // the years take the speed first
+  return {id:NEXT_ID++,n:makeName(),age,temp,ht,bd,h,bulk:clamp(BD_BULK[bd]+(R()-0.5)*0.12,0,1),col:pick(COLS),top:pick(TOPS),shape:pick(SHAPES),num:1+Math.floor(R()*98),
+    hair:Math.floor(R()*HAIRS.length),beard:R()<0.62?0:1+Math.floor(R()*(BEARDS.length-1)),specs:R()<0.72?0:1+Math.floor(R()*(SPECS.length-1)),acc:R()<0.5?0:1+Math.floor(R()*(ACCS.length-1)),
+    socks:Math.floor(R()*SOCKS.length),shoe:Math.floor(R()*SHOES.length),cheek:R()<0.55?0:1+Math.floor(R()*(CHEEKS.length-1)),
+    sh,df,sp,rg:R()<RANGE_ODDS[ht],base:{sh,df,sp},tk:{sh:0,df:0,sp:0},fm:{sh:0,df:0,sp:0},mood:'ok',trust:0,talked:false,ph:R()*10,eye:R()*0.3-0.15,teeth:R()<0.35,x:null,tr:{sh:0,df:0,sp:0},idle:0,notes:{},en:4};
 }
 const rating=p=>p.sh*1.2+p.df+p.sp*0.6+p.h*1.5;
 // Energy runs from 4 (fresh) down to 1 (worn out). Playing costs it, a match off gives it back.
 const energyOf=p=>p.en===undefined?4:p.en;
+// The table in the season leagues (Harry, 26 Nov 2026), as in the NBA: wins, losses, winning percentage (PCT) and games behind
+// (GB), ranked by PCT. A team that has played fewer than half the regular season (13 of 26 in the Winter League) is ranked after
+// the teams that have, so a hot late start cannot take a play-off place; while nobody has played that many, the bar is the most
+// matches anyone has played, so nobody is held back while all are level. Ties: head-to-head (when the results are given), wins,
+// +/-, points scored. League 1 keeps its points table to the end.
+const PO_MIN_SHARE=0.5;
+const pctOf=t=>((t.w||0)+(t.l||0))?(t.w||0)/((t.w||0)+(t.l||0)):0;
+function tableNeed(ts,reg){const most=Math.max(0,...ts.map(t=>(t.w||0)+(t.l||0)));return Math.min(Math.ceil((reg||0)*PO_MIN_SHARE)||most,most);}
+function rankTeams(ts,reg,results){
+  const need=tableNeed(ts,reg),short=t=>((t.w||0)+(t.l||0))<need?1:0;
+  const s=[...ts].sort((a,b)=>short(a)-short(b)||pctOf(b)-pctOf(a));const out=[];
+  for(let i=0;i<s.length;){let j=i;while(j<s.length&&short(s[j])===short(s[i])&&Math.abs(pctOf(s[j])-pctOf(s[i]))<1e-9)j++;const g=s.slice(i,j);
+    if(g.length>1){const w=new Map();
+      if(results){const ids=new Set(g.map(t=>t.id));for(const m of results)if(ids.has(m.a)&&ids.has(m.b)){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);}}
+      g.sort((a,b)=>(w.get(b.id)||0)-(w.get(a.id)||0)||(b.w||0)-(a.w||0)||((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1));}
+    out.push(...g);i=j;}
+  return out;}
+const gamesBehind=(t,lead)=>lead?(((lead.w||0)-(t.w||0))+((t.l||0)-(lead.l||0)))/2:0;
+const pctText=t=>{const g=(t.w||0)+(t.l||0);if(!g)return '.000';const p=pctOf(t);return p>=1?'1.000':p.toFixed(3).replace(/^0/,'');};
 const tiredOf=p=>(4-energyOf(p))/3;      // 0 = fresh, 1 = worn out
 const ENERGY={COST:1.0,REST:1.5,PART_REST:0.5,NIGHT:0.3};   // a whole match played; a whole match off; the bench time of someone who played part of it; what everybody gets back between two match days whatever they did (Harry, 14 Nov 2026: three matches a week left too many at two dots)
 const STATNAME={sh:'attack',df:'defence',sp:'speed'};
@@ -205,7 +387,7 @@ function bump(p,k,d,kind){
   const before=Math.round(p[k]);p[k]=clamp(clamp(p.base[k]+p.tk[k]+p.fm[k],p.base[k]-STAT_BAND,p.base[k]+STAT_BAND),1,4);p.tr[k]+=d;const after=Math.round(p[k]);return after>before?1:after<before?-1:0;}
 // match form fades a little every week; the talks' part stays
 function fadeForm(p){if(!p.fm||!p.base)return;for(const k of ['sh','df','sp']){if(!p.fm[k])continue;p.fm[k]*=1-FORM_FADE;if(Math.abs(p.fm[k])<0.01)p.fm[k]=0;p[k]=clamp(clamp(p.base[k]+(p.tk&&p.tk[k]||0)+p.fm[k],p.base[k]-STAT_BAND,p.base[k]+STAT_BAND),1,4);}}
-function makeTeam(name,players,human){return {name,players,starters:[],subs:[],ball:null,sheet:{tempo:1,shots:1,def:0,off:0,guard:0,boards:1},w:0,l:0,pf:0,pa:0,human:!!human,skill:0.25+0.75*R(),style:{tempo:Math.floor(R()*3),shots:Math.floor(R()*3),def:Math.floor(R()*3),off:Math.floor(R()*3),guard:Math.floor(R()*3),boards:Math.floor(R()*3)},lastSheet:null,lastDay:''};}
+function makeTeam(name,players,human){return {name,players,kit:randomKit(),starters:[],subs:[],ball:null,sheet:{tempo:1,shots:1,def:0,off:0,guard:0,boards:1},w:0,l:0,pf:0,pa:0,human:!!human,skill:0.25+0.75*R(),style:{tempo:Math.floor(R()*3),shots:Math.floor(R()*3),def:Math.floor(R()*3),off:Math.floor(R()*3),guard:Math.floor(R()*3),boards:Math.floor(R()*3)},lastSheet:null,lastDay:''};}
 const byId=(team,id)=>team.players.find(p=>p.id===id);
 // ───────────────────────── playing time ─────────────────────────
 // A manager may give each of the five named players a share of the match in quarters (none, a quarter, a half, three
@@ -283,10 +465,20 @@ function botPrepare(team,opp,rule,oppLast){
 }
 
 // ───────────────────────── the match ─────────────────────────
-function obey(p){return clamp(MOODFX[p.mood][2]+0.08*p.trust,0.2,1);}
+function obey(p){return clamp(MOODFX[p.mood][2]+BAL.trust*p.trust,0.2,1);}
 // how much the dots weigh in a shot, against moods, energy and tactics: attack on long shots, attack on close shots, height, defence.
 // All 1 in the first release: the squad then explained ~2% of a season and the manager ~65% (season simulator, 9 Nov 2026).
 const DOT={sh3:1.6,sh2:3,h:2.5,df:2.5};
+// The balance knobs (24 Nov 2026, Harry: tactics that fit the squad, talks about a quarter of the results, the draft and the
+// transfers mattering more).
+//  mood: how much a mood moves a shot (shooter and defender, the star's mood under star ball, the tempo by mood)
+//  trust: how much trust moves obedience; neglect: trust lost per match by an ignored player; talkStat: the stat lift of a talk
+//  dot: how much a dot of shooting, defence and height moves a shot (the draft and the transfers)
+//  tempoFit: fast tempo pays for the quicker team and costs the slower one (slow tempo the other way round)
+//  starFit: star ball pays by how much better the star shoots than his teammates; three: the base of a long shot
+// Before (until 24 Nov 2026): {mood:1,trust:0.08,neglect:1,talkStat:1,dot:1,tempoFit:0,starFit:0,three:0.33,fastTire:0.009,setPlay:0,zone:0}:
+// talks explained 45% of the differences between teams and the draft 2%; slow tempo, sharing and shooting from outside were best for
+// everyone. Tuned in 5 rounds of 160 leagues (3nD-tests/localseason/tune.sh), then proved over 1000 leagues (grand_study.js).
 const PRESS_MID={h:0.5,sp:0,tired:0.15};
 // one of a list, by weight (weights below zero count as zero)
 function wpick(arr,f){const w=arr.map(p=>Math.max(0,f(p)));let x=R()*w.reduce((s,v)=>s+v,0);for(let i=0;i<arr.length;i++){x-=w[i];if(x<=0)return arr[i];}return arr[arr.length-1];}
@@ -301,7 +493,7 @@ function boxOf(X){
 function playMatch(A,B,ruleKey){
   const rule=ruleKey;
   const mk=T=>{
-    let avail=T.players;if(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}
+    let avail=T.players.filter(p=>!(p.inj>0));if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt playif(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}
     const court=T.starters.map(id=>avail.find(p=>p.id===id)).filter(Boolean);
     // a manager who named nobody is punished: the three weakest players start (a line-up cut short by the rule of the
     // week is still filled with the best of the rest)
@@ -309,19 +501,23 @@ function playMatch(A,B,ruleKey){
     const rest=avail.filter(p=>!court.includes(p)).sort((a,b)=>noLineup?rating(a)-rating(b):rating(b)-rating(a));
     while(court.length<3&&rest.length)court.push(rest.shift());
     const bench=(T.subs||[]).map(id=>avail.find(p=>p.id===id)).filter(p=>p&&!court.includes(p)).slice(0,2);
-    const st={};for(const p of avail)st[p.id]={pts:0,fga:0,fgm:0,a3:0,m3:0,to:0,free:0,bonus:0,bench:!court.includes(p),f:0.3*tiredOf(p),min:0,dbl:0,dblM:0,shad:0,shadM:0,reb:0,stl:0,dg:0,da:0};
+    // an injury among the named players: the bench is filled back up to the substitutes the manager named, with the best left
+    if([...(T.starters||[]),...(T.subs||[])].some(id=>{const p=T.players.find(q=>q.id===id);return p&&p.inj>0;})){
+      const want=Math.min(2,(T.subs||[]).length);for(const p of avail.filter(p=>!court.includes(p)&&!bench.includes(p)).sort((a,b)=>rating(b)-rating(a))){if(bench.length>=want)break;bench.push(p);}}
+    const st={};for(const p of avail)st[p.id]={pts:0,fga:0,fgm:0,a3:0,m3:0,to:0,free:0,bonus:0,bench:!court.includes(p),f:0.3*tiredOf(p),min:0,den:0,cut:0,cutM:0,shad:0,shadM:0,reb:0,stl:0,dg:0,da:0};
     // the playing-time plan, as shares of the match, when it is whole and the rules allow substitutions
-    const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&bench.length===2&&cleanMins(T))?Object.fromEntries([...court,...bench].map(p=>[p.id,T.mins[p.id]/MINS.game])):null;
-    return {T,court,bench,st,noLineup,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:0,steals:0,oreb:0,fast:0,rb:0,openA:0,openM:0,playQ:0,playN:0,plan,planOff:false};
+    const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&court.every(p=>T.starters.includes(p.id))&&bench.length===2&&cleanMins(T))?Object.fromEntries([...court,...bench].map(p=>[p.id,T.mins[p.id]/MINS.game])):null;
+    const head=rule==='underdog'?(T.head||0):0;   // Underdog week: the lower team starts with points (set by the caller from the table)
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,plan,planOff:false};
   };
   const a=mk(A),b=mk(B);
-  let P=rule==='first11'?60:Math.round(([15,19,23][A.sheet.tempo]+[15,19,23][B.sheet.tempo])/2);
+  let P=rule==='first11'?60:Math.round((POSS[A.sheet.tempo]+POSS[B.sheet.tempo])/2);
   const half=rule==='first11'?-1:Math.floor(P/2);
   const noRun=rule==='no_dribble'||rule==='tiny_court';
   const hMul=rule==='tiny_court'?3.5:rule==='paint'?1.8:1;
   const aMul=rule==='attack'?2:1,dMul=rule==='attack'?0.5:rule==='defence'?2:1,sMul=rule==='speed'?2:1;
   const avg=(arr,f)=>arr.reduce((s,p)=>s+f(p),0)/arr.length;
-  const rawObey=p=>MOODFX[p.mood][2]+0.08*p.trust;
+  const rawObey=p=>MOODFX[p.mood][2]+BAL.trust*p.trust;
   const stopperOf=X=>[...X.court].sort((p,q)=>q.df-p.df)[0];
   function possession(O,D,late,second){
     const os=O.sheet,ds=D.sheet;
@@ -334,9 +530,15 @@ function playMatch(A,B,ruleKey){
       if(star&&R()<(late?0.6:[0,0.55,0.3][os.off]))shooter=star;
       else{const w=O.court.map(p=>p.sh+0.5);let x=R()*w.reduce((s,v)=>s+v,0);for(let i=0;i<w.length;i++){x-=w[i];if(x<=0){shooter=O.court[i];break;}}shooter=shooter||O.court[0];}
     }
+    // deny the ball: the pass to their dangerous player is often cut off, and someone else shoots; now and then he cuts behind
+    let cut=false,denier=null;
+    if(ds.guard===2&&shooter===focus&&O.court.length>1){denier=denierOf(D);
+      if(R()<denyChance(focus,denier,D)){const fs=O.st[focus.id];fs.den=(fs.den||0)+1;
+        if(R()<clamp(DENY.cut-DENY.cutSp*denyEdge(denier,focus),0.05,0.4)){cut=true;fs.cut=(fs.cut||0)+1;}
+        else{shooter=wpick(O.court.filter(p=>p!==focus),p=>p.sh+0.5);hog=false;}}}
     const sst=O.st[shooter.id];if(hog)sst.free++;
     const fx=MOODFX[shooter.mood],m=shooter.mood;
-    const isF=shooter===focus,dbl=ds.guard===2,shadow=ds.guard===1;
+    const isF=shooter===focus,deny=ds.guard===2,shadow=ds.guard===1;
     // turnover
     // A press works best on those who handle the ball badly anyway: the tall, the slow and the tired. Against quick,
     // small, fresh players it wins little. `loose` is about -1..1 and close to zero for an average player, so a press
@@ -347,21 +549,21 @@ function playMatch(A,B,ruleKey){
     pTO+=0.04*tiredOf(shooter);
     if(os.tempo===2&&m==='nervous')pTO+=0.05;
     if(ds.def===2&&m==='nervous')pTO+=0.03;
-    if(dbl&&isF)pTO+=0.03;
     if(rule==='slippery')pTO*=2;if(rule==='no_dribble')pTO*=1.4;
     if(R()<pTO){sst.to++;if(ds.def===2||rule==='defence'){D.steals++;const thief=D.st[wpick(D.court,d=>d.df+(d.mood==='angry'?1.5:0)+(d.mood==='sad'?-0.8:0)).id];thief.stl++;if(rule==='defence'){D.score++;D.rb++;thief.pts++;}}return;}
-    let q=O.lift||0;if(ds.def===2)q+=0.035+0.012*D.court.filter(d=>d.mood==='sad').length; // broke the press
+    let q=(O.lift||0)+swing(O,D);if(ds.def===2)q+=0.035+0.012*D.court.filter(d=>d.mood==='sad').length; // broke the press
     if(os.tempo===0)q+=m==='nervous'?0.04:-0.015; // a slow attack meets a set defence
-    if(os.tempo===2)q+=m==='happy'?0.03:m==='sad'?-0.06:0;
+    if(os.tempo===2)q+=BAL.mood*(m==='happy'?0.03:m==='sad'?-0.06:0);
     // how the attack is run
     if(hog)q-=(rule==='no_dribble'?0.16:0.08);
     else if(os.off===0)q+=0.03;
-    else if(os.off===2){const pq=clamp(0.7*(avg(O.court,rawObey)-0.93),-0.15,0.09)+(os.tempo===2?-0.04:os.tempo===0?0.02:0)-(ds.def===2?0.05:0);q+=pq;O.playQ+=pq;O.playN++;}
-    else if(shooter===star)q+=0.02+(m==='happy'||m==='cool'?0.08:m==='nervous'?-0.11:m==='sad'?-0.09:m==='angry'&&shooter.temp!=='fighter'?-0.06:0);
+    else if(os.off===2){const pq=BAL.setPlay+clamp(0.7*(avg(O.court,rawObey)-0.93),-0.15,0.09)+(os.tempo===2?-0.04:os.tempo===0?0.02:0)-(ds.def===2?0.05:0);q+=pq;O.playQ+=pq;O.playN++;}
+    else if(shooter===star){const rest=O.court.filter(p=>p!==star);q+=0.02+BAL.mood*(m==='happy'||m==='cool'?0.08:m==='nervous'?-0.11:m==='sad'?-0.09:m==='angry'&&shooter.temp!=='fighter'?-0.06:0)+(rest.length?BAL.starFit*(star.sh-avg(rest,p=>p.sh)):0);}   // star ball pays by how much better the star shoots
     else q+=0.03;
     // fast break
     let forceInside=false;
     const spAdv=avg(O.court,p=>p.sp-tiredOf(p))-avg(D.court,p=>p.sp-tiredOf(p));   // tired legs do not run
+    q+=BAL.tempoFit*(avg(O.court,p=>p.sp)-avg(D.court,p=>p.sp))*BAL.speedBy[os.tempo];   // on the speed dots: tiredness already costs shots, balls and fast breaks   // being quicker always helps: a fast game makes the most of it, a steady one part, a slow one keeps a quicker opponent's edge small (24 Nov 2026; until then a slow game rewarded being slow and speed was worth nothing in itself)
     let pFB=0;
     if(!noRun&&!second){
       if(spAdv>0)pFB=(os.tempo===2?0.20:0)+(rule==='speed'?0.16:0)+(ds.boards===2?0.25:0); // crash against a quicker team and they are gone
@@ -369,54 +571,74 @@ function playMatch(A,B,ruleKey){
       pFB+=0.03*D.court.filter(d=>d.mood==='sad').length-(ds.boards===0?0.20:0)-(ds.tempo===0?0.08:0); // getting back, or slowing the game, takes the running out of them
     }
     if(R()<pFB){q+=0.20;forceInside=true;O.fast++;}
+    if(cut){q+=DENY.cutQ;forceInside=true;}   // a back-door cut: an easy close shot
     // who guards him
     const stp=shadow&&!forceInside?stopperOf(D):null;
-    let def;if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
+    let def;if(cut&&denier)def=denier;else if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
     const dfx=MOODFX[def.mood];
-    const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0);
+    const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for five: good shooters take them, poor ones go inside
     const zoneIn=ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0;const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
     let pm;
-    if(three){pm=0.33+0.085*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW+(ds.def===1?0.08:ds.def===0?-0.03:0);}
-    else{pm=0.52+0.03*DOT.sh2*nrm(shooter.sh)*aMul+0.13*DOT.h*(shooter.h-def.h)*hMul-0.05*DOT.df*nrm(def.df)*dMul*dW+zoneIn;}
-    if(rule==='low_ceiling')pm-=0.32*Math.max(0,shooter.h-0.2);
+    if(three){pm=BAL.three+BAL.dot*(0.085*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW)+(ds.def===1?0.08:ds.def===0?-0.03:0)+range3(shooter);}   // range: most small players have it, few big ones
+    else{pm=0.52+BAL.dot*(0.03*DOT.sh2*nrm(shooter.sh)*aMul+0.13*DOT.h*(shooter.h-def.h)*hMul-0.05*DOT.df*nrm(def.df)*dMul*dW)+zoneIn-(isFat(def)?FAT.inside:0);}   // a fat defender holds their ground under the hoop
+    if(rule==='low_ceiling')pm-=RULE_FX.lowCeil*Math.max(0,shooter.h-RULE_FX.lowFrom);   // only those taller than medium have to duck
+    if(rule==='three5'&&three)pm+=RULE_FX.five*nrm(shooter.sh);   // long shots for five: the shooters' week
     pm+=-(three?0.10:0.07)*tiredOf(shooter)+0.05*tiredOf(def);   // tired legs miss, long shots most of all (meta-analysis of shooting under fatigue, 2025)
-    pm+=(q+fx[0]-dfx[3]-0.12*sst.f+0.08*D.st[def.id].f)*(three?0.67:1); // a long shot is worth more, so the same edge moves it less
+    if(ds.def===1)pm-=BAL.zone;   // a zone that is set
+    pm+=(q+BAL.mood*(fx[0]-dfx[3])-0.12*sst.f+0.08*D.st[def.id].f)*(three?0.67:1); // a long shot is worth more, so the same edge moves it less
     let tag=0;
     if(!forceInside){
-      if(shadow){if(isF){pm+=-0.04*nrm(def.df)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;}else pm+=[0.06,0.03,0.07][os.off];}   // the shadow is a smaller bet than the double: it pays against star ball and costs against a team that shares (Harry, 19 Nov 2026: shadow teams won 11 of 14 in League 1; it gained against every attack, +11 against star ball, +4 against sharing, +8 against set plays; now about +6, -3, 0, the double +9, -5, +3)
-      if(dbl){if(isF){sst.dbl++;if(R()<beatChance(shooter,sst.f,D)){tag=4;sst.beat=(sst.beat||0)+1;}else{pm-=0.14;tag=2;}}else{pm+=[0.13,0.06,0.09][os.off];tag=3;O.openA++;}} // the star may beat the double; a sharing team finds the open man, a star-ball team does not (a wrong double costs less than a right one gains since 17 Nov 2026)
+      if(shadow){pm+=BAL.shadow;if(isF){pm+=SHADOW.base-SHADOW.df*nrm(def.df)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;}else pm+=[0.04,0.03,0.06][os.off];}   // the shadow is a smaller bet than the double (Harry, 19 Nov 2026: it gained against every attack, about +11 against star ball, +4 against sharing, +8 against set plays; on the twenty-minute match now about +5, -2, 0, the double +9, -5, +3)
+      if(deny&&!isF)pm+=DENY.help[os.off];   // one defender busy denying: the others get less help
     }
     if(shooter.temp==='fighter'&&shooter.mood==='angry')pm+=0.08;   // a fighter shoots better when angry (0.11 until 14 Nov 2026: challenging a fighter was worth more than any other talk, and trash talk at fighters cost the sender 11 points; Harry: unfair)
-    if(late){if(shooter.mood==='happy'||shooter.mood==='cool')pm+=0.04;if(shooter.mood==='nervous')pm-=0.08;if(shooter.temp==='showoff')pm+=0.04;}   // a proud player rises to the big moment (narcissism and performance under pressure)
+    if(late){if(shooter.mood==='happy'||shooter.mood==='cool')pm+=0.04;if(shooter.mood==='nervous'&&!shooter.clutch)pm-=0.08;if(shooter.temp==='showoff')pm+=0.04;if(shooter.clutch)pm+=GIFT.clutch;}   // a clutch player rises in crunch time and never freezes
+    if(O.poGame&&shooter.biggame)pm+=GIFT.big;   // a big-game player in a play-off game   // a proud player rises to the big moment (narcissism and performance under pressure)
     sst.fga++;if(three)sst.a3++;const dst=D.st[def.id];dst.dg++;
     if(R()<clamp(pm,0.05,0.9)){dst.da++;
       let pts=three?(rule==='three5'?5:rule==='paint'?2:3):(rule==='paint'?3:2);
       if(rule==='three5'&&three)O.rb+=2;if(rule==='paint'&&!three)O.rb+=1;
       if(rule==='speed'&&forceInside){pts=3;O.rb+=1;}
       if(rule==='hotheads'&&shooter.mood==='angry'){pts++;sst.bonus++;O.rb++;}
+      if(rule==='oldhands'&&(shooter.age||0)>=30){pts++;sst.bonus++;O.rb++;}   // Old hands' night (26 Nov 2026)
+      if(rule==='heavy'&&shooter.bd===2){pts++;sst.bonus++;O.rb++;}   // Heavyweights' night (26 Nov 2026)
+      if(rule==='freshlegs'&&energyOf(shooter)>=RULE_FX.freshFrom){pts++;sst.bonus++;O.rb++;}   // Fresh legs night (26 Nov 2026): energy before the match
+      if(rule==='rookies'&&shooter.age&&shooter.age<=23){pts++;sst.bonus++;O.rb++;}   // Rookies' night (26 Nov 2026)
       if(rule==='party'&&shooter.mood==='happy'){pts++;sst.bonus++;O.rb++;}
       if(rule==='bench'&&sst.bench){O.rb+=pts;pts*=2;}
-      sst.fgm++;if(three)sst.m3++;sst.pts+=pts;O.score+=pts;
-      if(tag===1)sst.shadM++;if(tag===2||tag===4)sst.dblM++;if(tag===3)O.openM++;
+      sst.fgm++;if(three)sst.m3++;sst.pts+=pts;O.score+=pts;if(late)sst.lateM=(sst.lateM||0)+1;   // made in crunch time (a clue to clutch players)
+      if(tag===1)sst.shadM++;if(cut)sst.cutM=(sst.cutM||0)+1;
     }else{
       // the miss: a second shot for the attack, or the defence takes the ball. The rebound goes to a player: the tall
       // ones and the ones sent to crash (or to get back) take most of them.
       let kept=false;
       if(!second){
         const hAdv=avg(O.court,p=>p.h)-avg(D.court,p=>p.h);
-        const pr=0.22+0.13*hAdv*hMul+(os.boards===2?0.10+0.20*hAdv:os.boards===0?-0.07:0)+(ds.def===1?0.05:0)+0.03*(O.court.filter(p=>p.mood==='angry').length-O.court.filter(p=>p.mood==='sad').length);   // nobody boxes out in a zone: more second shots (Syracuse's 2-3 zone gave up ~33% of misses against a normal ~28%)
-        if(R()<clamp(pr,0.03,0.6)){kept=true;O.oreb++;O.st[wpick(O.court,p=>0.25+p.h+(os.boards===2?0.4:0)).id].reb++;possession(O,D,late,true);}
+        const pr=0.22+0.13*hAdv*hMul+(rule==='rebounds'?RULE_FX.reb*hAdv+RULE_FX.rebFat*(O.court.filter(isFat).length-D.court.filter(isFat).length):0)+(os.boards===2?0.10+0.20*hAdv:os.boards===0?-0.07:0)+(ds.def===1?0.05:0)+0.03*(O.court.filter(p=>p.mood==='angry').length-O.court.filter(p=>p.mood==='sad').length)+FAT.team*(O.court.filter(isFat).length-D.court.filter(isFat).length);   // nobody boxes out in a zone: more second shots (Syracuse's 2-3 zone gave up ~33% of misses against a normal ~28%)
+        if(R()<clamp(pr,0.03,0.6)){kept=true;O.oreb++;const rbr=O.st[wpick(O.court,p=>0.25+p.h+(os.boards===2?0.4:0)+(isFat(p)?FAT.reb:0)).id];rbr.reb++;if(rule==='rebounds'){O.score++;O.rb++;rbr.pts++;rbr.bonus++;}possession(O,D,late,true);}   // Rebound frenzy (26 Nov 2026): a point for the offensive rebound
       }
-      if(!kept)D.st[wpick(D.court,p=>0.25+p.h+(ds.boards===0?0.3:0)).id].reb++;
+      if(!kept)D.st[wpick(D.court,p=>0.25+p.h+(ds.boards===0?0.3:0)+(isFat(p)?FAT.reb:0)).id].reb++;
     }
   }
-  function tire(X){const sh=X.sheet;const stp=sh.guard===1?stopperOf(X):null;
-    for(const p of X.court){X.st[p.id].min++;X.st[p.id].f=Math.min(1,X.st[p.id].f+0.011+(sh.tempo===2?0.009:sh.tempo===0?-0.003:0)+(sh.def===2?0.011:0)+(sh.boards===2?0.005:0)+(sh.off===1&&p.id===X.ball?0.008:0)+(p===stp?0.008:0));}}
+  function tire(X){const sh=X.sheet;const stp=sh.guard===1?stopperOf(X):sh.guard===2?denierOf(X):null;
+    for(const p of X.court){X.st[p.id].min++;X.st[p.id].f=Math.min(1,X.st[p.id].f+POSS_SCALE*tireOf(p)*(0.011+(sh.tempo===2?BAL.fastTire:sh.tempo===0?-0.003:0)+(sh.def===2?0.011:0)+(sh.boards===2?0.005:0)+(sh.off===1&&p.id===X.ball?0.008:0)+(p===stp?(sh.guard===1?SHADOW.tire:BAL.dnTire):0)));}}   // big and heavy bodies tire faster
   // The bench works like a real one: a substitute comes on for a starter who has tired enough, and only when the fresh
   // player is worth more on the court right now (dots against tiredness; under the bench rule a substitute scores
   // double, so they are worth more). Named substitutes can only help; weak ones simply stay seated. Until 11 Nov 2026
   // the most tired starter was swapped for a substitute whatever their quality, so naming no substitutes paid 6 points.
   const worth=(X,p)=>rating(p)-3*X.st[p.id].f-2*tiredOf(p)+(rule==='bench'&&X.st[p.id].bench?4:0);
+  // an injury: the player limps off at once and the best substitute comes on; never fewer than two on the court
+  function hurt(X,i){
+    const sh=X.sheet,hard=1+(sh.tempo===2?0.2:sh.tempo===0?-0.15:0)+(sh.def===2?0.2:0)+(sh.boards===2?0.08:0);
+    for(const p of [...X.court]){const s=X.st[p.id];
+      if(!(R()<injRate(p,clamp(tiredOf(p)+0.4*s.f,0,1),hard)))continue;
+      const fresh=rule==='iron'?null:[...X.bench].sort((u,v)=>worth(X,v)-worth(X,u))[0];
+      if(!fresh&&X.court.length<=2)return;   // nobody can come on and only two are left: they play on
+      s.injured=i<half||half<0?'first half':'second half';s.injAt=i;X.hurt=(X.hurt||[]).concat(p.id);
+      const k=X.court.indexOf(p);
+      if(fresh){X.court[k]=fresh;X.bench.splice(X.bench.indexOf(fresh),1);}else X.court.splice(k,1);
+      if(X.keep===p.id)X.keep=null;
+      return;}}
   function subs(X){for(const p of X.bench)X.st[p.id].f=Math.max(0,X.st[p.id].f-0.25);
     if(!X.bench.length)return;
     const tired=[...X.court].filter(p=>p.id!==X.keep).sort((p,q)=>worth(X,p)-worth(X,q))[0];   // the player named at half-time stays on
@@ -425,7 +647,7 @@ function playMatch(A,B,ruleKey){
   // the playing-time plan: after every possession the three most owed minutes are on the court (one change at a time,
   // and only for a whole possession's difference, so nobody yo-yos); a bench player's legs recover meanwhile
   function rotate(X,i){if(!X.plan||X.planOff)return;
-    for(const p of X.bench)X.st[p.id].f=Math.max(0,X.st[p.id].f-0.04);
+    for(const p of X.bench)X.st[p.id].f=Math.max(0,X.st[p.id].f-0.04*POSS_SCALE);
     const owed=p=>(X.plan[p.id]||0)*(i+1)-X.st[p.id].min;
     const c=[...X.court].filter(p=>p.id!==X.keep).sort((p,q)=>owed(p)-owed(q))[0],b=[...X.bench].filter(p=>X.plan[p.id]!==undefined).sort((p,q)=>owed(q)-owed(p))[0];
     if(c&&b&&owed(b)-owed(c)>=1){X.court[X.court.indexOf(c)]=b;X.bench[X.bench.indexOf(b)]=c;}}
@@ -433,6 +655,11 @@ function playMatch(A,B,ruleKey){
   const bringOn=(X,p)=>{   // a bench player comes on for the most tired player on the court
     if(!X.bench.includes(p))return false;const tired=[...X.court].sort((u,v)=>X.st[v.id].f-X.st[u.id].f)[0];
     X.court[X.court.indexOf(tired)]=p;X.bench[X.bench.indexOf(p)]=tired;return true;};
+  const swing=(O,D)=>{if(!O.half||!D.half)return 0;const g=O.score-D.score;let s=0;
+    if(O.half.cond==='behind'&&g<0){const k=clamp(1+5*(avg(O.court,rating)/avg(D.court,rating)-1),0.3,1.7);   // the better the team, the more the urgency is worth
+      s+=(O.half.order&&O.half.order!=='slow'?CB.push*k:0)+CB.ease*(D.half.order?0.5:1);}
+    if(O.half.cond==='ahead'&&g>0)s-=CB.ease*(O.half.order?0.5:1);
+    return s;};
   const halfTime=()=>{
     const m=a.score-b.score;
     for(const [X,d] of [[a,m],[b,-m]]){
@@ -441,26 +668,26 @@ function playMatch(A,B,ruleKey){
       const o=oneOrder(X.T.orders&&X.T.orders[cond]);if(!o)continue;   // an order saved in the two-change format of 17-18 Nov 2026 counts as one order
       if(TONES.includes(o.talk)&&(X.T.ban||0)>0)X.half.gagged=true;
       else if(TONES.includes(o.talk)){X.half.talk=o.talk;X.lift=TALK_LIFT[TALK_SHARP[o.talk]||0];
-        for(const p of X.T.players){const r=replyTo(p,o.talk);if(R()<TALK_REACH&&p.mood!==r[1]){const was=p.mood;p.mood=r[1];
+        for(const p of X.T.players){const r=replyTo(p,o.talk);if(R()<Math.min(0.95,TALK_REACH*ageImp(p))&&p.mood!==r[1]){const was=p.mood;p.mood=r[1];
           const good=m=>m==='happy'||m==='cool',bad=m=>m==='sad'||m==='angry'||m==='nervous';
           if(good(p.mood)||(bad(was)&&!bad(p.mood)))X.half.up.push(p.n);else if(bad(p.mood)&&p.temp!=='fighter')X.half.down.push(p.n);}}}
       if(!orderOf(o.k))continue;
       if(o.k==='press')X.sheet.def=2;else if(o.k==='zone')X.sheet.def=1;else if(o.k==='slow')X.sheet.tempo=0;else if(o.k==='fast')X.sheet.tempo=2;else if(o.k==='outside')X.sheet.shots=2;
       else if(o.k==='fresh'){if(rule==='iron'||!X.bench.length){X.half.failed=rule==='iron'?'no substitutions under this rule':'nobody on the bench';continue;}for(const p of [...X.bench])bringOn(X,p);X.planOff=true;}   // the order outranks the playing-time plan
       else if(o.k==='star'){const p=X.court.find(q=>q.id===o.pid)||X.bench.find(q=>q.id===o.pid);
-        if(!p){X.half.failed='that player is not available';continue;}
+        if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':'that player is not available';continue;}
         if(!X.court.includes(p)){if(rule==='iron'){X.half.failed='no substitutions under this rule';continue;}bringOn(X,p);X.planOff=true;}
         X.ball=p.id;X.sheet.off=1;X.half.pid=p.id;X.keep=p.id;}   // and they stay on the court to the end
       X.half.order=o.k;
     }
-    P=half+Math.round(([15,19,23][a.sheet.tempo]+[15,19,23][b.sheet.tempo])/4);   // the second half is as long as the new tempos say
+    P=half+Math.round((POSS[a.sheet.tempo]+POSS[b.sheet.tempo])/4);   // the second half is as long as the new tempos say
   };
   for(let i=0;i<P;i++){
     if(i===half)halfTime();
-    const late=i>=P*0.8&&Math.abs(a.score-b.score)<=5;
-    possession(a,b,late);tire(a);rotate(a,i);
+    const late=i>=P*0.8&&Math.abs(a.score-b.score)<=ORDER_MARGIN;
+    possession(a,b,late);tire(a);rotate(a,i);hurt(a,i);
     if(rule==='first11'&&a.score>=11)break;
-    possession(b,a,late);tire(b);rotate(b,i);
+    possession(b,a,late);tire(b);rotate(b,i);hurt(b,i);
     if(rule==='first11'&&b.score>=11)break;
     if(rule!=='first11'&&rule!=='iron'&&(i+1)%Math.ceil(P/4)===0&&i<P-1){if(!a.plan||a.planOff)subs(a);if(!b.plan||b.planOff)subs(b);}
     if(rule==='first11'&&(i+1)%5===0){subs(a);subs(b);}
@@ -469,9 +696,9 @@ function playMatch(A,B,ruleKey){
   if(a.score===b.score)a.score++;
   return {a,b};
 }
-// after a match, the player the defence went after: the one who drew the most doubles and shadows; if nobody did, the star
+// after a match, the player the defence went after: the one who was most denied and shadowed; if nobody did, the star
 // (or the best shooter on the court)
-const dblTarget=Z=>{const ps=Z.T.players.filter(p=>Z.st[p.id]),n=p=>(Z.st[p.id].dbl||0)+(Z.st[p.id].shad||0);
+const dblTarget=Z=>{const ps=Z.T.players.filter(p=>Z.st[p.id]),n=p=>(Z.st[p.id].den||0)+(Z.st[p.id].shad||0);
   const top=[...ps].sort((p,q)=>n(q)-n(p))[0];if(top&&n(top)>0)return top;
   return Z.T.players.find(p=>p.id===Z.ball&&Z.st[p.id])||[...Z.court].sort((p,q)=>q.sh-p.sh)[0];};
 function reportLines(X,Y,won,rule){
@@ -481,15 +708,16 @@ function reportLines(X,Y,won,rule){
   const top=[...ps].sort((p,q)=>st(q).pts-st(p).pts)[0];
   const cold=[...ps].filter(p=>st(p).fga>=5&&st(p).fgm/st(p).fga<0.3).sort((p,q)=>st(q).fga-st(p).fga)[0];
   const hog=[...ps].filter(p=>st(p).free>=3).sort((p,q)=>st(q).free-st(p).free)[0];
-  const benchHero=[...ps].filter(p=>st(p).bench&&st(p).pts>=6).sort((p,q)=>st(q).pts-st(p).pts)[0];
+  const benchHero=[...ps].filter(p=>st(p).bench&&st(p).pts>=12).sort((p,q)=>st(q).pts-st(p).pts)[0];
   const my3=ps.reduce((s,p)=>s+st(p).m3,0);
   const their3=Y.T.players.filter(p=>Y.st[p.id]).reduce((s,p)=>s+Y.st[p.id].m3,0);
   const tiredAvg=X.court.reduce((s,p)=>s+st(p).f,0)/X.court.length;
   const bonus=ps.reduce((s,p)=>s+st(p).bonus,0);
   const moodWhy=p=>p.mood==='sad'?'still sulking':p.mood==='nervous'?'a bundle of nerves':p.mood==='angry'&&p.temp!=='fighter'?'too angry to think':st(p).f>0.6?'running on fumes':'ice cold';
   const good=[],bad=[];
-  if(top&&st(top).pts>=7)good.push([st(top).pts,`${top.n}${top.mood==='happy'?', buzzing,':top.mood==='cool'?', locked in,':top.mood==='angry'&&top.temp==='fighter'?', furious and loving it,':''} scored ${st(top).pts}.`]);
+  if(top&&st(top).pts>=14)good.push([st(top).pts,`${top.n}${top.mood==='happy'?', buzzing,':top.mood==='cool'?', locked in,':top.mood==='angry'&&top.temp==='fighter'?', furious and loving it,':''} scored ${st(top).pts}.`]);
   if(benchHero&&benchHero!==top)good.push([st(benchHero).pts+2,`${benchHero.n} came off the bench with ${st(benchHero).pts}.`]);
+  {const cl=ps.filter(p=>(st(p).lateM||0)>=2).sort((p,q)=>st(q).lateM-st(p).lateM)[0];if(cl)good.push([st(cl).lateM+5,`${cl.n} made ${st(cl).lateM} shots in crunch time.`]);}   // a fact; over a few close games it points to a clutch player
   if(X.sheet.def===2&&X.steals>=4)good.push([X.steals+2,`Your press stole the ball ${X.steals} times.`]);
   if(Y.sheet.def===1&&my3>=4)good.push([my3+1,`Their zone left your shooters open outside.`]);
   if(X.oreb-Y.oreb>=3)good.push([X.oreb-Y.oreb+2,`You grabbed ${X.oreb} second chances under the hoop.`]);
@@ -504,11 +732,11 @@ function reportLines(X,Y,won,rule){
   const xs=X.sheet,ys=Y.sheet;
   const foc=Z=>dblTarget(Z);
   const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id];
-  if(ys.guard===2&&ms.dbl>=4&&ms.dblM/ms.dbl<0.34)bad.push([ms.dbl+5,`They double-teamed ${mf.n}: ${ms.dblM} of ${ms.dbl}.${xs.off===1?' Star ball walked straight into it.':''}`]);
-  if(ys.guard===2&&X.openM>=4)good.push([X.openM+3,`Their double team on ${mf.n} left your others open for ${X.openM} easy ones.`]);
+  if(ys.guard===2&&(ms.den||0)>=5)bad.push([ms.den+3,`They kept the ball away from ${mf.n}: ${ms.den} passes to him denied.${xs.off===1?' Star ball kept looking for him.':''}`]);
+  if(ys.guard===2&&(ms.cutM||0)>=2)good.push([ms.cutM*2+3,`${mf.n} cut behind their denial for ${ms.cutM} easy baskets.`]);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)bad.push([ms.shad+4,`Their best defender shadowed ${mf.n} all game: ${ms.shadM} of ${ms.shad}.`]);
-  if(xs.guard===2&&yst.dbl>=4&&yst.dblM/yst.dbl<0.34)good.push([yst.dbl+5,`Your double team smothered ${yf.n}: ${yst.dblM} of ${yst.dbl}.`]);
-  if(xs.guard===2&&Y.openM>=4)bad.push([Y.openM+4,`Your double team on ${yf.n} left the others open: ${Y.openM} easy baskets.${ys.off===0?' They share the ball.':''}`]);
+  if(xs.guard===2&&(yst.den||0)>=5)good.push([yst.den+3,`${denierOf(X).n} kept the ball away from ${yf.n}: ${yst.den} passes denied.`]);
+  if(xs.guard===2&&(yst.cutM||0)>=2)bad.push([yst.cutM*2+4,`${yf.n} cut behind your denial for ${yst.cutM} easy baskets.${ys.off===0?' They share the ball: little to deny.':''}`]);
   const stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad<0.3)good.push([yst.shad+4,`${stopper.n} shadowed ${yf.n} out of the game: ${yst.shadM} of ${yst.shad}.`]);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad>=0.6)bad.push([yst.shad+3,`${yf.n} scored over ${stopper.n}${stopper.mood==='angry'?', too furious to guard cleanly,':stopper.mood==='sad'?', who was sulking,':''} all afternoon.`]);
@@ -526,6 +754,10 @@ function reportLines(X,Y,won,rule){
   if(tiredAvg>0.62)bad.push([6,`${X.sheet.def===2?'The press':X.sheet.tempo===2?'Fast tempo':'A long game'} wore your players out by the end.`]);
   if(Y.oreb-X.oreb>=3)bad.push([Y.oreb-X.oreb+2,xs.boards===0?`You got back early and left them the rebounds: ${Y.oreb} second shots.`:`They owned the rebounds: ${Y.oreb} second shots.`]);
   const tos=ps.reduce((s,p)=>s+st(p).to,0);if(tos>=6&&!(Y.sheet.def===2&&Y.steals>=4))bad.push([tos,`You fumbled the ball away ${tos} times.`]);
+  if(X.half){const h=X.half,gap=Math.abs(h.us-h.them),chase=h.order&&h.order!=='slow';   // comebacks (see CB)
+    if(h.cond==='behind'&&won)good.push([30,`${gap} down at half-time and your players never stopped chasing${chase?": your order gave them something to chase":""}.`]);
+    if(h.cond==='behind'&&!won&&!chase)bad.push([7,`${gap} down at half-time with ${h.order==='slow'?'the game slowed down':'no order for it'}: nothing to chase with.`]);
+    if(h.cond==='ahead'&&!won)bad.push([30,`${gap} up at half-time, your players eased off${h.order?'':', with no order to keep them busy'}.`]);}
   good.sort((x,y)=>y[0]-x[0]);bad.sort((x,y)=>y[0]-x[0]);
   if(won){if(good[0])L.push(good[0][1]);if(good[1])L.push(good[1][1]);else if(bad[0])L.push('Even so: '+bad[0][1]);}
   else{if(bad[0])L.push(bad[0][1]);if(bad[1])L.push(bad[1][1]);else if(good[0])L.push('Still: '+good[0][1]);}
@@ -566,7 +798,7 @@ function scoutReport(X,Y,rule){
   if(Y.fast===0&&ys.tempo===2&&rule!=='no_dribble'&&rule!=='tiny_court')add(0.7,`Got back in time: ${them} played fast and never got a fast break.`);
   // who scored
   const top=[...ps].sort((p,q)=>st(q).pts-st(p).pts)[0];
-  if(top&&st(top).pts>=7)add((st(top).pts-6)/4,`${top.n} scored ${st(top).pts} (${st(top).fgm} of ${st(top).fga} shots).`);
+  if(top&&st(top).pts>=14)add((st(top).pts-12)/8,`${top.n} scored ${st(top).pts} (${st(top).fgm} of ${st(top).fga} shots).`);
   else if(top&&st(top).pts>=4)add(0.15,`${top.n} led the scoring with ${st(top).pts}.`);
   const cold=[...ps].filter(p=>st(p).fga>=5&&st(p).fgm/st(p).fga<0.3).sort((p,q)=>st(q).fga-st(p).fga)[0];
   if(cold)add(-(0.4+0.18*(st(cold).fga-st(cold).fgm)),`${cold.n} missed ${st(cold).fga-st(cold).fgm} of ${st(cold).fga} shots.`);
@@ -578,8 +810,8 @@ function scoutReport(X,Y,rule){
   if(hungry&&fga>=12&&st(hungry).fga/fga>=0.5&&scorers<3)add(-(0.45+2*(st(hungry).fga/fga-0.5)),`${hungry.n} took ${st(hungry).fga} of the team's ${fga} shots.`);
   // the substitutes
   const cameOn=ps.filter(p=>st(p).bench&&st(p).min>0),benchPts=cameOn.reduce((s,p)=>s+st(p).pts,0);
-  if(cameOn.length&&benchPts>=7)add((benchPts-4)/5,`The substitutes scored ${benchPts}.`);
-  else if(cameOn.length&&benchPts>=4)add(0.2,`The substitutes scored ${benchPts}.`);
+  if(cameOn.length&&benchPts>=14)add((benchPts-8)/10,`The substitutes scored ${benchPts}.`);
+  else if(cameOn.length&&benchPts>=8)add(0.2,`The substitutes scored ${benchPts}.`);
   else if(cameOn.length&&benchPts>0)add(-0.15,`The substitutes scored only ${benchPts}.`);
   if(cameOn.length&&benchPts===0)add(-0.55,'The substitutes scored nothing.');
   // legs
@@ -592,12 +824,12 @@ function scoutReport(X,Y,rule){
   // the star and the special guard on a star
   const foc=Z=>dblTarget(Z);
   const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id],stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
-  if(ys.guard===2&&ms.dbl>=4&&ms.dblM/ms.dbl<0.34)add(-(0.6+0.12*ms.dbl),`${mf.n} was double-teamed and made ${ms.dblM} of ${ms.dbl}.`);
-  if(ys.guard===2&&X.openM>=4)add(0.4+0.15*X.openM,`Beat the double team on ${mf.n}: ${X.openM} open baskets for the others.`);
+  if(ys.guard===2&&(ms.den||0)>=5)add(-(0.5+0.08*ms.den),`${mf.n} was kept away from the ball: ${ms.den} passes denied.`);
+  if(ys.guard===2&&(ms.cutM||0)>=2)add(0.4+0.3*ms.cutM,`${mf.n} cut behind the denial for ${ms.cutM} easy baskets.`);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)add(-(0.6+0.1*ms.shad),`${mf.n} was shadowed out of the game: ${ms.shadM} of ${ms.shad}.`);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad>=0.6)add(0.6+0.1*ms.shad,`${mf.n} scored over the shadow: ${ms.shadM} of ${ms.shad}.`);
-  if(xs.guard===2&&yst.dbl>=4&&yst.dblM/yst.dbl<0.34)add(0.6+0.12*yst.dbl,`The double team held ${yf.n} to ${yst.dblM} of ${yst.dbl}.`);
-  if(xs.guard===2&&Y.openM>=4)add(-(0.4+0.15*Y.openM),`The double team on ${yf.n} left ${Y.openM} open baskets.`);
+  if(xs.guard===2&&(yst.den||0)>=5)add(0.5+0.08*yst.den,`Kept the ball away from ${yf.n}: ${yst.den} passes denied.`);
+  if(xs.guard===2&&(yst.cutM||0)>=2)add(-(0.4+0.3*yst.cutM),`${yf.n} cut behind the denial for ${yst.cutM} easy baskets.`);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad<0.3)add(0.6+0.1*yst.shad,`${stopper.n} shadowed ${yf.n}: ${yst.shadM} of ${yst.shad}.`);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad>=0.6)add(-(0.6+0.1*yst.shad),`${yf.n} scored over ${stopper.n}'s shadow: ${yst.shadM} of ${yst.shad}.`);
   // sticking to the plan
@@ -611,7 +843,7 @@ function scoutReport(X,Y,rule){
     if(Math.abs(dh)>=0.07)add(dh/0.23*0.6,dh>0?`The taller team on the floor.`:`The smaller team on the floor.`);
     if(Math.abs(ds)>=0.3)add(ds/0.88*0.6,ds>0?`The quicker team on the floor.`:`The slower team on the floor.`);}
   // the score itself, when little else stands out
-  {const v=(X.score-19)/8;if(rule!=='first11'&&Math.abs(v)>=0.5)add(v*0.3,v>0?`Scored ${X.score} points.`:`Scored only ${X.score} points.`);}
+  {const v=(X.score-38)/16;if(rule!=='first11'&&Math.abs(v)>=0.5)add(v*0.3,v>0?`Scored ${X.score} points.`:`Scored only ${X.score} points.`);}
   {const d=fga-ofga;if(d>=2)add(0.1,`Got more shots away than ${them}: ${fga} to ${ofga}.`);if(d<=-2)add(-0.1,`Got fewer shots away than ${them}: ${fga} to ${ofga}.`);
     const oto=osum(z=>z.to);if(to<oto&&to>1)add(0.08,`Lost the ball less often than ${them}: ${to} to ${oto}.`);if(to>oto&&to<5&&to!==4)add(-0.08,`Lost the ball more often than ${them}: ${to} to ${oto}.`);}
   if(X.noLineup)add(-9,'Nobody set the line-up: the three weakest players started.');
@@ -638,7 +870,7 @@ function seasonCard(prev,leagueNo,X,Y,won){
   if(X.court.reduce((s,p)=>s+X.st[p.id].f,0)/X.court.length>=0.3)c.tired++;    // matches finished on tired legs
   if(fga>0)c.hog=Math.round((c.hog+Math.max(...xs.map(v=>v.fga))/fga)*1000)/1000;   // how much of the shooting one player does
   const star=dblTarget(X),ss=X.st[star.id];
-  if(os.guard===2){c.dn++;c.db+=ss.dbl;c.dbm+=ss.dblM;c.opn+=X.openM;}         // when their star was double-teamed
+  if(os.guard===2){c.dn++;c.db+=ss.den||0;c.dbm+=ss.cutM||0;}                  // when their star was denied the ball: passes denied, back-door baskets
   if(os.guard===1){c.sn++;c.sh+=ss.shad;c.shm+=ss.shadM;}                      // when their star was shadowed
   c.t[sh.tempo]++;c.s[sh.shots]++;c.d[sh.def]++;c.o[sh.off||0]++;c.g[sh.guard||0]++;c.b[sh.boards===undefined?1:sh.boards]++;   // the plans they chose
   return c;
@@ -658,14 +890,17 @@ function replyTo(p,tone){
 function react(p,tone,strength){
   let r=replyTo(p,tone);
   if(strength>=1){if(p.lastTone===tone)r=[pick(['You said that last time, coach.','Yes, yes. Heard it.','Is this the same speech?']),'ok',0];p.lastTone=tone;}
-  const before=p.mood;
-  if(strength>=1||R()<0.6){p.mood=r[1];}
-  const dt=strength>=1?r[2]:(Math.abs(r[2])>=2?Math.sign(r[2]):0);
+  const before=p.mood,imp=ageImp(p);
+  // age: an older player sometimes just nods (a talk lands with chance imp when imp<1); the team talk reaches the young more
+  if(strength>=1&&imp<1&&R()>=imp){p.fx=null;return [pick(['Mm.','Heard you, coach.','Right.']),p.mood,0];}
+  if(strength>=1||R()<Math.min(0.95,0.6*imp)){p.mood=r[1];}
+  let dt=strength>=1?r[2]:(Math.abs(r[2])>=2?Math.sign(r[2]):0);
+  if(dt>0&&imp>1&&R()<imp-1)dt++;   // a good talk sticks a little more with the young
   p.trust=clamp(p.trust+dt,-2,2);
   p.fx=null;
   if(p.mood===r[1]&&(p.mood!==before||strength>=1)){const k=strength>=1?1:0.5;
     const FX={happy:['sh',0.2],cool:['df',0.2],nervous:['sh',-0.2],sad:['sp',-0.2],angry:p.temp==='fighter'?['sh',0.2]:['df',-0.2]}[r[1]];
-    if(FX){bump(p,FX[0],FX[1]*k,'talk');p.fx=FX;}}
+    if(FX){const m=FX[1]>0?Math.max(1,imp):1;bump(p,FX[0],FX[1]*k*m*BAL.talkStat,'talk');p.fx=[FX[0],FX[1]*m];}}   // the young gain a little more from a good talk
   return r;
 }
 // one private talk with one player
@@ -691,9 +926,27 @@ function energyAfter(team,X){
   for(const p of team.players){
     const s=X.st[p.id],share=s?s.min/tot:0;
     p.enWas=energyOf(p);
-    p.en=clamp(p.enWas-ENERGY.COST*hard*share+(share>0?ENERGY.PART_REST*(1-share):ENERGY.REST)+ENERGY.NIGHT,1,4);
+    p.en=clamp(p.enWas-ENERGY.COST*hard*share*tireOf(p)+((share>0?ENERGY.PART_REST*(1-share):ENERGY.REST)+ENERGY.NIGHT)*ageRec(p),1,4);   // younger players recover more easily   // the body's tiring rate on the cost, the night's recovery for everybody
+    injuryAfter(p,s);
   }
 }
+// Injuries (Harry, 19 Nov 2026; play-offs included). They happen in the match: a player on the court may get hurt at any
+// possession and limps off at once; the best substitute comes on, and with nobody on the bench (or under "iron legs") the
+// team plays on with two. Mostly the manager's doing: the risk climbs steeply with tiredness (the energy the player started
+// with, and the match in their legs), a heavy or very tall body more, a press or a fast game more. A rare very tall, fat
+// player (`tough`, hidden, about one in eight of them) seldom gets hurt. Out for 1 to 3 matches; the count goes down with
+// every match day (a rest day as well), and the player comes back short of fitness (energy at most INJ.back).
+// `p.inj` is the matches still to miss; `p.hurt` and `p.hurtWhen` mark a new injury for the result.
+// injury-prone (`frail`, Harry, 25 Nov 2026): one player in ten, hidden, three times the risk; the card shows how often a player
+// has been hurt this league, so a manager finds out by playing, not in the draft
+const INJ={base:0.0009,tired:0.043,len:[0.5,0.3,0.2],back:2,tough:0.3,toughOdds:0.12,frail:3,frailOdds:0.10,poss:38};
+const injRate=(p,T,hard)=>tireOf(p)*(p.tough?INJ.tough:p.frail?INJ.frail:1)*hard*(INJ.base+INJ.tired*T*T*T)/INJ.poss;   // per possession on the court
+function injuryAfter(p,s){
+  delete p.hurt;delete p.hurtWhen;
+  if(s&&s.injured){p.inj=odds(INJ.len)+1;p.hurt=true;p.hurtWhen=s.injured;p.injN=(p.injN||0)+1;return;}   // injN: injuries this league (on the card)
+  if(p.inj>0&&!(s&&s.min>0)){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}   // back, but not fit yet
+}
+const injDays=n=>n===1?'the next match':'the next '+n+' matches';
 // how many matches of silence each character puts up with before feeling ignored (a loner never minds)
 const QUIET_LIMIT={showoff:2,pleaser:2,joker:2,worrier:2,hothead:2,veteran:3,fighter:3,easygoing:4,loner:999};
 // how a match leaves one team: moods, then form (stats drift). X is that team's side of playMatch's result.
@@ -707,12 +960,12 @@ function aftermath(team,X,won,conceded){
   for(const p of team.players){
     const u=usage[p.id],started=team.starters.includes(p.id);const before=p.mood;
     p.cold=!!(u&&u.fga>=4&&u.fgm/u.fga<0.25);
-    if(p===best&&u.pts>=7)p.mood='happy';
+    if(p===best&&u.pts>=14)p.mood='happy';
     else if(u&&u.fga>=5&&u.fgm/u.fga<0.25)p.mood=(p.temp==='hothead'||p.temp==='fighter')?'angry':(p.temp==='veteran'||p.temp==='loner'||p.temp==='easygoing')?'ok':'nervous';
     else if(!started&&p.temp==='showoff'){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
     else if(wins===1&&R()<0.4&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
     // a loss leaves most players down, a heavy one (8 or more) nearly everyone; old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
-    else if(wins===0&&R()<(conceded-X.score>=8?0.8:0.6))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
+    else if(wins===0&&R()<(conceded-X.score>=16?0.8:0.6))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
     if(!played&&p.enWas<3.5){/* a tired player is glad of the rest */}
@@ -742,7 +995,7 @@ function aftermath(team,X,won,conceded){
     p.quiet=p.talked?0:(p.quiet||0)+(team.teamTalked?0.5:1);
     p.ignored=p.quiet>=QUIET_LIMIT[p.temp];
     if(p.ignored){
-      p.mood=(p.temp==='showoff'||p.temp==='hothead')?'angry':'sad';p.trust=clamp(p.trust-1,-2,2);
+      p.mood=(p.temp==='showoff'||p.temp==='hothead')?'angry':'sad';if(R()<BAL.neglect)p.trust=clamp(p.trust-1,-2,2);
       const n=Math.floor(p.quiet);
       for(let i=moves.length-1;i>=0;i--)if(moves[i].startsWith(p.n+' is '))moves.splice(i,1);
       moves.push(`${p.n} is ${WORD[p.mood]}: you have not talked to them for ${n} match${n===1?'':'es'}`);
@@ -760,15 +1013,15 @@ function aftermath(team,X,won,conceded){
       if(u.fga>=4&&u.fgm/u.fga>=0.5)ch.push(['sh',0.2]);
       if(u.fga>=4&&u.fgm/u.fga<0.25&&p.temp!=='veteran')ch.push(['sh',-0.15]);
       if(u.min>=u.tot*0.6)ch.push(['sp',0.1]);
-      if(u.min>=u.tot*0.5&&conceded<=17)ch.push(['df',0.15]);
-      if(u.min>=u.tot*0.5&&conceded>=26)ch.push(['df',-0.1]);
+      if(u.min>=u.tot*0.5&&conceded<=34)ch.push(['df',0.15]);
+      if(u.min>=u.tot*0.5&&conceded>=52)ch.push(['df',-0.1]);
     }else if(!(p.enWas<3.5)){ch.push(['sp',-0.12]);ch.push(['sh',-0.06]);}   // sitting out when fresh costs form; a needed rest does not
     for(const [k,d] of ch){const r=bump(p,k,d);if(r>0)ups.push(`${p.n}'s ${STATNAME[k]} went up`);if(r<0)ups.push(`${p.n}'s ${STATNAME[k]} went down`);}
   }
   for(const x of ups)moves.push(x);
   return moves;
 }
-function sheetWords(s){return [['slow','steady','fast'][s.tempo],['inside','mixed','outside'][s.shots],['share','star ball','set plays'][s.off||0],['man','zone','press'][s.def],['','shadow','double'][s.guard||0],['get back','','crash'][s.boards===undefined?1:s.boards]].filter(Boolean).join(' · ');}
+function sheetWords(s){return [['slow','steady','fast'][s.tempo],['inside','mixed','outside'][s.shots],['share','star ball','set plays'][s.off||0],['man','zone','press'][s.def],['','shadow','deny'][s.guard||0],['get back','','crash'][s.boards===undefined?1:s.boards]].filter(Boolean).join(' · ');}
 
 // ======================= push.js =======================
 // 3nD Basketball: result notifications (Web Push). Runs on the server only.
@@ -820,7 +1073,7 @@ async function sendPush(sub,payload,vapid){
   try{
     const body=await pushEncrypt(JSON.stringify(payload),sub.p256dh,sub.auth);
     const r=await fetch(sub.endpoint,{method:'POST',signal:ctl.signal,body,
-      headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal',Authorization:await vapidHeader(sub.endpoint,vapid)}});
+      headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'high',Authorization:await vapidHeader(sub.endpoint,vapid)}});
     return r.status;
   }catch(e){return 0;}
   finally{clearTimeout(timer);}
@@ -834,21 +1087,31 @@ async function sendPush(sub,payload,vapid){
 // so a request that overlaps a match day can never write old data over the result.
 
 const CFG={
+  TRASH_LIMIT:'week',    // trash talk in the season leagues: 'week' = once a week in the regular season, once per play-off series (Dgle's idea,
+                         // Harry 27 Nov 2026, after 900 simulated leagues); 'match' = any match (until then)
+  TRASH_BAN:false,       // the season leagues: no ban for the sender any more (League 1 keeps its ban to the end)
+
   MATCH_HOUR_UTC:18,      // matches are played at this hour, UTC
-  MATCH_DAYS:[0,3],       // the seasonal leagues: Sunday and Wednesday
+  MATCH_DAYS:[0,3,5],     // the seasonal leagues: Sunday, Wednesday and Friday (Harry, 14 Nov 2026: three matches a week in every league)
   TEST_DAYS:[0,3,5],      // the leagues before SEASONS_FROM: Sunday, Wednesday and Friday
   LEAGUE_MATCHES:13,      // length of the leagues before SEASONS_FROM: 13 match days, so that 13 or 14 teams all meet each other once (League 1: Sun 8 Nov - Sun 6 Dec 2026)
   SEASONS_FROM:2,         // from this league number on, a league lasts one season of the year: Winter (Dec-Feb), Spring (Mar-May), Summer (Jun-Aug), Autumn (Sep-Nov)
   MAX_SWAPS:1,            // players a manager may change between leagues
-  IDLE_DAYS:21,           // a manager who has not opened the game for this long is left out until they return
+  MID_DAYS:2,MID_SWAPS:2,MID_MIN:20,   // the mid-season window: opens once half the matches of a league of 20 or more are played, stays open for two match days, up to two changes under the window cap (Harry, 12 Nov 2026)
+  REDRAFT_AFTER:[1],      // when one of these leagues ends, every team drafts seven new players from fourteen instead of changing one (League 1: the switch to the players with body types, Harry 12 Nov 2026)
+  IDLE_DAYS:0,            // 0: an absent manager's team keeps playing with its last line-up and plan until the league ends (Harry, 13 Nov 2026); before, 21 days of silence left a team out until its manager returned
   DB_LIMIT_MB:500,        // the room the free Supabase plan gives the database; `ping` reports how much is used
   HALL_SIZE:50,           // how many teams the all-time list of league winners shows
   HOUSE_NAME:'The House Team',
+  LEAGUE_START:{2:Date.UTC(2026,11,11,18,0)},
+  FIRST_DRAW:24*3600000,   // a season league's first week is drawn this long before its first match (Harry, 23 Nov 2026); those who enter later take the computer team's place   // a league that starts later than the next match day: the Winter League on Friday 11 December 2026 (Harry, 23 Nov 2026: time for new players to join)
+  PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='3e931d8a';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='2dee9263';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
+const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
 const matchDays=no=>no>=CFG.SEASONS_FROM?CFG.MATCH_DAYS:CFG.TEST_DAYS;
 // the next match day of league `no` at the match hour, strictly after the given moment
 function nextMatchTime(afterMs,no){
@@ -886,16 +1149,36 @@ function leagueName(no,at,short){
 }
 // what the browser is told about the running league
 function leagueInfo(lg){return {no:lg.no,name:leagueName(lg.no,lg.next_match_at),short:leagueName(lg.no,lg.next_match_at,true),match_no:lg.match_no,of:leagueLength(lg),next_match_at:lg.next_match_at,rule:lg.rule,days:matchDays(lg.no),hour:CFG.MATCH_HOUR_UTC};}
+// Every player in the league is one of a kind (Harry, 12 Nov 2026): no two players, on any team or in any draft pool
+// still open, share a name. `taken` is every name in use; a pool or a squad is made against it.
+async function takenNames(store,withPools){
+  const names=new Set();const add=ps=>{for(const p of ps||[])if(p&&p.n)names.add(p.n);};
+  for(const t of await store.allTeams()){add(t.data.players);add(t.data.agents);if(t.data.redraft)add(t.data.redraft.pool);if(t.data.mid)add(t.data.mid.agents);}   // the window's free agents too (20 Nov 2026)
+  const house=await store.house();if(house)add(house.data.players);
+  if(withPools&&store.poolNames)for(const n of await store.poolNames())names.add(n);
+  return names;
+}
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();
   for(let i=0;i<n;i++){const p=makePlayer();do{p.id=1+Math.floor(R()*2000000000);}while(ids.has(p.id));ids.add(p.id);out.push(p);}
   return out;
 }
+// the computer team's seven, like everyone's, fit under the cap: the best seven of a pool that do
+function capSeven(pool,cap){const ps=[...pool].sort((a,b)=>rating(b)-rating(a));const out=[];let v=0;
+  for(const p of ps){if(out.length<7&&v+valueOf(p)<=cap){out.push(p);v+=valueOf(p);}}
+  if(out.length===7)return out;
+  const cheap=[...pool].sort((a,b)=>valueOf(a)-valueOf(b)).slice(0,7);return squadValue(cheap)<=cap?cheap:null;}
+// a pool of fourteen a manager can always draft from: its cheapest seven leave room under the cap, its dearest seven do not fit
+function fairPool(avoid,cap){let pool=null;for(let t=0;t<40;t++){pool=newPlayers(14,avoid);const byV=[...pool].sort((a,b)=>valueOf(a)-valueOf(b));if(squadValue(byV.slice(0,7))<=cap-10&&squadValue(byV.slice(7))>cap)return pool;}return pool;}
+function houseSeven(avoid){for(let t=0;t<30;t++){const s=capSeven(newPlayers(14,avoid),CAP);if(s)return s;}return newPlayers(7,avoid);}
+const overCap=(ps,cap)=>squadValue(ps)>cap?'Over the cap: this squad is worth '+money(squadValue(ps))+' and the cap is '+money(cap)+'. Let a dearer player go.':null;
 // what a manager may see of their own player: everything except the secret soft spot and sore spot
-function ownPlayer(p){const q={...p};delete q.love;delete q.hate;q.en=energyOf(p);return q;}   // energy is always sent, also for players from before it existed
+function ownPlayer(p){const q={...p};delete q.love;delete q.hate;delete q.rg;delete q.tough;delete q.frail;delete q.clutch;delete q.biggame;q.en=energyOf(p);return q;}   // energy is always sent, also for players from before it existed
 // what everybody may see of somebody else's player: looks, character and dots, never mood or trust
-function pubPlayer(p){return {id:p.id,n:p.n,temp:p.temp,h:p.h,bulk:p.bulk,col:p.col,top:p.top,shape:p.shape,num:p.num,sh:p.sh,df:p.df,sp:p.sp,ph:p.ph,eye:p.eye,teeth:p.teeth,mood:'ok',trust:0,tr:{sh:0,df:0,sp:0}};}
+function pubPlayer(p){return {id:p.id,n:p.n,age:p.age,h:p.h,bulk:p.bulk,ht:p.ht,bd:p.bd,col:p.col,top:p.top,shape:p.shape,num:p.num,hair:p.hair,beard:p.beard,specs:p.specs,acc:p.acc,socks:p.socks,shoe:p.shoe,cheek:p.cheek,inj:p.inj>0?p.inj:0,sh:p.sh,df:p.df,sp:p.sp,ph:p.ph,eye:p.eye,teeth:p.teeth,mood:'ok',trust:0,tr:{sh:0,df:0,sp:0}};}   // no character (Harry, 22 Nov 2026: another team's characters are not shown; trash talk is a risk)
+// a line-up for a squad nobody has set up yet: the three best start, the next two sit on the bench, the best shooter is the star
+function firstLineup(d,rule){const avail=rule==='tall_out'?d.players.filter(p=>p.id!==tallestId(d)):d.players;const top=[...avail].sort((a,b)=>rating(b)-rating(a));/* under "tall player out" the tallest sits out, so three others start */d.starters=top.slice(0,3).map(p=>p.id);d.subs=top.slice(3,5).map(p=>p.id);d.ball=top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id;}
 function cleanName(s){s=String(s||'').replace(/[^\p{L}\p{N} _.\-']/gu,'').replace(/\s+/g,' ').trim().slice(0,22);return s;}
 // A team name is on a table everybody sees. With the game public (itch.io, December 2026) the plain insults are refused,
 // in English, Greek and Greeklish: every entry as a whole word, the longer ones anywhere in the name (so Dickens, cocktails,
@@ -910,21 +1193,29 @@ function nameFit(name){
   const words=normName(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean),flat=words.join('');
   return !BAD_WORDS.some(w=>words.includes(w)||(w.length>=5&&flat.includes(w)));
 }
+// the letters on a home-made badge: the same insults as team names, and initials that are insults on their own
+const BAD_INITIALS=['KKK','SS','NIG','FCK','FUK','FUC','SEX','ASS','XXX','WTF','STFU','MLK','MLKA','PTN','GMW','GMT'];
+const badgeFit=t=>!t||(nameFit(t)&&!BAD_INITIALS.includes(String(t).toUpperCase()));
 function threeRules(not){return RULES.filter(r=>r.k!==not).sort(()=>R()-0.5).slice(0,3).map(r=>r.k);}
 const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 
-function newTeamRow(hash,name,players,leagueNo,now){
+// the window cap at the mid-season window: the lower half of the table as it stands when the window opens gets CAP_BONUS (Harry, 17 Nov 2026)
+const midCap=d=>CAP_WINDOW+((d.mid&&d.mid.bonus)||0);
+const midOpen=(d,lg)=>!!(d.mid&&d.mid.league===lg.no&&lg.match_no<=d.mid.until&&d.mid.agents);
+function newTeamRow(hash,name,players,leagueNo,now,kit){
   const top=[...players].sort((a,b)=>rating(b)-rating(a));
   const data={name,players,starters:top.slice(0,3).map(p=>p.id),subs:top.slice(3,5).map(p=>p.id),
-    ball:top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id,sheet:{...DEF_SHEET},teamTalked:false,vote:null,last:null,final:null,agents:[],won:0,played:0};
-  return {key_hash:hash,name,name_lc:name.toLowerCase(),is_house:false,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{},data};
+    ball:top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id,sheet:{...DEF_SHEET},teamTalked:false,vote:null,last:null,final:null,agents:[],won:0,played:0,born:leagueNo};   // born: the league a team was created in (one new team per league)
+  return {key_hash:hash,name,name_lc:name.toLowerCase(),is_house:false,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:(k=>{if(k.t&&!badgeFit(k.t)){delete k.t;delete k.s;}return k;})(kitOf(kit,name))},data};
 }
 function newHouseRow(leagueNo,now){
-  const t=makeTeam(CFG.HOUSE_NAME,newPlayers(7),false);t.skill=0.6;
+  const t=makeTeam(CFG.HOUSE_NAME,houseSeven(),false);t.skill=0.6;
   const top=[...t.players].sort((a,b)=>rating(b)-rating(a));t.starters=top.slice(0,3).map(p=>p.id);t.subs=top.slice(3,5).map(p=>p.id);t.ball=t.starters[0];
-  return {key_hash:'house',name:CFG.HOUSE_NAME,name_lc:CFG.HOUSE_NAME.toLowerCase(),is_house:true,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{},data:t};
+  return {key_hash:'house',name:CFG.HOUSE_NAME,name_lc:CFG.HOUSE_NAME.toLowerCase(),is_house:true,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:randomKit()},data:t};
 }
 const standing=(a,b)=>b.pts-a.pts||(b.pf-b.pa)-(a.pf-a.pa)||(a.name<b.name?-1:1);
+// the table of a league: points in League 1, winning percentage in the season leagues (Harry, 26 Nov 2026)
+const tableOf=(lg,rows)=>isSeasonal(lg.no)?rankTeams(rows,(poLen(lg)||{reg:leagueLength(lg)}).reg):[...rows].sort(standing);
 
 // Who meets whom next. Everyone should meet everyone: a team is paired first with teams it has not met yet in
 // this league, then with those it has met least often; among those, teams on similar points meet, and nobody
@@ -1004,6 +1295,180 @@ async function meetings(store,no,today){
   for(const m of today)add(m.a,m.b);
   return met;
 }
+// ───────────────────────── play-offs (Harry, 17 Nov 2026) ─────────────────────────
+// The last PO_DAYS match days of a seasonal league are play-offs, one round a week, every series best of three.
+// The top eight (Harry, 19 Nov 2026, from a friend's sketch; the Silver Cup is gone): quarter-finals 1 v 8, 4 v 5, 3 v 6,
+// 2 v 7, semi-finals (1/8 v 4/5, 3/6 v 2/7), the final. 1st and 2nd get the weakest opponents and cannot meet before the
+// final. With fewer teams the bracket shrinks to six (3 v 6 and 4 v 5,
+// 1 and 2 have a bye), four (1 v 4, 2 v 3 in week two) or a final (week three). Everyone else, and every team knocked out, has no match (no friendlies since 26 Nov 2026); a team with a bye, or
+// whose series of the week is already decided, rests. Seeds are kept in each team's data and pub (`po`), the series are
+// worked out from the match records (`detail.po`), so nothing new is stored in the league row.
+// The rule of every play-off game is drawn at random (poRandomRule); there is no vote in the play-offs.
+const PO_SHAPES={8:[['q1',1,8,0],['q2',4,5,0],['q3',3,6,0],['q4',2,7,0],['s1','q1','q2',1],['s2','q3','q4',1],['f','s1','s2',2]],6:[['a',3,6,0],['b',4,5,0],['s1',1,'a',1],['s2',2,'b',1],['f','s1','s2',2]],4:[['s1',1,4,1],['s2',2,3,1],['f','s1','s2',2]],2:[['f',1,2,2]]};
+const PO_CUPS={t:'Play-offs'};
+// the period one trash talk belongs to under TRASH_LIMIT 'week': the match week (Wednesday to Sunday) in the regular season, the
+// series in the play-offs
+const weekKey=ms=>'w'+Math.floor((Math.floor(ms/86400000)-6)/7);   // 1 Jan 1970 was a Thursday: day 6 is a Wednesday
+async function trashKey(store,lg,id){const day=poDay(poLen(lg),lg.match_no);
+  if(day>0){const r=poRole(poState(await store.tableRows(lg.no),await store.leagueResults(lg.no),lg.no),day,id);if(r.role==='series')return 'p'+r.c+r.s;}
+  return weekKey(lg.next_match_at);}
+function poLen(lg){if(!isSeasonal(lg.no)||lg.no<CFG.PO_FROM)return null;const len=leagueLength(lg);return len>=CFG.PO_MIN?{len,reg:len-CFG.PO_DAYS}:null;}
+const poDay=(P,m)=>P&&m>P.reg?m-P.reg:0;   // 1..9 in the play-offs, 0 before
+const poSize=n=>n>=8?8:n>=6?6:n>=4?4:n>=2?2:0;
+// the final order of the regular season: points, then the matches among the teams level on points, then +/-, then points scored
+function poOrder(teams,results,reg){if(reg!==undefined)return rankTeams(teams,reg,results);   // the season leagues: winning percentage (26 Nov 2026)
+  const s=[...teams].sort((a,b)=>b.pts-a.pts),out=[];
+  for(let i=0;i<s.length;){let j=i;while(j<s.length&&s[j].pts===s[i].pts)j++;const g=s.slice(i,j);
+    if(g.length>1){const ids=new Set(g.map(t=>t.id)),w=new Map();
+      for(const m of results)if(ids.has(m.a)&&ids.has(m.b)){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);}
+      g.sort((a,b)=>(w.get(b.id)||0)-(w.get(a.id)||0)||(b.pf-b.pa)-(a.pf-a.pa)||b.pf-a.pf||(a.name<b.name?-1:1));}
+    out.push(...g);i=j;}
+  return out;
+}
+// seeds for the teams in that order: [{id, cup:'t'|null, seed, pos}] (cup 's' was the Silver Cup, 17-19 Nov 2026, never played)
+function poSeeds(order){
+  const ts=poSize(order.length);
+  return order.map((t,i)=>({id:t.id,cup:i<ts?'t':null,seed:i<ts?i+1:null,pos:i+1}));
+}
+const poOf=(t,no)=>{const po=(t.data&&t.data.po)||(t.pub&&t.pub.po);return po&&po.league===no?po:null;};
+// the brackets as they stand: {t:{size,series:{key:{k,r,hi,lo,wh,wl,games,win,lose}}}, s:...}; hi/lo are team ids
+function poState(teams,results,no){
+  const seeds={t:new Map()},seedOf=new Map(),cups={};
+  for(const t of teams){const po=poOf(t,no);if(!po||!seeds[po.cup])continue;seeds[po.cup].set(po.seed,t.id);seedOf.set(t.id,po.seed);}
+  for(const c of ['t']){const shape=PO_SHAPES[seeds[c].size];if(!shape)continue;const ser={};
+    for(const [k,h,l,r] of shape){
+      const src=x=>typeof x==='number'?seeds[c].get(x)||null:(ser[x]&&ser[x].win)||null;
+      let hi=src(h),lo=src(l);if(hi&&lo&&seedOf.get(lo)<seedOf.get(hi))[hi,lo]=[lo,hi];
+      const games=results.filter(m=>m.po&&m.po.c===c&&m.po.s===k).sort((x,y)=>x.match_no-y.match_no)
+        .map(m=>({m:m.match_no,a:m.a,b:m.b,sa:m.score_a,sb:m.score_b,rule:m.rule}));
+      let wh=0,wl=0;for(const g of games){const w=g.sa>g.sb?g.a:g.b;if(w===hi)wh++;else if(w===lo)wl++;}
+      const win=hi&&lo?(wh>=2?hi:wl>=2?lo:null):null;
+      ser[k]={k,r,hi,lo,wh,wl,games,win,lose:win?(win===hi?lo:hi):null};}
+    cups[c]={size:seeds[c].size,series:ser};}
+  return cups;
+}
+// the series two teams are playing on play-off day `day`, if any: {c, s, g (games played), picker}
+function poSeriesOf(cups,day,x,y){
+  const r=Math.floor((day-1)/3);
+  for(const c of Object.keys(cups))for(const s of Object.values(cups[c].series)){
+    if(s.r!==r||s.win||!s.hi||!s.lo)continue;
+    if((s.hi===x&&s.lo===y)||(s.hi===y&&s.lo===x)){const g=s.games.length;return {c,s:s.k,g,picker:g===1?s.lo:s.hi,ser:s};}}
+  return null;
+}
+// what a team does on play-off day `day`: 'series' (with the opponent), 'rest' (a bye, or its series of the week is decided) or 'friendly' (no match: out of the brackets or knocked out; the name is kept from when they played friendlies)
+function poRole(cups,day,id){
+  const r=Math.floor((day-1)/3);
+  for(const c of Object.keys(cups)){const ser=Object.values(cups[c].series),mine=ser.filter(s=>s.hi===id||s.lo===id),now=mine.find(s=>s.r===r);
+    if(now)return now.win||!now.hi||!now.lo?{role:'rest'}:{role:'series',opp:now.hi===id?now.lo:now.hi,c,s:now.k};
+    if(mine.some(s=>s.r>r)&&ser.some(s=>s.r===r))return {role:'rest',bye:true};}   // a bye: this cup plays this week, this team starts later
+  return {role:'friendly'};
+}
+// the rule of a play-off game (Harry, 21 Nov 2026): drawn at random for every game. It is worked out from the league, the
+// match day and the series, so it is the same on every request and nothing is stored; managers see it as soon as the pairs
+// are made. Until then the higher seed picked games 1 and 3 and the lower seed game 2. Friendlies keep the voted rule.
+function poRandomRule(no,match,c,s){let h=2166136261;for(const ch of no+':'+match+':'+c+':'+s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return RULES[h%RULES.length].k;}
+// ───────────────────────── the week's fixtures (Harry, 23 Nov 2026, season leagues) ─────────────────────────
+// After a Sunday match the next week (Wednesday, Friday, Sunday; the first week of a league is shorter) is drawn for everybody
+// at once, by the same draw as every match day (pairUp: teams not met yet, never twice running, otherwise chance), so managers
+// see their week ahead. It is kept in each team's pub.fx = {lg, from: first match, opps: [an id, or null for no match]}. A
+// manager who joins during the week takes the computer team's place in its fixtures (slot: true); a second one plays the
+// computer team. Nobody else's week changes. The play-offs have their bracket instead.
+const dowUTC=t=>new Date(t).getUTCDay();
+function weekLen(lg,reg){let n=0,t=lg.next_match_at;while(lg.match_no+n<=reg){n++;if(dowUTC(t)===0)break;t=nextMatchTime(t,lg.no);}return n;}
+const fxOf=(t,no,m)=>{const f=t&&t.pub&&t.pub.fx;if(!f||f.lg!==no)return undefined;const i=m-f.from;return i>=0&&i<f.opps.length?f.opps[i]:undefined;};   // undefined: no fixture, null: no match
+function drawWeek(active,house,met,roundsLeft,K,no,m){
+  const all=[...active,house],C=new Map(all.map(t=>[t.id,{id:t.id,name:t.name,pts:t.pts,pf:t.pf,pa:t.pa,next_opp:t.next_opp}]));
+  const cl=active.map(t=>C.get(t.id)),hc=C.get(house.id),M=new Map(met),opps=new Map(all.map(t=>[t.id,[]]));
+  for(let k=0;k<K;k++){pairUp(cl,hc,M,Math.max(0,roundsLeft-k));
+    for(const c of [...cl,hc]){opps.get(c.id).push(c.next_opp||null);if(c.next_opp&&String(c.id)<String(c.next_opp)){const key=pairKey(c.id,c.next_opp);M.set(key,(M.get(key)||0)+1);}}}
+  for(const t of all){t.pub={...t.pub,fx:{lg:no,from:m,opps:opps.get(t.id)}};t.next_opp=opps.get(t.id)[0]||null;}
+}
+function useWeek(active,house,met,no,m){
+  const all=[...active,house],byId=new Map(all.map(t=>[t.id,t]));
+  const holder=active.find(t=>t.pub&&t.pub.fx&&t.pub.fx.slot&&fxOf(t,no,m)!==undefined)||null;
+  const eff=t=>{if(t===house)return holder?undefined:fxOf(house,no,m);const o=fxOf(t,no,m);return o===house.id&&holder?holder.id:o;};
+  for(const t of all)t.next_opp=null;
+  for(const t of all){if(t.next_opp)continue;const o=eff(t);if(!o)continue;const u=byId.get(o);if(!u||u.next_opp||eff(u)!==t.id)continue;t.next_opp=u.id;u.next_opp=t.id;}
+  // newcomers (no fixture this week): the first takes the computer team's place for the rest of the week
+  const fresh=active.filter(t=>fxOf(t,no,m)===undefined);
+  if(fresh.length&&!holder&&house.next_opp){const x=byId.get(house.next_opp),n=fresh.shift(),hf=house.pub.fx;
+    house.next_opp=null;x.next_opp=n.id;n.next_opp=x.id;n.pub={...n.pub,fx:{lg:no,from:hf.from,opps:[...hf.opps],slot:true}};}
+  const left=active.filter(t=>!t.next_opp);
+  if(left.length&&!house.next_opp)pairUp(left,house,met,0);   // the others (and anyone whose fixture broke) play each other, the last the computer team
+  const hf=house.pub&&house.pub.fx;if(hf&&hf.lg===no)for(const t of left)if(t.next_opp===house.id&&fxOf(t,no,m)===undefined)t.pub={...t.pub,fx:{lg:no,from:m,opps:Array(Math.max(1,hf.from+hf.opps.length-m)).fill(house.id)}};
+}
+// The late switch (Harry, 3 Dec 2026: the Winter update may go out AFTER League 1's last match, so the friends play that match
+// on the rules they know). Then League 1 was ended by the old code: League 2 set for Wednesday 9 December, seven free agents
+// for one swap, and some managers may already have entered with their old squad. Once, before anything else, this does what
+// the Winter code does at the end of League 1: every team gets the fresh draft (fourteen new players, seven to pick) and is
+// out of League 2 until it enters again through it; the computer team gets new players; injuries heal, energy is full; the
+// lower half gets the cap bonus; League 2 starts on its set date. A short lock keeps two requests from doing it at once.
+const lateSwitchDue=lg=>lg&&lg.match_no===1&&CFG.REDRAFT_AFTER.includes(lg.no-1)&&lg.final&&lg.final.no===lg.no-1&&!lg.final.fresh;
+async function lateSwitch(store,now){
+  if(!store.lockFree||!(await store.lockFree(now)))return;
+  const lg=await store.league();if(!lateSwitchDue(lg)){await store.commit({league:lg,teams:[],matches:[],reset:false});return;}
+  const ended=lg.no-1,house=await store.house(),teams=[...await store.allTeams(),...(house?[house]:[])],taken=await takenNames(store,true);
+  const fresh=()=>{const ps=fairPool([...taken],CAP);for(const p of ps)taken.add(p.n);return ps;};
+  const champ=lg.final.champion||'';
+  for(const t of teams){const d=t.data;t.next_opp=null;
+    if(t.is_house){const pool=fresh();d.players=capSeven(pool,CAP)||pool.slice(0,7);firstLineup(d);d.orders=null;t.league_no=lg.no;continue;}
+    if(t.league_no===lg.no)t.league_no=ended;   // entered under the old code: out again until the fresh draft
+    t.w=t.l=t.pf=t.pa=t.pts=0;
+    d.agents=[];d.redraft={after:ended,pool:fresh()};
+    for(const p of d.players||[]){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}
+    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};d.capBonus=d.final.place>Math.ceil(d.final.of/2)?CAP_BONUS:0;}
+  }
+  lg.final={...lg.final,top:lg.final.top||champ,fresh:true};
+  if(CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];
+  lg.busy_until=null;
+  await store.commit({league:lg,teams,matches:[],reset:false});   // writes everything and frees the lock
+}
+// the first week of a season league, drawn once CFG.FIRST_DRAW before its first match for everybody who has entered by then
+// (until then managers are paired as they enter); a short lock keeps two requests from drawing at once
+async function firstDraw(store,lg,now){
+  const house=await store.house();if(!house||(house.pub&&house.pub.fx&&house.pub.fx.lg===lg.no))return;   // drawn already
+  if(!store.lockFree||!(await store.lockFree(now)))return;
+  const fresh=await store.league();if(fresh.match_no!==1||fresh.no!==lg.no){return;}
+  const h=await store.house();if(h.pub&&h.pub.fx&&h.pub.fx.lg===lg.no){await store.commit({league:fresh,teams:[],matches:[],reset:false});return;}
+  const active=(await store.allTeams()).filter(t=>t.league_no===lg.no);
+  const P=poLen(fresh),reg=P?P.reg:leagueLength(fresh);
+  for(const t of [...active,h])t.next_opp=null;   // the pairs made as managers entered do not count
+  drawWeek(active,h,new Map(),leagueLength(fresh),weekLen(fresh,reg),lg.no,1);
+  await store.commit({league:fresh,teams:[...active,h],matches:[],reset:false});   // writes the week and frees the lock
+}
+// a manager who has just been given an opponent during a week gets that week too: the computer team's fixtures if they took
+// its place, or the computer team for the rest of the week if they play it
+async function fxOnAttach(store,row,lg){
+  if(!row||!isSeasonal(lg.no)||!row.next_opp||fxOf(row,lg.no,lg.match_no)!==undefined)return row;
+  const house=await store.house(),hf=house&&house.pub&&house.pub.fx;if(!hf||hf.lg!==lg.no)return row;
+  const end=hf.from+hf.opps.length,m=lg.match_no;if(m>=end)return row;
+  if(row.next_opp===house.id)row.pub={...row.pub,fx:{lg:lg.no,from:m,opps:Array(end-m).fill(house.id)}};
+  else if(fxOf(house,lg.no,m)===row.next_opp)row.pub={...row.pub,fx:{lg:lg.no,from:hf.from,opps:[...hf.opps],slot:true}};
+  else return row;
+  try{await store.saveTeam(row);}catch(e){}   // a conflict only means the week is set at the next match day
+  return row;
+}
+// the week as the page shows it: my fixtures and all of the week's matches, with names and dates
+function weekView(lg,tbl,row,house){
+  const no=lg.no,P=poLen(lg),reg=P?P.reg:null;if(!isSeasonal(no)||!reg||lg.match_no>reg)return null;
+  const rows=[...tbl.filter(t=>t.id!==row.id),row];const holder=rows.find(t=>t.pub&&t.pub.fx&&t.pub.fx.lg===no&&t.pub.fx.slot);
+  const name=id=>id===(house&&house.id)?(holder?holder.name:'the computer team'):((rows.find(t=>t.id===id)||{}).name||'');
+  const f=row.pub&&row.pub.fx;if(!f||f.lg!==no)return null;
+  const days=[];let t=lg.next_match_at;for(let m=lg.match_no;m<f.from+f.opps.length;m++){
+    const pairs=[];for(const x of rows){if(x===holder)continue;const o=fxOf(x,no,m);if(!o)continue;if(o!==(house&&house.id)&&rows.some(y=>y.id===o)&&String(x.id)>String(o))continue;pairs.push([x.name,name(o)]);}
+    days.push({m,at:t,opp:fxOf(row,no,m)?name(fxOf(row,no,m)):null,pairs});t=nextMatchTime(t,no);}
+  return {days};
+}
+// pairs for play-off day `day`: the series of the week; everyone else has no match
+function poPair(cups,day,humans,house,met){
+  for(const t of humans)t.next_opp=null;
+  const byId=new Map(humans.map(t=>[t.id,t])),free=[];
+  for(const t of humans){const r=poRole(cups,day,t.id);
+    if(r.role==='series'){const o=byId.get(r.opp);if(o){t.next_opp=o.id;o.next_opp=t.id;}}}
+  // no friendlies (Harry, 26 Nov 2026): a team outside the brackets, knocked out, with a bye or a decided series has no match and
+  // rests (energy back, injuries counting down) until the next league
+}
+
 // A manager who has no opponent (new, or back after a long absence) takes the house team's place if the house
 // team has a match, and otherwise plays the house team. So there is never more than one computer team in play.
 // The database does this in one step (store.attach), one manager at a time and never during a match day, so
@@ -1024,6 +1489,8 @@ async function ensureLeague(store,now){
 // Several match days that nobody opened the game for are played in order, each with the plans as they stood.
 async function tick(store,now){
   let lg=await ensureLeague(store,now);
+  if(lateSwitchDue(lg)){await lateSwitch(store,now);lg=await store.league();}
+  if(isSeasonal(lg.no)&&lg.match_no===1&&now>=lg.next_match_at-CFG.FIRST_DRAW)await firstDraw(store,lg,now);   // also right before the first match if nobody came by since the draw time
   let n=0;
   while(now>=lg.next_match_at&&n++<2){   // at most two match days per request, to stay well inside the server's time limit; the next request carries on
     if(!(await store.lock(now)))break;
@@ -1036,7 +1503,12 @@ async function runMatchday(store,lg,now){
   const rows=await store.teamsInPlay();          // every team that has an opponent, and the house team
   const map=new Map(rows.map(r=>[r.id,r]));
   const house=rows.find(r=>r.is_house);
-  const rule=lg.rule,matches=[],done=new Set(),playedLeague=lg.no,playedMatch=lg.match_no;
+  const rule=lg.rule,matches=[],done=new Set(),playedLeague=lg.no,playedMatch=lg.match_no,playedAt=lg.next_match_at;
+  // play-offs: the series as they stand before today; teams resting today are not in play but are saved (their players rest)
+  const P=poLen(lg),pday=poDay(P,lg.match_no),seedDay=!!P&&lg.match_no===P.reg;
+  const poRes=pday>0||seedDay?await store.leagueResults(lg.no):[];let cups=null;
+  if(pday>0){for(const t of await store.allTeams())if(t.league_no===lg.no&&!map.has(t.id)){rows.push(t);map.set(t.id,t);t._rest=true;}
+    cups=poState(rows.filter(r=>!r.is_house),poRes,lg.no);}
   // the pairings first: a broken one (the opponent was deleted or re-paired in the week) does not cost a match any more:
   // orphans play each other, the last orphan plays the computer team if it is free (13 Nov 2026: Sisa sat out a match
   // after a deleted team's pairing had pointed at them)
@@ -1050,6 +1522,10 @@ async function runMatchday(store,lg,now){
   while(orphans.length>=2){const A=orphans.shift(),B=orphans.shift();done.add(A.id);done.add(B.id);pairs.push([A,B]);}
   if(orphans.length&&house&&!done.has(house.id)){const A=orphans.shift();done.add(A.id);done.add(house.id);pairs.push([A,house]);}
   for(const [A,B] of pairs){
+    // a play-off game is played under its own rule, drawn at random
+    const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
+    const rule=ps?poRandomRule(lg.no,lg.match_no,ps.c,ps.s):lg.rule;
+    if(ps){if(!A.is_house)enforceRule(A.data,rule);if(!B.is_house)enforceRule(B.data,rule);}
     if(A.is_house)botPrepare(A.data,B.data,rule,B.pub.ls||null);
     if(B.is_house)botPrepare(B.data,A.data,rule,A.pub.ls||null);
     const ordersOf=T=>{const o=T.data.orders||{};return ORDER_KEYS.some(w=>o[w])?{behind:o.behind||null,close:o.close||null,ahead:o.ahead||null}:null;};
@@ -1057,25 +1533,37 @@ async function runMatchday(store,lg,now){
     // trash talk: the last word before tip-off. Each side's line (if any) lands on the other team's players; the sender is banned next match.
     const wasBanned={a:(A.data.ban||0)>0,b:(B.data.ban||0)>0};
     const trash={a:null,b:null};
-    for(const [X,Y,k] of [[A,B,'a'],[B,A,'b']]){const t=X.data.trash;X.data.trash=null;
+    for(const [X,Y,k] of [[A,B,'a'],[B,A,'b']]){let t=X.data.trash;X.data.trash=null;
+      // a line chosen in the old menu of four (before the Winter release) is matched by its text: "everyone will be watching",
+      // "Relax...", "We laughed" are still lines 0, 1, 2; "Our substitutes would beat you" is gone and the line is dropped
+      if(t&&t.v!==3){const i=[0,null,1,2][t.i];t=i===null||i===undefined?null:{...t,i};}
       if(!t||t.league!==lg.no||t.match!==lg.match_no||t.opp!==Y.id||!TRASH[t.i]||X.is_house)continue;
       const heard=(Y.data.heard||{})[X.id]||0;const fx=trashTeam(Y.data,t.i,Y.data.ball,heard);
       Y.data.heard={...(Y.data.heard||{}),[X.id]:heard+1};
       trash[k]={i:t.i,line:TRASH[t.i].txt,by:X.name,to:Y.name,rattled:fx.rattled,fired:fx.fired};}
-    const r=playMatch(A.data,B.data,rule);
+    delete A.data.head;delete B.data.head;
+    if(rule==='underdog'){const pa=pctOf(A),pb=pctOf(B);if(pa<pb)A.data.head=RULE_FX.head;else if(pb<pa)B.data.head=RULE_FX.head;}   // Underdog week: the lower winning percentage starts ahead
+    if(ps){A.data.poGame=true;B.data.poGame=true;}   // a play-off game: big-game players rise
+    const r=playMatch(A.data,B.data,rule);delete A.data.head;delete B.data.head;delete A.data.poGame;delete B.data.poGame;
     // the report everybody may read: three strong and three weak points of each side (worked out before moods change)
     const reps=new Map([[A,scoutReport(r.a,r.b,rule)],[B,scoutReport(r.b,r.a,rule)]]);
     const sides=[[A,r.a,r.b,B,before.a,before.b],[B,r.b,r.a,A,before.b,before.a]];
     const rec={league_no:lg.no,match_no:lg.match_no,a:A.id,b:B.id,a_name:A.name,b_name:B.name,score_a:r.a.score,score_b:r.b.score,rule,detail:{at:lg.next_match_at,lname:leagueName(lg.no,lg.next_match_at)}};
+    if(ps)rec.detail.po={c:ps.c,s:ps.s,g:ps.g};
     for(const [X,xs,ys,Y,mine,theirs] of sides){
       const won=xs.score>ys.score;
-      X.pf+=xs.score;X.pa+=ys.score;if(won){X.w++;X.pts+=3;}else X.l++;
+      if(!pday){X.pf+=xs.score;X.pa+=ys.score;if(won){X.w++;X.pts+=3;}else X.l++;}   // the table is final after the regular season: play-off games and friendlies do not count in it
       const lines=reportLines(xs,ys,won,rule);
+      // in the play-offs: where the series stands after this game, or that it was a friendly
+      if(ps){const ser=ps.ser,wid=r.a.score>r.b.score?A.id:B.id,wh=ser.wh+(wid===ser.hi?1:0),wl=ser.wl+(wid===ser.lo?1:0),my=X.id===ser.hi?wh:wl,th=X.id===ser.hi?wl:wh;
+        const rd=ps.s==='f'?'final':ps.s[0]==='s'?'semi-final':ps.s[0]==='q'?'quarter-final':'round one';
+        lines.unshift(`${PO_CUPS[ps.c]}, ${rd}, game ${ps.g+1}: series ${my}–${th}.`+(my===2?(ps.s==='f'?' YOU ARE THE CHAMPIONS!':' You are through!'):th===2?(ps.s==='f'?' You lost the final.':' You are out.'):''));}
+      else if(pday)lines.unshift('A friendly: it does not count in the table.');
       // trash talk, as the manager hears of it (the sender's ban starts now, a ban served this match ends)
       const sent=trash[X===A?'a':'b'],got=trash[X===A?'b':'a'],who=a=>a.length?a.join(', ')+(a.length>1?' were':' was'):'';
       if(got)lines.unshift(`Before the match ${got.by} trash-talked you: "${got.line}" ${got.rattled.length?who(got.rattled)+' rattled. ':''}${got.fired.length?who(got.fired)+' fired up. ':''}${!got.rattled.length&&!got.fired.length?'Nobody cared.':''}`.trim());
       if(sent)lines.unshift(`Your trash talk: "${sent.line}" ${sent.rattled.length?who(sent.rattled)+' rattled. ':''}${sent.fired.length?who(sent.fired)+' fired up. ':''}${!sent.rattled.length&&!sent.fired.length?'Nobody cared. ':''}You are banned for the next match: no talks with your players, no half-time talk.`);
-      if(!X.is_house){if(wasBanned[X===A?'a':'b']){X.data.ban=0;X.data.banFor=null;}if(sent){X.data.ban=1;X.data.banFor=Y.name;}}
+      if(!X.is_house){if(wasBanned[X===A?'a':'b']){X.data.ban=0;X.data.banFor=null;}if(sent&&(CFG.TRASH_BAN||!isSeasonal(lg.no))){X.data.ban=1;X.data.banFor=Y.name;}if(sent)X.data.trashUsed={lg:lg.no,key:ps?'p'+ps.c+ps.s:weekKey(playedAt)};}   // the sender is banned for the next match (Harry, 22 Nov 2026: the ban stays)
       // the half-time as everybody may read it: score, the order that fired (with the player's name), what was left for the other cases
       const leftWords=o=>{if(!o)return null;const a=[orderWords(o,X.data),o.talk?'talk: '+TONE_LABEL[o.talk].toLowerCase():''].filter(Boolean);return a.length?a.join(' + '):null;};
       const half=xs.half?{us:xs.half.us,them:xs.half.them,cond:xs.half.cond,order:xs.half.order,who:xs.half.pid?(byId(X.data,xs.half.pid)||{}).n||null:null,talk:xs.half.talk||null,
@@ -1083,57 +1571,105 @@ async function runMatchday(store,lg,now){
       let moves=[];
       if(X.is_house)energyAfter(X.data,xs);   // the computer team tires like everyone else
       if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score);weekReset(X.data,false);
-        X.data.last={league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,won,lines,moves,oppSheet:theirs.sheet,oppHalf:null,half,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs),oppBox:boxOf(ys)};}
+        for(const p of X.data.players)if(p.hurt)lines.push(`${p.n} got hurt and limped off in the ${p.hurtWhen}${p.enWas<=2.5?', playing on tired legs':''}: out for ${injDays(p.inj)}.`);
+        for(const id of ys.hurt||[]){const q=byId(Y.data,id);if(q)lines.push(`Their ${q.n} limped off injured in the ${ys.st[id].injured}.`);}
+        X.data.last={league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,won,lines,moves,oppSheet:theirs.sheet,oppKit:kitOf(Y.pub.kit,Y.name),oppHalf:null,half,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs),oppBox:boxOf(ys)};}
       // pub.rep: this team's last match as everybody may see it (shown to its next opponent)
       // pub.sc: this team's league so far in numbers (one small record, updated after each match)
       X.pub={...X.pub,ls:mine.sheet,lw:won,st:mine.st,ball:mine.ball,sc:seasonCard(X.pub.sc,lg.no,xs,ys,won),rep:{league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,half,trash:sent?sent.line:null}};
-      rec.detail[X===A?'a':'b']={sheet:mine.sheet,half,trash:sent?{line:sent.line,rattled:sent.rattled,fired:sent.fired}:null,lines,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs)};
+      rec.detail[X===A?'a':'b']={kit:kitOf(X.pub.kit,X.name),sheet:mine.sheet,half,trash:sent?{line:sent.line,rattled:sent.rattled,fired:sent.fired}:null,lines,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs)};
     }
     matches.push(rec);
   }
+  // a rest day: a bye, or a series already decided this week; the players get back what a match off gives
+  for(const t of rows)if(t._rest){delete t._rest;for(const p of t.data.players){p.en=clamp(energyOf(p)+(ENERGY.REST+ENERGY.NIGHT)*ageRec(p),1,4);delete p.hurt;delete p.hurtWhen;if(p.inj>0){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}}weekReset(t.data,false);t.data.rested={league:lg.no,match:lg.match_no};}
+  const poAfter=()=>poState(rows.filter(r=>!r.is_house),[...poRes,...matches.map(m=>({match_no:m.match_no,a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b,rule:m.rule,po:m.detail.po||null}))],lg.no);
   const humans=rows.filter(r=>!r.is_house);
   // the vote: managers chose the rule for the match after the one just played
   const tally=lg.vote_opts.map(()=>0);
   for(const t of humans){if(Number.isInteger(t.data.vote)&&t.data.vote>=0&&t.data.vote<tally.length)tally[t.data.vote]++;t.data.vote=null;}
   const best=Math.max(...tally);const winners=tally.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
-  const newRule=lg.vote_opts[pick(winners)];
+  let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pick(RULES).k;   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
   // the table as it stands now (teams not in play this time keep their points)
-  const tbl=(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t).sort(standing);
+  const tbl=tableOf(lg,(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t));
   const placeOf=id=>tbl.findIndex(t=>t.id===id)+1;
   for(const t of humans)if(t.data.last&&t.data.last.match===lg.match_no&&t.data.last.league===lg.no){t.data.last.place=placeOf(t.id);t.data.last.of=tbl.length;}
+  // the regular season is over: the seeds, from the final order with head-to-head for teams level on points
+  if(seedDay){const today=matches.map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}));
+    const inLg=tbl.filter(t=>map.has(t.id)&&!map.get(t.id).is_house).map(t=>map.get(t.id));
+    for(const x of poSeeds(poOrder(inLg,[...poRes,...today],poLen(lg).reg))){const t=map.get(x.id),po={league:lg.no,cup:x.cup,seed:x.seed,pos:x.pos};t.data.po=po;t.pub={...t.pub,po};
+      if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no){t.data.last.po=po;
+        const nth=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
+        t.data.last.lines.unshift(`The regular season is over: you finished ${nth(x.pos)} of ${inLg.length}. `+(x.cup?`You are the ${nth(x.seed)} seed in the play-offs`+(x.seed<=2&&inLg.length>=6&&inLg.length<8?', with a bye in week one.':x.seed<=2&&inLg.length>=8?': you meet the '+nth(9-x.seed)+' seed.':'.')+' The brackets are on the Table tab.':'You have no more matches this league: your players rest until the next one. The brackets are on the Table tab.'));}}}
   let reset=false;
   if(isLastMatch(lg.no,lg.match_no,lg.next_match_at)){
     const endedName=leagueName(lg.no,lg.next_match_at),nextName=leagueName(lg.no+1,nextMatchTime(lg.next_match_at,lg.no+1));
     // the league is over: remember how it ended, hand out free agents, start again from zero
-    const champ=tbl[0]?tbl[0].name:'';
+    // with play-offs the champion is the winner of the title final (the top of the table if it could not be decided); the final table is the regular season's, head-to-head included
+    if(P)tbl.sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));
+    const fin=P?poAfter():null,fw=c=>fin&&fin[c]&&fin[c].series.f?fin[c].series.f.win:null;
+    const nameOf=id=>{const t=map.get(id)||tbl.find(x=>x.id===id);return t?t.name:'';};
+    const champId=fw('t')||(tbl[0]?tbl[0].id:null);
+    const champ=champId?nameOf(champId):'',top=tbl[0]?tbl[0].name:'';
     // managers who played part of this league and then went away get their place recorded too
     const all=(await store.allTeams()).map(t=>map.get(t.id)||t);
     const away=all.filter(t=>!map.has(t.id)&&t.league_no===lg.no&&t.w+t.l>0);
     for(const t of away){rows.push(t);map.set(t.id,t);}
+    const redraft=CFG.REDRAFT_AFTER.includes(lg.no);
+    // the birthday: when an Autumn League ends (the next is a Winter League) every player turns a year older, and from 29 on
+    // may lose a little speed (age, 23 Nov 2026; players born for the first Winter League are not a year older at its start)
+    if(isSeasonal(lg.no)&&seasonOf(nextMatchTime(lg.next_match_at,lg.no+1)).i===0&&!redraft){
+      for(const t of new Set([...all,...rows]))for(const p of ((t.data&&t.data.players)||[]))birthday(p);}
+    const taken=await takenNames(store,true);const fresh=(n,avoid)=>{const ps=n===14?fairPool([...taken,...(avoid||[])],CAP):newPlayers(n,[...taken,...(avoid||[])]);for(const p of ps)taken.add(p.n);return ps;};   // new players never repeat a name in the league; a pool of fourteen is always draftable under the cap
     for(const t of [...humans,...away]){
       const place=placeOf(t.id);
-      t.data.final={league:lg.no,name:endedName,next:nextName,place,of:tbl.length,champion:champ,seen:false};
-      t.data.played=(t.data.played||0)+1;if(place===1)t.data.won=(t.data.won||0)+1;
-      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,place,of:tbl.length,w:t.w,l:t.l,pts:t.pts,champion:champ,ended:now}].slice(-80);
-      t.data.agents=newPlayers(7,t.data.players.map(p=>p.n));
+      const title=P?(t.id===champId?'champion':null):null;
+      t.data.final={league:lg.no,name:endedName,next:nextName,place,of:tbl.length,champion:champ,top,title,seen:false};
+      t.data.played=(t.data.played||0)+1;if(t.id===champId)t.data.won=(t.data.won||0)+1;
+      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of:tbl.length,w:t.w,l:t.l,pts:t.pts,champion:champ,title,ended:now}].slice(-80);
+      t.data.agents=redraft?[]:fresh(7);
+      for(const p of t.data.players){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}   // the break between leagues heals everyone, restores every player's energy (Harry, 26 Nov 2026) and starts the count of injuries again
     }
+    // A fresh draft: every team (also one that never played in this league) picks seven new players from fourteen on
+    // its way into the next league. The old squad stays until then; the computer team simply gets new players.
+    if(redraft)for(const t of [...all,...rows.filter(t=>t.is_house)]){   // `all` is every manager's team; the computer team is among the rows in play
+      if(t.is_house){const pool=fresh(14);t.data.players=capSeven(pool,CAP)||pool.slice(0,7);firstLineup(t.data);t.data.orders=null;continue;}
+      if(!map.has(t.id)){rows.push(t);map.set(t.id,t);}
+      t.data.redraft={after:lg.no,pool:fresh(14)};
+    }
+    // the wage cap: the lower half of the table gets a little extra room for the next league, the rest none
+    for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(tbl.length/2)?CAP_BONUS:0;}
     // the all-time list: how many leagues each team has won, of how many it finished
-    const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,won:t.data.won||0,played:t.data.played||0}))
+    const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
-    lg.final={no:lg.no,name:endedName,champion:champ,table:tbl.slice(0,10).map(t=>({name:t.name,w:t.w,l:t.l,pts:t.pts})),hall};
+    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:tbl.slice(0,10).map(t=>({name:t.name,w:t.w,l:t.l,pts:t.pts})),hall};
     // Everyone goes back to zero, and nobody is in the next league yet: a team is in it once its manager enters it.
     // (league_no of a manager's team is the last league it entered; only the house team moves on by itself)
     for(const t of rows){t.w=t.l=t.pf=t.pa=t.pts=0;t.pub={...t.pub,lw:null};if(t.is_house)t.league_no=lg.no+1;}
     reset=true;lg.no++;lg.match_no=1;
   }else lg.match_no++;
-  lg.rule=newRule;lg.vote_opts=threeRules(newRule);
+  // the mid-season window: once half the matches are played every team in the league gets seven free agents for MID_DAYS match days
+  if(!reset&&leagueLength(lg)>=CFG.MID_MIN){const midAt=midAfter(lg);
+    if(lg.match_no===midAt+1){const taken=await takenNames(store,true);
+      for(const t of humans)if(t.league_no===lg.no){const ps=newPlayers(7,[...taken]);for(const p of ps)taken.add(p.n);t.data.mid={league:lg.no,until:midAt+CFG.MID_DAYS,agents:ps,used:0,bonus:placeOf(t.id)>Math.ceil(tbl.length/2)?CAP_BONUS:0};
+        if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${CAP_WINDOW+t.data.mid.bonus}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
+    if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
+  }
+  lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
   lg.next_match_at=nextMatchTime(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
+  if(reset&&CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];   // a set start date for the new league
   // next pairings, among the managers who are still around
   if(reset){for(const t of rows)t.next_opp=null;}   // the new league starts empty
   else{
-    const active=humans.filter(t=>t.last_seen>=now-CFG.IDLE_DAYS*DAY_MS);
+    const active=CFG.IDLE_DAYS>0?humans.filter(t=>t.last_seen>=now-CFG.IDLE_DAYS*DAY_MS):humans.slice();   // everybody in the league plays every match day
     for(const t of humans)if(!active.includes(t))t.next_opp=null;
-    pairUp(active,house,await meetings(store,lg.no,matches),leagueLength(lg)-lg.match_no+1);
+    const nd=poDay(P,lg.match_no);
+    if(nd>0)poPair(poAfter(),nd,active,house,await meetings(store,lg.no,matches));
+    else{const met=await meetings(store,lg.no,matches),m=lg.match_no,reg=P?P.reg:leagueLength(lg);
+      if(isSeasonal(lg.no)&&m<=reg){   // the week's fixtures: drawn after a Sunday match (or when nobody has any), then played as drawn
+        const start=m===1||dowUTC(playedAt)===0||active.every(t=>fxOf(t,lg.no,m)===undefined);
+        if(start)drawWeek(active,house,met,leagueLength(lg)-m+1,weekLen(lg,reg),lg.no,m);else useWeek(active,house,met,lg.no,m);}
+      else pairUp(active,house,met,leagueLength(lg)-m+1);}
   }
   for(const t of humans)enforceRule(t.data,newRule);
   await store.commit({league:lg,teams:rows,matches,reset});
@@ -1174,39 +1710,67 @@ function checkPlan(data,req,rule){
   return null;
 }
 
+// the play-offs as the page shows them: the dates, the brackets with every game, and what this team does next
+async function poView(store,lg,tbl,row){
+  const P=poLen(lg);if(!P)return {info:null,me:null};
+  const day=poDay(P,lg.match_no);let at=lg.next_match_at;for(let m=lg.match_no;m<=P.reg;m++)at=nextMatchTime(at,lg.no);
+  const info={reg:P.reg,len:P.len,day,startAt:day>0?null:at,cups:null};
+  if(!tbl.some(t=>poOf(t,lg.no)))return {info,me:null};
+  const cups=poState(tbl,await store.leagueResults(lg.no),lg.no);
+  const side=id=>{const t=tbl.find(x=>x.id===id);if(!t)return null;const po=poOf(t,lg.no);return {id,name:t.name,kit:kitOf(t.pub.kit,t.name),seed:po?po.seed:null};};
+  info.cups=Object.entries(cups).map(([c,cu])=>({c,name:PO_CUPS[c],size:cu.size,series:Object.values(cu.series).map(s=>({k:s.k,r:s.r,hi:side(s.hi),lo:side(s.lo),wh:s.wh,wl:s.wl,win:s.win,
+    games:s.games.map(g=>({m:g.m,hi:g.a===s.hi?g.sa:g.sb,lo:g.a===s.hi?g.sb:g.sa,rule:g.rule}))}))}));
+  const po=poOf(row,lg.no);let me=po?{cup:po.cup,seed:po.seed,pos:po.pos}:{};
+  if(day>0){const role=poRole(cups,day,row.id);me={...me,role:role.role,bye:!!role.bye};
+    if(role.role==='series'&&row.next_opp===role.opp){const ps=poSeriesOf(cups,day,row.id,role.opp);
+      me={...me,c:ps.c,s:ps.s,g:ps.g,rule:poRandomRule(lg.no,lg.match_no,ps.c,ps.s),random:true};}}
+  return {info,me};
+}
 async function makeView(store,row,lg,now,extra){
   const vapid=await getVapid(store);
-  const tbl=(await store.tableRows(lg.no)).sort(standing);   // only the teams that entered this league
+  let tbl=tableOf(lg,await store.tableRows(lg.no));   // only the teams that entered this league
+  const pv=await poView(store,lg,tbl,row);
+  if(pv.info&&pv.info.cups)tbl=[...tbl].sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));   // after the regular season: the final order, head-to-head included
   let opp=null;
   if(row.next_opp){const o=await store.teamById(row.next_opp);
     if(o){const top=[...o.data.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3).map(p=>p.id);
       const st=(o.pub.st||[]).filter(id=>o.data.players.some(p=>p.id===id));
-      opp={id:o.id,name:o.name,house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),
+      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),
         starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep||null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
-    league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final},
-    me:{id:row.id,name:row.name,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
-      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?d.trash.i:null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length},
+    league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final,po:pv.info},
+    me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
-    opp,table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw})),teams:tbl.length,...(extra||{})};
+    opp,week:weekView(lg,tbl,row,await store.house()),table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no)})),teams:tbl.length,...(extra||{})};
 }
 
 // ───────────────────────── match reports ─────────────────────────
 // One match day as everybody may read it: every score, each side's plan, three strong and three weak points.
 // What a manager was told in private about their own match (the "lines") is never part of it.
 const ROUND_MAX=60;   // matches sent for one match day
+// one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
+async function teamView(store,lg,req){
+  const id=req.id;if(typeof id!=='string'&&typeof id!=='number')return {error:'bad team'};
+  const t=await store.teamById(id);if(!t||(t.league_no!==lg.no&&!t.is_house))return {error:'No such team in this league.'};
+  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
+  const rows=await store.teamMatches(lg.no,t.id);
+  const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
+  return {id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:t.w,l:t.l,pf:t.pf,pa:t.pa,sv:squadValue(t.data.players),sc:t.pub.sc&&t.pub.sc.lg===lg.no?t.pub.sc:null,league:lg.no,lname:leagueName(lg.no,lg.next_match_at),matches};
+}
 async function roundView(store,req){
   let L=Number.isInteger(req.league)&&req.league>0?req.league:null,M=Number.isInteger(req.match)&&req.match>0?req.match:null;
   if(L===null||M===null){const last=await store.roundNear(null,null,-1);if(!last)return {none:true};L=last.league_no;M=last.match_no;}
   const rows=await store.roundMatches(L,M,ROUND_MAX+1);
   if(!rows.length)return {none:true,league:L,match:M};
   const pos=x=>x?{league:x.league_no,match:x.match_no}:null;
-  const side=d=>({sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
+  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
   const d0=rows[0].detail||{};
-  return {league:L,match:M,name:d0.lname||'League '+L,rule:rows[0].rule,at:d0.at||null,more:rows.length>ROUND_MAX,
+  const plain=rows.find(m=>!(m.detail&&m.detail.po))||rows[0];   // on a play-off day the series have their own rules: the day's rule is the friendlies'
+  return {league:L,match:M,name:d0.lname||'League '+L,rule:plain.rule,at:d0.at||null,more:rows.length>ROUND_MAX,
     prev:pos(await store.roundNear(L,M,-1)),next:pos(await store.roundNear(L,M,1)),
-    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,ra:side((m.detail||{}).a),rb:side((m.detail||{}).b)}))};
+    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,rule:m.rule,po:(m.detail&&m.detail.po)||null,ra:side((m.detail||{}).a),rb:side((m.detail||{}).b)}))};
 }
 
 // ───────────────────────── result notifications ─────────────────────────
@@ -1234,8 +1798,9 @@ function resultMessage(row){
 // send one message to every device of one team; returns the addresses that no longer exist
 async function pushToTeam(row,msg,vapid){
   const subs=(row.data.push||[]).filter(s=>pushHostOk(s.endpoint));const dead=[];let sent=0;
-  for(const s of subs){const st=await sendPush(s,msg,vapid);if(st===404||st===410)dead.push(s.endpoint);else if(st>=200&&st<300)sent++;}
-  return {sent,dead,devices:subs.length};
+  const codes=[];
+  for(const s of subs){const st=await sendPush(s,msg,vapid);codes.push(st);if(st===404||st===410)dead.push(s.endpoint);else if(st>=200&&st<300)sent++;}
+  return {sent,dead,devices:subs.length,codes};
 }
 // after a match day: tell every manager who asked. Never allowed to disturb the match day itself.
 async function notifyResults(store,rows,league,match){
@@ -1247,7 +1812,9 @@ async function notifyResults(store,rows,league,match){
       await Promise.all(teams.slice(i,i+20).map(async t=>{
         try{const msg=resultMessage(t);if(!msg)return;
           const r=await pushToTeam(t,msg,vapid);
-          if(r.dead.length){const fresh=await store.teamById(t.id);if(fresh){fresh.data.push=(fresh.data.push||[]).filter(s=>!r.dead.includes(s.endpoint));await store.saveTeam(fresh);}}
+          const fresh=await store.teamById(t.id);
+          if(fresh){if(r.dead.length)fresh.data.push=(fresh.data.push||[]).filter(s=>!r.dead.includes(s.endpoint));
+            fresh.data.pushLog={league,match,at:Date.now(),devices:r.devices,sent:r.sent,codes:r.codes};await store.saveTeam(fresh);}
         }catch(e){}
       }));
     }
@@ -1282,7 +1849,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
         // sees what the first one saw (Harry, 14 Nov 2026: refreshing for better players is unfair)
         const ipHash=req._ip?await hash('ip:'+req._ip):null;const shared=ipHash?await store.pool(ipHash):null;
         if(shared&&Array.isArray(shared.players)&&shared.players.length===14)pool={players:shared.players,rerolls:0};
-        else{pool={players:newPlayers(14),rerolls:0};if(ipHash)await store.savePool(ipHash,pool);}
+        else{pool={players:fairPool([...await takenNames(store,true)],CAP),rerolls:0};if(ipHash)await store.savePool(ipHash,pool);}
         await store.savePool(h,pool);}
       return {phase:'draft',now,pool:pool.players.map(ownPlayer),league:leagueInfo(lg)};
     }
@@ -1293,15 +1860,27 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven players.'};
       const name=cleanName(req.name);if(name.length<2)return {error:'Give your team a name.'};
       if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
+      {const e=overCap(mine,CAP);if(e)return {error:e};}
       if(name.toLowerCase()===CFG.HOUSE_NAME.toLowerCase()||await store.nameTaken(name.toLowerCase()))return {error:'That team name is taken. Try another.'};
-      const fresh=newTeamRow(h,name,mine,lg.no,now);enforceRule(fresh.data,lg.rule);
+      // a player already taken by a team that joined in the meantime (two people on one connection see the same fourteen)
+      // is replaced by a completely fresh player: new name, body, dots, character, age and hidden traits, of a price as close
+      // as possible to his and never higher, so the squad stays under the cap (Harry, 3 Dec 2026: not even a twin in disguise).
+      // The other open pools do not count here, they were made to avoid this one.
+      {const taken=await takenNames(store,false);
+        for(let i=0;i<mine.length;i++){const p=mine[i];if(!taken.has(p.n))continue;
+          usedNames.clear();for(const x of taken)usedNames.add(x);for(const q of mine)usedNames.add(q.n);
+          const v=valueOf(p);let best=null;
+          for(let t=0;t<400;t++){const q=makePlayer();const d=v-valueOf(q);if(d>=0&&(!best||d<v-valueOf(best)))best=q;else usedNames.delete(q.n);if(best&&v-valueOf(best)<0.5)break;}
+          if(best){best.id=p.id;mine[i]=best;taken.add(best.n);}
+          else{p.n=makeName();taken.add(p.n);newLooks(p);quirks(p);}}}   // (never seen: no cheaper player in 400 draws)
+      const fresh=newTeamRow(h,name,mine,lg.no,now,req.kit);enforceRule(fresh.data,lg.rule);fresh.pub.sv=squadValue(mine);
       try{row=await store.insertTeam(fresh);}
       catch(e){   // the same manager joining twice at once (two taps, two devices), or two managers taking one name at once
         row=await store.teamByKey(h);
         if(!row){if(await store.nameTaken(name.toLowerCase()))return {error:'That team name is taken. Try another.'};throw e;}
       }
-      await store.attach(row.id,now);await store.dropPool(h);if(req._ip)await store.dropPool(await hash('ip:'+req._ip));   // the next browser on that connection gets a fresh pool
-      row=await store.teamByKey(h);
+      if(!(poDay(poLen(lg),lg.match_no)>0)){await store.attach(row.id,now);}await store.dropPool(h);if(req._ip)await store.dropPool(await hash('ip:'+req._ip));   // the next browser on that connection gets a fresh pool; in the play-offs a newcomer has no match (no friendlies)
+      row=await fxOnAttach(store,await store.teamByKey(h),lg);
       return makeView(store,row,lg,now,{joined:true});
     }
     return {error:'no team'};
@@ -1312,7 +1891,10 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     // back after a long absence, or the pairing broke: find this manager an opponent
     let paired=!!row.next_opp;
     if(paired){const o=await store.teamById(row.next_opp);paired=!!(o&&o.next_opp===row.id);}
-    if(!paired){await store.attach(row.id,now);row=await store.teamByKey(h);}
+    // in the play-offs a team without a series game (a bye, a decided series, out of the brackets, knocked out) rests: it is not given the computer team
+    if(!paired){const day=poDay(poLen(lg),lg.match_no);
+      const rests=day>0&&poRole(poState(await store.tableRows(lg.no),await store.leagueResults(lg.no),lg.no),day,row.id).role!=='series';   // no friendlies (26 Nov 2026): in the play-offs only a team with a series game gets an opponent
+      if(!rests){await store.attach(row.id,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}
   }
   const d=row.data;let extra=null,dirty=false;
   if(now-row.last_seen>3600000){row.last_seen=now;dirty=true;}
@@ -1320,11 +1902,24 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   // a banned coach is kept away from the players for one match: no talks, no team talk, no half-time talk, no trash talk (the plan is set as usual)
   const bannedMsg=()=>'You are banned for this match'+(d.banFor?' for trash-talking '+d.banFor:'')+': no talks with your players, no team talk, no half-time talk, no trash talk. The plan, the line-up and the orders are yours as usual.';
   if((d.ban||0)>0&&['talk','teamtalk','trash'].includes(a))return {error:bannedMsg()};
+  if(a==='newteam'){   // "Start a new team" (Harry, 28 Nov 2026): this team retires and the manager drafts a new one, from zero
+    if(!isSeasonal(lg.no))return {error:'A new team can be started from the Winter League on.'};
+    if(poDay(poLen(lg),lg.match_no)>0)return {error:'Not during the play-offs: you can start a new team when the league is over.'};
+    if(d.born===lg.no&&row.league_no===lg.no)return {error:'You started this team in this league: one new team per league.'};
+    if(lg.busy_until&&lg.busy_until>now)return {error:'A match day is being played. Try again in a minute.'};
+    d.retired={league:lg.no,at:now};
+    const opp=row.next_opp;
+    await store.retireTeam(row,'retired:'+row.id+':'+now,now);
+    if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await store.attach(o.id,now);}catch(e){}}}   // the old opponent is not left without a match
+    return {...await handle(store,{a:'view',key:req.key,_ip:req._ip},now,hash),retired:true};   // straight to the new draft (the page needs a screen to show)
+  }
   if(a==='trash'){   // the last word before tip-off, sent to the next opponent; i=null takes it back
     if(out)return {error:'Your team is not in the league yet.'};
     if(req.i===null||req.i===undefined){d.trash=null;dirty=true;}
     else{if(!Number.isInteger(req.i)||!TRASH[req.i])return {error:'bad line'};if(!row.next_opp)return {error:'No opponent yet.'};
-      d.trash={league:lg.no,match:lg.match_no,opp:row.next_opp,i:req.i};dirty=true;}
+      if(CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)){const key=await trashKey(store,lg,row.id),u=d.trashUsed;
+        if(u&&u.lg===lg.no&&u.key===key)return {error:key[0]==='p'?'You have used your trash talk in this series: one per play-off series.':'You have used your trash talk this week: one a week.'};}
+      d.trash={league:lg.no,match:lg.match_no,opp:row.next_opp,i:req.i,v:3};dirty=true;}   // v:3 = an index into the three lines of 25 Nov 2026
   }else if(a==='talk'){
     const p=d.players.find(x=>x.id===req.pid);
     if(!p||!TONES.includes(req.tone))return {error:'bad talk'};
@@ -1343,25 +1938,64 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   }else if(a==='vote'){
     if(![0,1,2].includes(req.i))return {error:'bad vote'};
     d.vote=req.i;dirty=true;
+  }else if(a==='porule'){   // older pages may still ask: the rule of a play-off game is drawn at random since 21 Nov 2026
+    return {error:'In the play-offs the rule of every game is drawn at random.'};
+  }else if(a==='mid'){   // the mid-season window: up to MID_SWAPS changes in all, one free agent in for each player out, under the window cap
+    if(!midOpen(d,lg))return {error:'The mid-season window is not open.'};
+    const outs=Array.isArray(req.outs)?[...new Set(req.outs)]:[],ins=Array.isArray(req.ins)?[...new Set(req.ins)]:[];
+    if(!outs.length||outs.length!==ins.length)return {error:'One free agent in for each player out.'};
+    const left=CFG.MID_SWAPS-d.mid.used;if(outs.length>left)return {error:left>0?'You may change '+left+' more player'+(left===1?'':'s')+' in this window.':'You have made your two changes in this window.'};
+    if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!d.mid.agents.some(p=>p.id===id)))return {error:'bad swap'};
+    const after=d.players.filter(p=>!outs.includes(p.id)).concat(d.mid.agents.filter(p=>ins.includes(p.id)));
+    {const e=overCap(after,midCap(d));if(e)return {error:e};}
+    d.players=after;d.mid.agents=d.mid.agents.filter(p=>!ins.includes(p.id));d.mid.used+=outs.length;
+    // the line-up: whoever left is replaced by the best of the rest, so the team is never short
+    enforceRule(d,lg.rule);const avail=rule=>d.players.filter(p=>!(rule==='tall_out'&&tallestId(d)===p.id));
+    for(const p of [...avail(lg.rule)].sort((a,b)=>rating(b)-rating(a))){if(d.starters.length>=3)break;if(!d.starters.includes(p.id)&&!d.subs.includes(p.id))d.starters.push(p.id);}
+    for(const p of [...avail(lg.rule)].sort((a,b)=>rating(b)-rating(a))){if(d.subs.length>=2)break;if(!d.starters.includes(p.id)&&!d.subs.includes(p.id))d.subs.push(p.id);}
+    if(!d.ball||!d.starters.includes(d.ball))d.ball=d.starters.slice().map(id=>byId(d,id)).sort((a,b)=>b.sh-a.sh)[0].id;
+    cleanMins(d);row.pub={...row.pub,sv:squadValue(d.players)};dirty=true;
+  }else if(a==='kit'){   // the team's two colours and its badge; may be changed at any time, it changes nothing in a match
+    const k=cleanKit(req.kit);if(!k)return {error:'Pick two different colours and a badge (up to three letters or digits for your own).'};if(!badgeFit(k.t))return {error:'Those letters are not allowed on a badge.'};
+    row.pub={...row.pub,kit:k};dirty=true;
   }else if(a==='enter'||a==='swap'){   // enter the league that is running now, changing a player on the way in if the last league just ended ('swap' is what older copies of the game send)
     const fresh=!!(d.final&&!d.final.seen);   // this team finished a league and has not started another since
     if(!out&&!fresh)return a==='enter'?makeView(store,row,lg,now,null):{error:'No swaps now. They open when a league ends.'};
     const outs=Array.isArray(req.outs)?[...new Set(req.outs)]:[],ins=Array.isArray(req.ins)?[...new Set(req.ins)]:[];
-    if(outs.length||ins.length){
+    // a new name on the way into a league (Harry, 23 Nov 2026 at the fresh draft; since 1 Dec 2026 at the start of every league, like a
+    // club with a new sponsor), checked as for a new team; the old name is remembered (the all-time list shows it)
+    if(typeof req.name==='string'&&out){const name=cleanName(req.name);
+      if(name&&name!==row.name){if(name.length<2)return {error:'Give your team a name.'};
+        if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
+        const lc=name.toLowerCase();if(lc===CFG.HOUSE_NAME.toLowerCase()||(lc!==row.name_lc&&await store.nameTaken(lc)))return {error:'That team name is taken. Try another.'};
+        d.formerly=[...(d.formerly||[]),row.name].slice(-5);
+        for(const x of d.history||[])if(!x.as)x.as=row.name;   // the leagues played so far keep the name they were played under (Harry, 3 Dec 2026)
+        row.name=name;row.name_lc=lc;}}
+    if(d.redraft){   // the fresh draft: seven of the fourteen new players replace the whole squad
+      const picks=Array.isArray(req.picks)?[...new Set(req.picks)]:[];const mine=d.redraft.pool.filter(p=>picks.includes(p.id));
+      if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven of the new players. (If you see no new players, update the game first.)'};
+      {const e=overCap(mine,capOf(d));if(e)return {error:e};}
+      d.players=mine;firstLineup(d,lg.rule);d.sheet={...DEF_SHEET,...(d.sheet||{})};d.orders=null;d.teamTalked=false;d.heard={};delete d.redraft;
+      const k=cleanKit(req.kit);if(k&&badgeFit(k.t))row.pub={...row.pub,kit:k};
+    }else if(outs.length||ins.length){
       if(!fresh)return {error:'No player changes now. They open when a league you played in ends.'};
       if(outs.length>CFG.MAX_SWAPS||outs.length!==ins.length)return {error:'You may change '+(CFG.MAX_SWAPS===1?'one player':'up to '+CFG.MAX_SWAPS+' players')+', one in for each one out.'};
       const agents=d.agents||[];
       if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!agents.some(p=>p.id===id)))return {error:'bad swap'};
+      {const after=d.players.filter(p=>!outs.includes(p.id)).concat(agents.filter(p=>ins.includes(p.id)));const e=overCap(after,capOf(d,true));if(e)return {error:e};}   // the window cap
       d.players=d.players.filter(p=>!outs.includes(p.id)).concat(agents.filter(p=>ins.includes(p.id)));
     }
-    d.agents=[];if(d.final)d.final.seen=true;
+    d.agents=[];if(d.final)d.final.seen=true;row.pub={...row.pub,sv:squadValue(d.players)};
     if(out)d.vote=null;
     enforceRule(d,lg.rule);row.last_seen=now;
-    if(out){await store.enterLeague(row,lg.no);await store.attach(row.id,now);row=await store.teamByKey(h);}   // into this league from zero, then an opponent
+    if(out){try{await store.enterLeague(row,lg.no);}catch(e){if(/duplicate|unique|23505/i.test(String(e&&e.message)))return {error:'That team name is taken. Try another.'};throw e;}
+      if(!(poDay(poLen(lg),lg.match_no)>0)){await store.attach(row.id,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}   // into this league from zero, then an opponent (and its week); in the play-offs no match (no friendlies, 26 Nov 2026)
     else await store.saveTeam(row);
     return makeView(store,row,lg,now,{entered:out});
   }else if(a==='round'){           // the match reports of one match day (the latest one if none is named)
     extra={round:await roundView(store,req)};
+  }else if(a==='team'){            // one team's season: all its matches of this league
+    extra={team:await teamView(store,lg,req)};
   }else if(a==='push'){            // this device wants result notifications
     const s=req.sub||{},k=s.keys||{};
     if(typeof s.endpoint!=='string'||s.endpoint.length>600||!pushHostOk(s.endpoint)||typeof k.p256dh!=='string'||typeof k.auth!=='string'||k.p256dh.length>120||k.auth.length>60)return {error:'This browser cannot receive notifications from the game.'};
@@ -1416,20 +2050,30 @@ function restStore(base,keys,prefix){
     tableRows:no=>pages('b3_teams?is_house=is.false&league_no=eq.'+(+no)+'&select=id,name,w,l,pf,pa,pts,pub&order=pts.desc,id',1000),   // the teams that entered league `no`
     // match reports: the matches of one match day; and the match day just before (dir -1) or after (dir 1) a given one, or the latest of all
     leaguePairs:L=>pages('b3_matches?league_no=eq.'+(+L)+'&select=a,b&order=id',1000),   // who met whom in one league
+    leagueResults:L=>pages('b3_matches?league_no=eq.'+(+L)+'&select=match_no,a,b,score_a,score_b,rule,po:detail->po&order=id',1000),   // every score of one league, with the play-off tag (head-to-head and the series)
     roundMatches:(L,M,limit)=>q('b3_matches?league_no=eq.'+(+L)+'&match_no=eq.'+(+M)+'&select=id,a,b,a_name,b_name,score_a,score_b,rule,detail&order=id&limit='+(+limit)),
+    teamMatches:(L,id)=>q('b3_matches?league_no=eq.'+(+L)+'&or=(a.eq.'+encodeURIComponent(id)+',b.eq.'+encodeURIComponent(id)+')&select=id,league_no,match_no,a,b,a_name,b_name,score_a,score_b,rule,detail&order=match_no&limit=60'),   // one team's matches of a league, the season view
     roundNear:(L,M,dir)=>one('b3_matches?select=league_no,match_no'+(L===null?'':'&or=(league_no.'+(dir<0?'lt':'gt')+'.'+(+L)+',and(league_no.eq.'+(+L)+',match_no.'+(dir<0?'lt':'gt')+'.'+(+M)+'))')
       +'&order=league_no.'+(dir<0?'desc':'asc')+',match_no.'+(dir<0?'desc':'asc')+'&limit=1'),
     insertTeam:async row=>(await q('b3_teams?select='+TEAM,{method:'POST',prefer:'return=representation',body:row}))[0],
     saveTeam:async row=>{
       const a=await q('b3_teams?id=eq.'+row.id+'&ver=eq.'+row.ver+'&select=id',{method:'PATCH',prefer:'return=representation',
-        body:{last_seen:row.last_seen,data:row.data,ver:row.ver+1}});   // who meets whom is never written from here
+        body:{last_seen:row.last_seen,data:row.data,pub:row.pub,ver:row.ver+1}});   // who meets whom is never written from here (pub: the kit can change between matches)
+      if(!a||!a.length)throw new Error('conflict');
+      row.ver++;
+    },
+    // a team retires (Harry, 28 Nov 2026, "Start a new team"): it leaves every league and gives up its key and the lower-case name,
+    // so its manager can start again (even under the same name); its record, history and titles stay
+    retireTeam:async(row,newHash,now)=>{
+      const a=await q('b3_teams?id=eq.'+row.id+'&ver=eq.'+row.ver+'&is_house=is.false&select=id',{method:'PATCH',prefer:'return=representation',
+        body:{key_hash:newHash,league_no:0,next_opp:null,name_lc:'~retired~'+row.id,last_seen:now,data:row.data,pub:row.pub,ver:row.ver+1}});
       if(!a||!a.length)throw new Error('conflict');
       row.ver++;
     },
     // a team enters league `no`: from zero, together with whatever else changed on the way in
     enterLeague:async(row,no)=>{
       const a=await q('b3_teams?id=eq.'+row.id+'&ver=eq.'+row.ver+'&is_house=is.false&select=id',{method:'PATCH',prefer:'return=representation',
-        body:{league_no:no,w:0,l:0,pf:0,pa:0,pts:0,last_seen:row.last_seen,data:row.data,ver:row.ver+1}});
+        body:{league_no:no,w:0,l:0,pf:0,pa:0,pts:0,name:row.name,name_lc:row.name_lc,last_seen:row.last_seen,data:row.data,pub:row.pub,ver:row.ver+1}});   // the name too: a team may take a new one at the fresh draft
       if(!a||!a.length)throw new Error('conflict');
       row.ver++;row.league_no=no;
     },
@@ -1446,6 +2090,13 @@ function restStore(base,keys,prefix){
     pool:h=>one('b3_pools?key_hash=eq.'+h+'&select=players,rerolls'),
     savePool:(h,p)=>q('b3_pools?on_conflict=key_hash',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{key_hash:h,players:p.players,rerolls:p.rerolls}}),
     dropPool:h=>q('b3_pools?key_hash=eq.'+h,{method:'DELETE',prefer:'return=minimal'}),
+    poolNames:async()=>(await pages('b3_pools?select=players',200)).flatMap(x=>(x.players||[]).map(p=>p.n)),   // names in the draft pools still open
+    // the lock for work that is not a match day (the first week's draw): free when no match day or other work runs
+    lockFree:async now=>{
+      const a=await q('b3_league?id=eq.1&or=(busy_until.is.null,busy_until.lt.'+now+')&select=id',
+        {method:'PATCH',prefer:'return=representation',body:{busy_until:now+60000}});
+      return !!(a&&a.length);
+    },
     lock:async now=>{
       const a=await q('b3_league?id=eq.1&next_match_at=lte.'+now+'&or=(busy_until.is.null,busy_until.lt.'+now+')&select=id',
         {method:'PATCH',prefer:'return=representation',body:{busy_until:now+60000}});
