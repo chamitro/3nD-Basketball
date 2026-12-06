@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.06-2206"></script>
+<script src="engine.js?v=2026.12.06-2208"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -631,7 +631,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.06-2206';   // stamped by build.py
+const APP_VERSION='2026.12.06-2208';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1790,10 +1790,9 @@ function leadersHtml(){const L=ONLINE&&V&&V.leaders;if(!L||(!L.scorers.length&&!
   const who=x=>`<td><b>${esc(x.n)}</b><div class="small" style="margin:2px 0 0">${kitChip(x.kit)}<span class="tlink" data-team="${x.tid}">${esc(x.team)}</span></div></td>`;
   const sc=L.scorers.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.pts}</td><td class="n"><b>${x.ppg.toFixed(1)}</b></td></tr>`).join('');
   const df=L.defenders.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.stops}</td><td class="n">${x.stl}</td><td class="n"><b>${x.dpg.toFixed(1)}</b></td></tr>`).join('');
-  return `<div class="card" style="margin-top:16px"><h3>League leaders</h3>
-    <h4 style="margin:6px 0">Top scorers</h4><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="points">PTS</th><th class="n" title="points a game">PPG</th></tr>${sc}</table>
-    <h4 style="margin:14px 0 6px">Top defenders</h4><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="shots they guarded that missed">STOPS</th><th class="n" title="steals">STL</th><th class="n" title="stops and steals a game">/G</th></tr>${df}</table>
-    <div class="small">Regular season only, from every match's box score. Top scorers by points a game; top defenders by stops (shots they guarded that missed) plus steals a game. A player needs at least ${L.minG} game${L.minG===1?'':'s'} (half of the most anyone has played) to be listed; a player who leaves the squad leaves the list.</div></div>`;}
+  return `<div class="row"><div class="card"><h3>League leaders: top scorers</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="points">PTS</th><th class="n" title="points a game">PPG</th></tr>${sc}</table><div class="small">Points a game, regular season only.</div></div>
+    <div class="card"><h3>League leaders: top defenders</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="shots they guarded that missed">STOPS</th><th class="n" title="steals">STL</th><th class="n" title="stops and steals a game">/G</th></tr>${df}</table><div class="small">Stops (shots they guarded that missed) plus steals, a game.</div></div></div>
+    <div class="small" style="margin-top:6px">From every regular-season match's box score. A player needs at least ${L.minG} game${L.minG===1?'':'s'} (half of the most anyone has played) to be listed; a player who leaves the squad leaves the list.</div>`;}
 function renderLeague(){
   let h=teamSeasonHtml();
   if(S.lastResults){
