@@ -116,6 +116,16 @@
   .ztag{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:0 6px;font-size:10px;font-weight:900;white-space:nowrap;margin-left:4px;vertical-align:middle}
   .ztag.t{background:var(--teal)}.ztag.s{background:#ffb347}
   tr.zcut td{border-top:3px solid var(--ink)}
+  /* the league table on a phone (7 Dec 2026): one line a team; the play-off places get a teal mark instead of the tag; +/- hidden on the narrowest */
+  .lgtab .tn{white-space:nowrap}
+  @media (max-width:600px){
+    .lgtab td,.lgtab th{padding:7px 3px}.lgtab th{font-size:11px}
+    .lgtab .tn .ztag{display:none}.lgtab tr.inz td:first-child{box-shadow:inset 5px 0 0 var(--teal);padding-left:9px}
+    .lgtab .nm{display:inline-block;max-width:118px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+    .lgtab .form i{width:7px;height:7px;margin:0 .5px;border-width:1px}
+  }
+  @media (max-width:400px){.lgtab .pm{display:none}.lgtab .nm{max-width:104px}}
+  .zkey{display:none}@media (max-width:600px){.zkey{display:inline}.zkey i{display:inline-block;width:10px;height:10px;background:var(--teal);border:1.5px solid var(--ink);vertical-align:-1px;margin-right:3px}}
   .poveil{position:fixed;inset:0;background:rgba(43,34,51,.45);z-index:60}
   .posheet{position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:86%;overflow:auto;background:var(--paper);border-top:4px solid var(--ink);border-radius:24px 24px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}
   .posheet .in{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
@@ -358,7 +368,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.07-1359"></script>
+<script src="engine.js?v=2026.12.07-1403"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -632,7 +642,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.07-1359';   // stamped by build.py
+const APP_VERSION='2026.12.07-1403';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1813,12 +1823,12 @@ function renderLeague(){
   h+=weekHtml();
   h+=roundHtml();
   h+=endedTableHtml();
-  h+=`<div class="row" style="margin-top:0"><div class="card"><h3>${LG()} table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th>${nbaTable()?'<th class="n">PCT</th><th class="n">GB</th>':''}<th class="n">+/−</th>${nbaTable()?'':'<th class="n">Pts</th>'}${ONLINE?'<th title="the last five results, newest on the right">form</th>':''}</tr>`;
+  h+=`<div class="row" style="margin-top:0"><div class="card"><h3>${LG()} table</h3><table class="lgtab"><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th>${nbaTable()?'<th class="n">PCT</th><th class="n">GB</th>':''}<th class="n pm">+/−</th>${nbaTable()?'':'<th class="n">Pts</th>'}${ONLINE?'<th title="the last five results, newest on the right">form</th>':''}</tr>`;
   const TB=table(),need=nbaTable()?tableNeed(TB,regLen()):0,lead=nbaTable()?TB.find(t=>(t.w+t.l)>=need):null;let shortSeen=false;
   const zoneOf=(()=>{const po=poInfo();if(!po)return ()=>null;if(S.poPos)return (t)=>(S.poPos.get(t.id)||{}).cup||null;const n=table().length,ts=n>=8?8:n>=6?6:n>=4?4:n>=2?2:0;return (t,i)=>i<ts?'t':null;})();let zPrev=null;
-  table().forEach((t,i)=>{const z=zoneOf(t,i),cut=i>0&&z!==zPrev;zPrev=z;h+=`<tr class="${t.human?'me':''} ${cut?'zcut':''}"><td>${i+1}</td><td>${kitChip(kitOf(t.kit,t.name))}${ONLINE&&t.id?`<span class="tlink" data-team="${t.id}">${esc(t.name)}</span>`:esc(t.name)}${z?`<span class="ztag ${z}">Play-offs</span>`:''}</td><td class="n">${t.w}</td><td class="n">${t.l}</td>${nbaTable()?`<td class="n"><b>${pctText(t)}</b></td><td class="n">${(()=>{const sh=(t.w+t.l)<need;if(sh)shortSeen=true;if(sh)return '*';const g=gamesBehind(t,lead);return g<=0?'—':(g%1?g.toFixed(1):g);})()}</td>`:''}<td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td>${nbaTable()?'':`<td class="n"><b>${t.w*3}</b></td>`}${ONLINE?`<td class="form">${formDots(t.fm)}</td>`:''}</tr>`;});
+  table().forEach((t,i)=>{const z=zoneOf(t,i),cut=i>0&&z!==zPrev;zPrev=z;h+=`<tr class="${t.human?'me':''} ${cut?'zcut':''} ${z?'inz':''}"><td>${i+1}</td><td class="tn">${kitChip(kitOf(t.kit,t.name))}${ONLINE&&t.id?`<span class="tlink nm" data-team="${t.id}">${esc(t.name)}</span>`:`<span class="nm">${esc(t.name)}</span>`}${z?`<span class="ztag ${z}">Play-offs</span>`:''}</td><td class="n">${t.w}</td><td class="n">${t.l}</td>${nbaTable()?`<td class="n"><b>${pctText(t)}</b></td><td class="n">${(()=>{const sh=(t.w+t.l)<need;if(sh)shortSeen=true;if(sh)return '*';const g=gamesBehind(t,lead);return g<=0?'—':(g%1?g.toFixed(1):g);})()}</td>`:''}<td class="n pm">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td>${nbaTable()?'':`<td class="n"><b>${t.w*3}</b></td>`}${ONLINE?`<td class="form">${formDots(t.fm)}</td>`:''}</tr>`;});
   if(ONLINE&&!table().length)h+=`<tr><td colspan="7" style="text-align:center;padding:14px 6px">No team has entered ${theName(LGS())} yet.</td></tr>`;
-  h+=`</table>${ONLINE&&S.out?`<div class="note" style="margin-top:10px"><b>${S.me.name} is not in ${theName(LGS())} yet.</b> Every league starts with no teams. Go to the Locker room tab and press "Enter ${theName(LGS())}".</div>`:''}<div class="small">${nbaTable()?`Ranked by winning percentage (PCT: wins out of matches played), as in the NBA; GB is games behind the leader.${shortSeen?` * has played fewer than ${tableNeed(TB,regLen())} matches, half the regular season, and is ranked after the teams that have.`:''} `:'A win is 3 points, a loss 0. '}${ONLINE?V.league.of+' matches, one '+matchWhen()+'. '+V.teams+' manager'+(V.teams===1?'':'s')+' in the league.':'Seven Sundays, one match each: you meet every rival once.'} When the league ends you may change ${SWAP_WORDS} of your seven. <b>Leagues won so far: ${S.won||0} of ${S.played||0} finished.</b></div></div>`;
+  h+=`</table>${ONLINE&&S.out?`<div class="note" style="margin-top:10px"><b>${S.me.name} is not in ${theName(LGS())} yet.</b> Every league starts with no teams. Go to the Locker room tab and press "Enter ${theName(LGS())}".</div>`:''}<div class="small">${zPrev!==null||table().some((t,i)=>zoneOf(t,i))?'<span class="zkey"><i></i>A teal mark: a play-off place. </span>':''}${nbaTable()?`Ranked by winning percentage (PCT: wins out of matches played), as in the NBA; GB is games behind the leader.${shortSeen?` * has played fewer than ${tableNeed(TB,regLen())} matches, half the regular season, and is ranked after the teams that have.`:''} `:'A win is 3 points, a loss 0. '}${ONLINE?V.league.of+' matches, one '+matchWhen()+'. '+V.teams+' manager'+(V.teams===1?'':'s')+' in the league.':'Seven Sundays, one match each: you meet every rival once.'} When the league ends you may change ${SWAP_WORDS} of your seven. <b>Leagues won so far: ${S.won||0} of ${S.played||0} finished.</b></div></div>`;
   h+=`<div class="card"><h3>Everyone's game plan last time</h3>`;
   if(S.lastSheets){h+=`<table><tr><th>team</th><th>plan</th><th class="n">that day</th></tr>`;for(const t of [...S.lastSheets].sort((a,b)=>b.w-a.w))h+=`<tr class="${t.human?'me':''}"><td>${t.name}</td><td>${sheetWords(t.sheet)}</td><td class="n">${t.w}–${t.l}</td></tr>`;h+=`</table><div class="small">Plans become public after the games. See what worked under that rule. Your rivals read yours too, so do not play the same match twice.</div>`;}
   else h+=`<div class="small">Nothing yet. Plans become public after the first match.</div>`;
