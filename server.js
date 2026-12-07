@@ -381,6 +381,22 @@ async function lateSwitch(store,now){
   lg.busy_until=null;
   await store.commit({league:lg,teams,matches:[],reset:false});   // writes everything and frees the lock
 }
+// Pre-Winter players (Harry, 7 Dec 2026: the team Woot entered the Winter League with seven League 1 players, drafted from a
+// pool its browser had been given back in November). Such players have no height, build, age, range or hidden traits, so they
+// do not play by the studied Winter rules. Once, before the league's first match: every team with any of them leaves the league
+// and gets the fresh draft (fourteen new players, seven to pick, name and badge kept); a stale pool is replaced when handed out.
+const preWinter=p=>p&&p.ht===undefined;
+const stalePool=pool=>!pool||!Array.isArray(pool.players)||pool.players.some(preWinter);
+const legacyDue=lg=>lg&&isSeasonal(lg.no)&&lg.match_no===1&&lg.final&&lg.final.no===lg.no-1&&!lg.final.legacyOk;
+async function legacySweep(store,now){
+  if(!store.lockFree||!(await store.lockFree(now)))return;
+  const lg=await store.league();if(!legacyDue(lg)){await store.commit({league:lg,teams:[],matches:[],reset:false});return;}
+  const taken=await takenNames(store,true),fresh=()=>{const ps=fairPool([...taken],CAP);for(const p of ps)taken.add(p.n);return ps;};
+  const teams=(await store.allTeams()).filter(t=>!t.is_house&&(t.data.players||[]).some(preWinter)&&!(t.data.redraft&&!stalePool({players:t.data.redraft.pool})));   // a team already holding a fresh Winter pool keeps it
+  for(const t of teams){t.data.redraft={after:lg.no-1,pool:fresh()};t.data.agents=[];if(t.league_no===lg.no)t.league_no=lg.no-1;t.next_opp=null;t.w=t.l=t.pf=t.pa=t.pts=0;}
+  lg.final={...lg.final,legacyOk:true};
+  await store.commit({league:lg,teams,matches:[],reset:false});   // writes the teams and frees the lock
+}
 // the first week of a season league, drawn once CFG.FIRST_DRAW before its first match for everybody who has entered by then
 // (until then managers are paired as they enter); a short lock keeps two requests from drawing at once
 async function firstDraw(store,lg,now){
@@ -448,6 +464,7 @@ async function ensureLeague(store,now){
 async function tick(store,now){
   let lg=await ensureLeague(store,now);
   if(lateSwitchDue(lg)){await lateSwitch(store,now);lg=await store.league();}
+  if(legacyDue(lg)){await legacySweep(store,now);lg=await store.league();}
   if(isSeasonal(lg.no)&&lg.match_no===1&&now>=lg.next_match_at-CFG.FIRST_DRAW)await firstDraw(store,lg,now);   // also right before the first match if nobody came by since the draw time
   let n=0;
   while(now>=lg.next_match_at&&n++<2){   // at most two match days per request, to stay well inside the server's time limit; the next request carries on
@@ -806,17 +823,17 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     if(a==='view'){
       // fourteen players are offered once; the manager picks seven of those and cannot ask for others
       let pool=await store.pool(h);
-      if(!pool){
+      if(stalePool(pool)){
         // the same connection keeps the same fourteen until somebody joins from it: a new browser or a cleared one
         // sees what the first one saw (Harry, 14 Nov 2026: refreshing for better players is unfair)
         const ipHash=req._ip?await hash('ip:'+req._ip):null;const shared=ipHash?await store.pool(ipHash):null;
-        if(shared&&Array.isArray(shared.players)&&shared.players.length===14)pool={players:shared.players,rerolls:0};
+        if(shared&&!stalePool(shared)&&shared.players.length===14)pool={players:shared.players,rerolls:0};
         else{pool={players:fairPool([...await takenNames(store,true)],CAP),rerolls:0};if(ipHash)await store.savePool(ipHash,pool);}
         await store.savePool(h,pool);}
       return {phase:'draft',now,pool:pool.players.map(ownPlayer),league:leagueInfo(lg)};
     }
     if(a==='join'){
-      const pool=await store.pool(h);if(!pool)return {error:'no players to pick from'};
+      const pool=await store.pool(h);if(stalePool(pool))return {error:'These players are from before the Winter League. Reload the game to get new ones.'};
       const picks=Array.isArray(req.picks)?[...new Set(req.picks)]:[];
       const mine=pool.players.filter(p=>picks.includes(p.id));
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven players.'};

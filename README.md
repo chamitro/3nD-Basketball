@@ -366,3 +366,10 @@ as "League leaders" in the Table tab. No match code changed.
 `pts`/`stops` = [number, player, opponent, match], `win` = [margin, us, them, opponent, match]). The view's table rows carry
 `fm` (shown as dots in the table's "form" column) and `leaders.recs` (the league's best of each, first to set it keeps it on a tie),
 shown as "League records" under League leaders. No match code changed.
+
+## Pre-Winter players (7 Dec 2026)
+
+A draft pool is kept in b3_pools until it is used, so a browser given a pool during League 1 could still draft League 1 players
+(no `ht`, `bd`, age, range or traits) into the Winter League. `stalePool` replaces such a pool when it is handed out and refuses it
+at join; `legacySweep` (once, before the first match of a season league, flag `lg.final.legacyOk`) takes any team with such players
+out of the league and gives it the fresh draft.
