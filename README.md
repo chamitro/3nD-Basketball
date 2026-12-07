@@ -359,3 +359,10 @@ regular-season match from the box score (`leadCard`, server.js; play-off games a
 leaves the squad drops out). The view sends `leaders` (`leadersOf`): the top ten scorers by points a game and the top ten defenders
 by stops (shots guarded that missed) plus steals a game, for players with at least half the games of the busiest player. Shown
 as "League leaders" in the Table tab. No match code changed.
+
+## Form and league records (7 Dec 2026)
+
+`pub.ld` also keeps `f` (the last five regular-season results, 'W'/'L', newest last) and `r` (the team's best single games:
+`pts`/`stops` = [number, player, opponent, match], `win` = [margin, us, them, opponent, match]). The view's table rows carry
+`fm` (shown as dots in the table's "form" column) and `leaders.recs` (the league's best of each, first to set it keeps it on a tie),
+shown as "League records" under League leaders. No match code changed.

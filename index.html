@@ -235,6 +235,7 @@
   .box td.dnp{color:var(--soft);font-weight:500}
   .boxd summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--soft);margin-top:4px}
   .rdt{min-width:0}.rdt .chk{font-size:13px;padding:2px 0}.rdt .chk i{flex:0 0 18px;height:18px;border-width:2px;font-size:12px}
+  .form{white-space:nowrap}.form i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;border:1.5px solid #1d1d1d}.form .fw{background:#2fb344}.form .fl{background:#e8590c}
   .tlink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
   .tagx{font-size:11px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:0 7px;background:#fff1a8;white-space:nowrap}
   .rdnav{display:flex;gap:8px;justify-content:space-between;margin:6px 0 2px}.rdnav button{font-size:13px;padding:5px 12px}
@@ -357,7 +358,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.07-1003"></script>
+<script src="engine.js?v=2026.12.07-1359"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -508,12 +509,12 @@ function applyView(v){
   const me={...v.me,human:true};
   if(S.me)for(const p of me.players){const o=S.me.players.find(q=>q.id===p.id);if(o){p.x=o.x;p.y=o.y;p.s=o.s;}}   // keep them where they stand in the gym
   S.me=me;S.pool=[];
-  S.teams=v.table.map(t=>t.id===me.id?me:{id:t.id,name:t.name,kit:t.kit,w:t.w,l:t.l,pf:t.pf,pa:t.pa,players:[],human:false});
+  S.teams=v.table.map(t=>t.id===me.id?Object.assign(me,{fm:t.fm||''}):{id:t.id,name:t.name,kit:t.kit,w:t.w,l:t.l,pf:t.pf,pa:t.pa,fm:t.fm||'',players:[],human:false});
   S.poPos=v.league.po&&v.league.po.cups?new Map(v.table.filter(t=>t.po).map(t=>[t.id,t.po])):null;   // after the regular season the table keeps its final order
   S.out=!!me.out;   // the running league is one this team has not entered
   if(!S.teams.includes(me)&&!S.out)S.teams.push(me);
   S.opp=null;
-  if(v.opp){const o={...v.opp,human:false};const i=S.teams.findIndex(t=>t.id===o.id);if(i>=0)S.teams[i]=o;S.opp=o;}
+  if(v.opp){const o={...v.opp,human:false};const i=S.teams.findIndex(t=>t.id===o.id);if(i>=0){o.fm=S.teams[i].fm;S.teams[i]=o;}S.opp=o;}
   S.lastSheets=v.table.filter(t=>t.ls).map(t=>({name:t.name,sheet:t.ls,w:t.lw===true?1:0,l:t.lw===false?1:0,human:t.id===me.id}));
   if(v.opp&&v.opp.house&&v.opp.ls)S.lastSheets.push({name:v.opp.name,sheet:v.opp.ls,w:0,l:0,human:false});
   if(!S.lastSheets.length)S.lastSheets=null;
@@ -631,7 +632,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.07-1003';   // stamped by build.py
+const APP_VERSION='2026.12.07-1359';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1623,7 +1624,8 @@ function renderHelp(){
   <p>You play against another manager ${ONLINE&&V&&V.league?'<b>'+matchWhen()+'</b>':'three evenings a week at <b>18:00 UTC</b>'}. You do not need to be online. The next time you open the game you see the score and the reasons for it. <b>The match</b> is twenty minutes of three-on-three: about forty possessions a side, twos and threes only, no free throws, so 36–30 is a normal score and 60 points a blowout; a slow tempo makes it thirty possessions, a fast one forty-six. <b>Name your three starters before every match:</b> a team without a line-up plays its three weakest players.</p>
   <ul><li><b>Who you play.</b> In the regular season everyone meets everyone: over a league you are paired first with the teams you have not met yet, then with those you have met least, never the same team twice in a row, and among those the draw is pure chance: anyone can meet anyone, top or bottom. <b>The first week of a league is drawn a day before its first match</b> (for the Winter League: Thursday 10 December at 18:00 UTC), for every team that has entered by then; until then managers are paired as they enter. <b>The week ahead is drawn at once:</b> after each Sunday match the next three matches (Wednesday, Friday, Sunday) are drawn for everybody, so you see your whole week under the game plan and every fixture of the week in the Table tab. A manager who joins during the week never changes anybody else's week: the first one takes the computer team's place in its fixtures, if the computer team had any; other newcomers play each other, and one left over plays the computer team, until the next Sunday draw puts everyone in. Every match counts the same, drawn or not: in the table, in the league leaders, and in the draw, which looks for teams you have not met yet. If the number of managers is odd, a computer team fills the gap. Your next opponent is named under the game plan as soon as a match day is over.</li>
   <li>In the season leagues the table is <b>as in the NBA</b>: wins (W), losses (L) and the <b>winning percentage</b> (PCT, wins out of matches played), and teams are ranked by it; GB says how many games behind the leader a team is. A team that has played fewer than <b>half the regular season</b> (13 of 26 in the Winter League) is ranked after the teams that have, so a hot start after a late entry cannot take a play-off place. (League 1 counted 3 points for a win.) Only regular-season matches count in the table; in the last three weeks the brackets decide who you play (section 14), and a team with a bye has no match that day.</li>
-  <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. They are numbers only: they change nothing in a match.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, and on iPhone once the game is added to the Home Screen.</li></ul>
+  <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li>
+  <li><b>Form</b> (the last column of the table): each team's last five regular-season results, a green dot a win and a red one a loss, the newest on the right.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, and on iPhone once the game is added to the Home Screen.</li></ul>
   <h4><i>12</i>Match reports: scout the others</h4>
   <p>After every match day the <b>Table tab</b> shows the <b>match reports</b>: every score, and for each team the plan it played, <b>three strong points</b> (+) and <b>three weak points</b> (−) from that match. For example "Close to the hoop: made 8 of 10", "Lost the ball 7 times against the press", "Tired at the end".</p>
   <ul><li><b>Read your next opponent.</b> Their last report is also shown under your game plan, next to their name. A team that keeps losing the ball, shoots badly from long range or gets outrun tells you how to play them.</li>
@@ -1785,13 +1787,22 @@ function hallHtml(){
   hall.forEach((t,i)=>{h+=`<tr class="${t.id===S.me.id?'me':''}"><td>${i+1}</td><td>${esc(t.name)}${t.was?` <span class="small" style="margin:0">(formerly ${esc(t.was)})</span>`:''}</td><td class="n"><b>${t.won}</b></td><td class="n">${t.played}</td></tr>`;});
   return h+`</table><div class="small">Counted each time a league ends. A team keeps its record from league to league.</div></div>`;
 }
+// form (7 Dec 2026): the last five regular-season results, a green dot a win, a red one a loss, newest on the right
+const formDots=f=>f?[...f].map(c=>`<i class="${c==='W'?'fw':'fl'}" title="${c==='W'?'won':'lost'}"></i>`).join(''):'<span class="small" style="margin:0">–</span>';
 // league leaders (7 Dec 2026): the top ten scorers and defenders of the regular season, from every match's box score
+function recordsHtml(R,me){if(!R||!(R.pts||R.stops||R.win))return '';const row=(lab,x,txt)=>x?`<tr class="${x.tid===me?'me':''}"><td>${lab}</td><td><b>${txt}</b></td></tr>`:'';
+  return `<div class="card" style="margin-top:14px"><h3>League records (one match)</h3><table>
+    ${row('Most points',R.pts,R.pts&&`${R.pts.v[0]}: ${esc(R.pts.v[1])} (${esc(R.pts.team)}) against ${esc(R.pts.v[2])}, match ${R.pts.v[3]}`)}
+    ${row('Most stops',R.stops,R.stops&&`${R.stops.v[0]}: ${esc(R.stops.v[1])} (${esc(R.stops.team)}) against ${esc(R.stops.v[2])}, match ${R.stops.v[3]}`)}
+    ${row('Biggest win',R.win,R.win&&`by ${R.win.v[0]}: ${esc(R.win.team)} ${R.win.v[1]}–${R.win.v[2]} ${esc(R.win.v[3])}, match ${R.win.v[4]}`)}
+  </table><div class="small">The best single games of the regular season so far. The first to set a record keeps it until someone beats it.</div></div>`;}
 function leadersHtml(){const L=ONLINE&&V&&V.leaders;if(!L||(!L.scorers.length&&!L.defenders.length))return '';const me=S.me?S.me.id:null;
   const who=x=>`<td><b>${esc(x.n)}</b><div class="small" style="margin:2px 0 0">${kitChip(x.kit)}<span class="tlink" data-team="${x.tid}">${esc(x.team)}</span></div></td>`;
   const sc=L.scorers.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.pts}</td><td class="n"><b>${x.ppg.toFixed(1)}</b></td></tr>`).join('');
   const df=L.defenders.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.stops}</td><td class="n">${x.stl}</td><td class="n"><b>${x.dpg.toFixed(1)}</b></td></tr>`).join('');
   return `<div class="row"><div class="card"><h3>League leaders: top scorers</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="points">PTS</th><th class="n" title="points a game">PPG</th></tr>${sc}</table><div class="small">Points a game, regular season only.</div></div>
     <div class="card"><h3>League leaders: top defenders</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="shots they guarded that missed">STOPS</th><th class="n" title="steals">STL</th><th class="n" title="stops and steals a game">/G</th></tr>${df}</table><div class="small">Stops (shots they guarded that missed) plus steals, a game.</div></div></div>
+    ${recordsHtml(L.recs,me)}
     <div class="small" style="margin-top:6px">From every regular-season match's box score. A player needs at least ${L.minG} game${L.minG===1?'':'s'} (half of the most anyone has played) to be listed; a player who leaves the squad leaves the list.</div>`;}
 function renderLeague(){
   let h=teamSeasonHtml();
@@ -1802,10 +1813,10 @@ function renderLeague(){
   h+=weekHtml();
   h+=roundHtml();
   h+=endedTableHtml();
-  h+=`<div class="row" style="margin-top:0"><div class="card"><h3>${LG()} table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th>${nbaTable()?'<th class="n">PCT</th><th class="n">GB</th>':''}<th class="n">+/−</th>${nbaTable()?'':'<th class="n">Pts</th>'}</tr>`;
+  h+=`<div class="row" style="margin-top:0"><div class="card"><h3>${LG()} table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th>${nbaTable()?'<th class="n">PCT</th><th class="n">GB</th>':''}<th class="n">+/−</th>${nbaTable()?'':'<th class="n">Pts</th>'}${ONLINE?'<th title="the last five results, newest on the right">form</th>':''}</tr>`;
   const TB=table(),need=nbaTable()?tableNeed(TB,regLen()):0,lead=nbaTable()?TB.find(t=>(t.w+t.l)>=need):null;let shortSeen=false;
   const zoneOf=(()=>{const po=poInfo();if(!po)return ()=>null;if(S.poPos)return (t)=>(S.poPos.get(t.id)||{}).cup||null;const n=table().length,ts=n>=8?8:n>=6?6:n>=4?4:n>=2?2:0;return (t,i)=>i<ts?'t':null;})();let zPrev=null;
-  table().forEach((t,i)=>{const z=zoneOf(t,i),cut=i>0&&z!==zPrev;zPrev=z;h+=`<tr class="${t.human?'me':''} ${cut?'zcut':''}"><td>${i+1}</td><td>${kitChip(kitOf(t.kit,t.name))}${ONLINE&&t.id?`<span class="tlink" data-team="${t.id}">${esc(t.name)}</span>`:esc(t.name)}${z?`<span class="ztag ${z}">Play-offs</span>`:''}</td><td class="n">${t.w}</td><td class="n">${t.l}</td>${nbaTable()?`<td class="n"><b>${pctText(t)}</b></td><td class="n">${(()=>{const sh=(t.w+t.l)<need;if(sh)shortSeen=true;if(sh)return '*';const g=gamesBehind(t,lead);return g<=0?'—':(g%1?g.toFixed(1):g);})()}</td>`:''}<td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td>${nbaTable()?'':`<td class="n"><b>${t.w*3}</b></td>`}</tr>`;});
+  table().forEach((t,i)=>{const z=zoneOf(t,i),cut=i>0&&z!==zPrev;zPrev=z;h+=`<tr class="${t.human?'me':''} ${cut?'zcut':''}"><td>${i+1}</td><td>${kitChip(kitOf(t.kit,t.name))}${ONLINE&&t.id?`<span class="tlink" data-team="${t.id}">${esc(t.name)}</span>`:esc(t.name)}${z?`<span class="ztag ${z}">Play-offs</span>`:''}</td><td class="n">${t.w}</td><td class="n">${t.l}</td>${nbaTable()?`<td class="n"><b>${pctText(t)}</b></td><td class="n">${(()=>{const sh=(t.w+t.l)<need;if(sh)shortSeen=true;if(sh)return '*';const g=gamesBehind(t,lead);return g<=0?'—':(g%1?g.toFixed(1):g);})()}</td>`:''}<td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td>${nbaTable()?'':`<td class="n"><b>${t.w*3}</b></td>`}${ONLINE?`<td class="form">${formDots(t.fm)}</td>`:''}</tr>`;});
   if(ONLINE&&!table().length)h+=`<tr><td colspan="7" style="text-align:center;padding:14px 6px">No team has entered ${theName(LGS())} yet.</td></tr>`;
   h+=`</table>${ONLINE&&S.out?`<div class="note" style="margin-top:10px"><b>${S.me.name} is not in ${theName(LGS())} yet.</b> Every league starts with no teams. Go to the Locker room tab and press "Enter ${theName(LGS())}".</div>`:''}<div class="small">${nbaTable()?`Ranked by winning percentage (PCT: wins out of matches played), as in the NBA; GB is games behind the leader.${shortSeen?` * has played fewer than ${tableNeed(TB,regLen())} matches, half the regular season, and is ranked after the teams that have.`:''} `:'A win is 3 points, a loss 0. '}${ONLINE?V.league.of+' matches, one '+matchWhen()+'. '+V.teams+' manager'+(V.teams===1?'':'s')+' in the league.':'Seven Sundays, one match each: you meet every rival once.'} When the league ends you may change ${SWAP_WORDS} of your seven. <b>Leagues won so far: ${S.won||0} of ${S.played||0} finished.</b></div></div>`;
   h+=`<div class="card"><h3>Everyone's game plan last time</h3>`;
