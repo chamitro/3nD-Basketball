@@ -1112,7 +1112,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='7b65709c';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='728491e2';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1162,10 +1162,15 @@ async function takenNames(store,withPools){
   if(withPools&&store.poolNames)for(const n of await store.poolNames())names.add(n);
   return names;
 }
+// POOL_GEN (Harry, 7 Dec 2026, after Woot): the generation of the players this code makes. RAISE IT BY ONE whenever the way
+// players are made changes (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices): every stored pool, fresh-draft
+// pool or free-agent list made under an older generation is then replaced when it is next handed out, so nobody drafts players
+// that do not follow the rules in force. Players carry it as `pg`; those made before it existed count as generation 1.
+const POOL_GEN=1;
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();
-  for(let i=0;i<n;i++){const p=makePlayer();do{p.id=1+Math.floor(R()*2000000000);}while(ids.has(p.id));ids.add(p.id);out.push(p);}
+  for(let i=0;i<n;i++){const p=makePlayer();p.pg=POOL_GEN;do{p.id=1+Math.floor(R()*2000000000);}while(ids.has(p.id));ids.add(p.id);out.push(p);}
   return out;
 }
 // the computer team's seven, like everyone's, fit under the cap: the best seven of a pool that do
@@ -1472,7 +1477,8 @@ async function lateSwitch(store,now){
 // do not play by the studied Winter rules. Once, before the league's first match: every team with any of them leaves the league
 // and gets the fresh draft (fourteen new players, seven to pick, name and badge kept); a stale pool is replaced when handed out.
 const preWinter=p=>p&&p.ht===undefined;
-const stalePool=pool=>!pool||!Array.isArray(pool.players)||pool.players.some(preWinter);
+const oldGen=p=>preWinter(p)||(p.pg||1)<POOL_GEN;
+const stalePool=pool=>!pool||!Array.isArray(pool.players)||pool.players.some(oldGen);
 const legacyDue=lg=>lg&&isSeasonal(lg.no)&&lg.match_no===1&&lg.final&&lg.final.no===lg.no-1&&!lg.final.legacyOk;
 async function legacySweep(store,now){
   if(!store.lockFree||!(await store.lockFree(now)))return;
@@ -1963,6 +1969,9 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   }
   const d=row.data;let extra=null,dirty=false;
   if(seasonBanGone(d,lg.no))dirty=true;
+  {const taken=()=>takenNames(store,true);   // players of an older generation waiting for this team (POOL_GEN): new ones in their place
+    if(d.redraft&&stalePool({players:d.redraft.pool})){d.redraft={...d.redraft,pool:fairPool([...await taken()],CAP)};dirty=true;}
+    if(Array.isArray(d.agents)&&d.agents.length&&stalePool({players:d.agents})){d.agents=newPlayers(d.agents.length,[...await taken()]);dirty=true;}}
   if(now-row.last_seen>3600000){row.last_seen=now;dirty=true;}
   if(out&&['talk','teamtalk','plan','vote'].includes(a))return {error:'Your team is not in '+(isSeasonal(lg.no)?'the ':'')+leagueName(lg.no,lg.next_match_at,true)+' yet. Enter the league first.'};
   // a banned coach is kept away from the players for one match: no talks, no team talk, no half-time talk, no trash talk (the plan is set as usual)

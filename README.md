@@ -373,3 +373,10 @@ A draft pool is kept in b3_pools until it is used, so a browser given a pool dur
 (no `ht`, `bd`, age, range or traits) into the Winter League. `stalePool` replaces such a pool when it is handed out and refuses it
 at join; `legacySweep` (once, before the first match of a season league, flag `lg.final.legacyOk`) takes any team with such players
 out of the league and gives it the fresh draft.
+
+## POOL_GEN: raise it when the players change (7 Dec 2026)
+
+`POOL_GEN` in server.js is the generation of the players the server makes (each carries `pg`; older players count as 1).
+**Whenever the way players are made changes** (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices), raise it
+by one: every stored draft pool, waiting fresh-draft pool and free-agent list of an older generation is then replaced when it is
+next handed out, so nobody drafts players that do not follow the rules in force (the Woot bug). Squads already drafted are not touched.
