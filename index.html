@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.06-2208"></script>
+<script src="engine.js?v=2026.12.07-0823"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -631,7 +631,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.06-2208';   // stamped by build.py
+const APP_VERSION='2026.12.07-0823';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -761,7 +761,7 @@ function wireKitPicker(root,cur,set){root.querySelectorAll('.kitpick button').fo
     if(t){k.t=t;if(!Number.isInteger(k.s))k.s=0;}else{delete k.t;delete k.s;}if(cleanKit(k))set(k);else toast('Up to three letters or digits.');});}
 // what a body means, in words (players from before the body types only have a height)
 const bodyLine=p=>{const b=bodyOf(p);if(!b)return cap(heightWord(p.h))+'.';const t=tireOf(p);
-  return cap(bodyWords(p))+'. '+(t>=1.3?'Tires fast.':t>=1.08?'Tires faster than most.':t<=0.75?'Hardly tires.':t<=0.92?'Tires slower than most.':'Tires like most.')+(b.bd===2?' Strong on rebounds, and a tough defender near the basket: opponents score less there.':'');};
+  return cap(bodyWords(p))+'. '+(t>=1.3?'Tires fast.':t>=1.08?'Tires faster than most.':t<=0.75?'Hardly tires.':t<=0.92?'Tires slower than most.':'Tires like most.')+(b.bd===2?' Strong on rebounds. Near the basket their weight makes close shots against them a little harder, worth about a fifth of a defence dot; the defence dots and the height still count far more.':'');};
 const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 function bodyPath(c,bx,top,W,H,shape){
   c.beginPath();
@@ -1110,7 +1110,7 @@ function render(){
   const pl=placeOf(S.me);
   $('chipTeam').innerHTML=ONLINE&&S.out?`${S.me.name}`:`${S.me.name} · <b>${ord(pl)}</b>`;
   $('chipCup').innerHTML=ONLINE&&S.out?`${LGS()} · <b>not entered yet</b>`:S.phase==='cupend'?`${ONLINE&&S.me.final?doneName(S.me.final):'League '+S.cup} is over`:`${LGS()} · ${ONLINE?'Match':'Sunday'} <b>${S.sunday}</b> of ${ONLINE?V.league.of:7}${nextOpp()&&S.phase==='week'?' · vs '+nextOpp().name+(preDraw()?' (for now)':''):''}`;
-  const rule=ruleOf(ONLINE&&S.phase==='results'&&S.lastResults?S.lastResults.rule:S.rule);$('ruleLab').textContent=S.phase==='cupend'?(ONLINE?'RULE OF THE NEXT MATCH':'FIRST RULE OF THE NEXT LEAGUE'):S.phase==='results'?'THIS MATCH WAS PLAYED UNDER':ONLINE?'RULE OF THE NEXT MATCH':'RULE OF THE WEEK';$('ruleTxt').textContent=rule.txt;$('ruleWhy').textContent=rule.why;
+  const rule=ruleOf(ONLINE&&S.phase==='results'&&S.lastResults?S.lastResults.rule:S.rule);$('ruleLab').textContent=S.phase==='cupend'?(ONLINE?'RULE OF THE NEXT MATCH':'FIRST RULE OF THE NEXT LEAGUE'):S.phase==='results'?'THIS MATCH WAS PLAYED UNDER':ONLINE?'RULE OF THE NEXT MATCH':'RULE OF THE WEEK';$('ruleTxt').textContent=rule.txt;$('ruleWhy').textContent=rule.why+(rule.k==='tall_out'?' Only one player on each team sits out: the single tallest of the seven'+(S.me&&S.me.players&&S.me.players.length?' (yours: '+S.me.players.find(p=>p.id===tallestId(S.me)).n+')':'')+'. Every other tall player plays.':'');
   {const mp=ONLINE&&S.phase==='week'&&V&&V.me&&V.me.po;if(mp&&mp.role==='series'){$('ruleLab').textContent='RULE OF YOUR NEXT PLAY-OFF GAME';
     $('ruleWhy').textContent+=' Drawn at random for this play-off game.';}}
   $('weekUI').classList.toggle('hide',S.phase!=='week');
@@ -1539,8 +1539,8 @@ function renderHelp(){
   <p>Every player has one of four heights (<b>tiny, medium, tall, very tall</b>) and one of three builds (<b>slim, normal, fat</b>). You see both in the gym, and both matter.</p>
   <ul><li><b>Height</b> wins the close shots and the rebounds. But <b>the taller, the faster a player tires</b>, in a match and from match to match: a very tall player tires about a third faster than a tiny one, as real centres play about a quarter fewer minutes than guards. And <b>tall and very tall players usually shoot worse from long range</b>, as real centres do: give them the close shots.</li>
   <li><b>Range.</b> Some players are born with a touch from outside and some are not. Most tiny players have it and many medium ones, but few tall ones and very few very tall ones. With range a player shoots a little better from long range, whatever the height; without it a tall player shoots worse and a very tall one much worse. Nobody tells you who has it, and it does not change a player's price: watch the 3s in the box scores. A very tall player who can shoot from outside is rare, and a real find.</li>
-  <li><b>Tiny players tend to be quick, tall and very tall ones slow.</b> It is a tendency, not a rule: a quick tall player exists, and is rare.</li>
-  <li><b>Fat players tire faster</b>, slim ones slower, and weight slows a little. In return a fat player takes more rebounds, gives the team more second shots, and is a tough defender near the basket: opponents' close shots against them go in less often. Very tall and fat against tiny and slim tires almost twice as fast.</li>
+  <li><b>Tiny players tend to be quick, tall and very tall ones slower.</b> It is a tendency, not a rule: on average a tiny player has about 2.8 speed dots, a medium one 2.4, a tall one 2.2 and a very tall one 2.0. About one tall player in three, and one very tall player in three, still has 3 or 4 speed dots.</li>
+  <li><b>Fat players tire faster</b>, slim ones slower, and weight slows a little. In return a fat player takes more rebounds, gives the team more second shots, and makes close shots against them a little harder, worth about a fifth of a defence dot. That is a small extra: a fat player with one defence dot is still a weak defender, and a tiny one still loses most close shots to taller players. Very tall and fat against tiny and slim tires almost twice as fast.</li>
   <li>So a very tall, fat player is a force under the hoop for one match and then needs a rest; a tiny, slim one can play match after match. The player's card says in words how fast they tire.</li></ul>
   <table class="ht"><tr><th>Body</th><th>Gives</th><th>Costs</th></tr>
   <tr><td>Tiny, slim</td><td>stamina (tires half as fast as very tall and fat), tends to be quick: fast breaks, a hard ball to steal, a good press; usually has range; cheap</td><td>no close shots, no rebounds: needs a plan built around speed and the outside</td></tr>
@@ -1870,7 +1870,7 @@ function renderEnter(){
   <div>Every league starts with no teams. <b>${S.me.name} is not in ${theName(LGS())} yet.</b> ${V.teams===0?'Nobody has entered so far: be the first.':V.teams+' team'+(V.teams===1?' has':'s have')+' entered so far.'}</div>
   <div class="small" style="margin-top:6px;color:var(--ink)">${V.league.match_no===1?'The first match is on '+when+'.':'It is at match '+V.league.match_no+' of '+V.league.of+'. You would start at 0 wins and 0 losses. The next match is on '+when+'.'} ${re?'Your team name, your titles and your record stay with you.':'Your players and your record stay with you.'}</div>${btn('newcup')}</div>`;
   if(re){
-    h+=`<div class="card" style="margin-top:16px"><h3>New players for everyone: pick your seven · ${S.rePicks.length} of 7</h3><div class="capline ${over?'over':''}">Squad value ${money(pv)} of your ${money(myCap)} cap${myCap>CAP?' ('+money(CAP)+' for everyone, '+money(myCap-CAP)+' extra for the lower half of the last table)':''}${over?': over, let a dearer player go':''}</div><div class="small" style="margin:0 0 8px">From now on players come in four heights and three builds, and it matters: the tall and the fat tire faster, the tiny and the slim slower, tiny players tend to be quick and tall ones slow, and fat players are strong on rebounds and tough to score against near the basket (see "How to play"). So every team starts again, this once: your old squad leaves, and you pick seven of these fourteen. After this, it is the usual one change between leagues.</div><div class="pool">${re.map((p,i)=>candHtml(p,S.rePicks.includes(p.id)?'in':'',i)).join('')}</div>
+    h+=`<div class="card" style="margin-top:16px"><h3>New players for everyone: pick your seven · ${S.rePicks.length} of 7</h3><div class="capline ${over?'over':''}">Squad value ${money(pv)} of your ${money(myCap)} cap${myCap>CAP?' ('+money(CAP)+' for everyone, '+money(myCap-CAP)+' extra for the lower half of the last table)':''}${over?': over, let a dearer player go':''}</div><div class="small" style="margin:0 0 8px">From now on players come in four heights and three builds, and it matters: the tall and the fat tire faster, the tiny and the slim slower, tiny players tend to be quick and tall ones slower (a tendency, not a rule), and fat players are strong on rebounds and a little harder to score against near the basket (see "How to play"). So every team starts again, this once: your old squad leaves, and you pick seven of these fourteen. After this, it is the usual one change between leagues.</div><div class="pool">${re.map((p,i)=>candHtml(p,S.rePicks.includes(p.id)?'in':'',i)).join('')}</div>
     <h3 style="margin:18px 0 6px">Your team's name</h3><div class="small" style="margin:0 0 6px">A fresh start: keep your name or give your team a new one. Your record of the leagues you finished stays with your team, each league with the name you played it under.</div><input type="text" id="rename" maxlength="22" value="${esc(S.renameDraft!==undefined?S.renameDraft:S.me.name)}">
     <h3 style="margin:18px 0 6px">${kitChip(KIT())} Your colours and badge</h3><div class="small" style="margin:0 0 6px">New as well: your players wear your team's colours, and the badge stands next to your name. You can change them later in the Table tab.</div>${kitPickerHtml(KIT())}</div>`+btn('newcup2');
   }
