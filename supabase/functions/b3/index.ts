@@ -264,7 +264,9 @@ const HT_H=[0.08,0.38,0.68,0.94],BD_BULK=[0.08,0.5,0.95];
 // guards ~28); guards cover almost twice the high-intensity distance. So a typical big tires about a quarter faster than
 // a typical guard, the extremes (very tall and fat against tiny and slim) not quite twice as fast; the height-speed link
 // is a tendency of a dot, weight slows a little as well; height and weight both win rebounds.
-const SP_SHIFT=[0.6,0,0.3,0.6],BD_SP=[0.2,0,0.4];   // chance that the body moves the speed by a dot: tiny and slim up, tall, very tall and fat down
+const SP_SHIFT=[0.6,0,0.65,0.85],BD_SP=[0.2,0,0.4];   // chance that the body moves the speed by a dot: tiny and slim up, tall, very tall and fat down
+// (7 Dec 2026, Harry: quick giants came too often, 55% of draft pools had a tall or very tall player with 4 speed dots; tall 0.3 -> 0.65,
+// very tall 0.6 -> 0.85 brings that to about 34%. Players made before keep their speed.)
 const TIRE_HT=[0.9,1,1.1,1.2],TIRE_BD=[0.9,1,1.2];   // how fast a body tires, in a match and from match to match: 0.81 (tiny, slim) to 1.44 (very tall, fat)
 const FAT={reb:0.5,team:0.03,inside:0.04};
 const TALL3=[0,0,0.03,0.06];   // what a long shot loses by height: real centres shoot worse from range than guards (Harry, 12 Nov 2026)
@@ -1110,7 +1112,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='4a7a783b';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='3cf30efa';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match

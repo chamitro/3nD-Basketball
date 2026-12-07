@@ -357,7 +357,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.07-0823"></script>
+<script src="engine.js?v=2026.12.07-0926"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -631,7 +631,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.07-0823';   // stamped by build.py
+const APP_VERSION='2026.12.07-0926';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1539,7 +1539,7 @@ function renderHelp(){
   <p>Every player has one of four heights (<b>tiny, medium, tall, very tall</b>) and one of three builds (<b>slim, normal, fat</b>). You see both in the gym, and both matter.</p>
   <ul><li><b>Height</b> wins the close shots and the rebounds. But <b>the taller, the faster a player tires</b>, in a match and from match to match: a very tall player tires about a third faster than a tiny one, as real centres play about a quarter fewer minutes than guards. And <b>tall and very tall players usually shoot worse from long range</b>, as real centres do: give them the close shots.</li>
   <li><b>Range.</b> Some players are born with a touch from outside and some are not. Most tiny players have it and many medium ones, but few tall ones and very few very tall ones. With range a player shoots a little better from long range, whatever the height; without it a tall player shoots worse and a very tall one much worse. Nobody tells you who has it, and it does not change a player's price: watch the 3s in the box scores. A very tall player who can shoot from outside is rare, and a real find.</li>
-  <li><b>Tiny players tend to be quick, tall and very tall ones slower.</b> It is a tendency, not a rule: on average a tiny player has about 2.8 speed dots, a medium one 2.4, a tall one 2.2 and a very tall one 2.0. About one tall player in three, and one very tall player in three, still has 3 or 4 speed dots.</li>
+  <li><b>Tiny players tend to be quick, tall and very tall ones slower.</b> It is a tendency, not a rule: on average a tiny player has about 2.8 speed dots, a medium one 2.4, a tall one 1.9 and a very tall one 1.8. About one tall player in three and one very tall player in four still has 3 speed dots or more, but 4 speed dots are rare in a big: about one tall player in twelve and one very tall player in twenty-five (players made from 8 December 2026; those made before keep their speed).</li>
   <li><b>Fat players tire faster</b>, slim ones slower, and weight slows a little. In return a fat player takes more rebounds, gives the team more second shots, and makes close shots against them a little harder, worth about a fifth of a defence dot. That is a small extra: a fat player with one defence dot is still a weak defender, and a tiny one still loses most close shots to taller players. Very tall and fat against tiny and slim tires almost twice as fast.</li>
   <li>So a very tall, fat player is a force under the hoop for one match and then needs a rest; a tiny, slim one can play match after match. The player's card says in words how fast they tire.</li></ul>
   <table class="ht"><tr><th>Body</th><th>Gives</th><th>Costs</th></tr>
