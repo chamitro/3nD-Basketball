@@ -181,3 +181,8 @@ end $$;
 drop trigger if exists b3_clear_old_matches on public.b3_matches;
 create trigger b3_clear_old_matches after insert on public.b3_matches
   for each statement execute function public.b3_clear_old_matches();
+
+-- Which version of this file was run last, now that SQL 5 and 6 are in (8 Dec 2026: they had not raised it, so the
+-- ping kept saying 4; checked by hand that both triggers and the 7-day guard were in place). Every later step ends with this.
+insert into public.b3_config (key, value) values ('sql', '6'::jsonb)
+on conflict (key) do update set value = excluded.value;
