@@ -1828,7 +1828,7 @@ const baseWords=b=>b<CAP_WINDOW?money(b)+' for your division':money(b)+' for eve
 const DCAP=()=>ONLINE&&V&&V.cap?V.cap:CAP;
 // ── divisions (from the Spring League 2027): my division's table is the table; the others come in V.divs
 // how many go up from division d / down from it this league: 4, fewer only in a very small division (as the server counts)
-function divMoves(d){const ds=(V&&V.divs)||[],n=k=>(ds.find(x=>x.d===k)||{}).n||0,sw=k=>Math.min((V.league.divs||{}).move||4,Math.floor(n(k)/2),Math.floor(n(k+1)/2));
+function divMoves(d){const ds=(V&&V.divs)||[],n=k=>{const x=ds.find(x=>x.d===k)||{};return x.cnt===undefined?x.n||0:x.cnt;},sw=k=>Math.min((V.league.divs||{}).move||4,Math.floor(n(k)/2),Math.floor(n(k+1)/2));
   return {up:d>1?sw(d-1):0,down:ds.some(x=>x.d===d+1)?sw(d):0};}
 const mvTag=mv=>mv==='up'?'<span class="ztag mvt mvup" title="goes up a division">▲ up</span>':mv==='down'?'<span class="ztag mvt mvdn" title="goes down a division">▼ down</span>':'';
 const mvAt=(d,i,n)=>{if(!V||!V.divs||V.divs.length<2)return null;const m=divMoves(d);return i<m.up?'up':i>=n-m.down?'down':null;};
