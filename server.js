@@ -36,6 +36,12 @@ const CFG={
   // The mid-season window uses the division a team is playing in. Each division below the last listed is 7 lower again.
   DIV_CAPS:[125,118,111],
   FIT_SWAPS:3,            // with budgets on: a team over its cap after a league (relegated, or its budget went down) must fit before it enters, with up to this many changes
+  // Retirement (Harry, 9 Dec 2026). THE SWITCH: RETIRE_FROM is the first league it touches (3 = Spring 2027; 0 = never): from the
+  // end of the league before it, every player turns a year older at the end of EVERY league (not only after Autumn), and a player of
+  // 33 or more may announce, at that birthday, that the next league is his last (RETIRE_ODDS by his new age; final, no talk changes
+  // it). He plays it, then leaves: before its team enters the league after, he must be changed for a free agent, a change of its own
+  // on top of the usual one.
+  RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
@@ -113,6 +119,13 @@ function divGroups(no,rows){
 const groupOf=(groups,id)=>groups.find(g=>g.rows.some(t=>t.id===id))||groups[groups.length-1];
 const divName=d=>'Division '+d;
 // with budgets on, a team over its cap when it enters must change players until it fits: up to FIT_SWAPS changes (0: not needed)
+const retireOn=no=>CFG.RETIRE_FROM>0&&no>=CFG.RETIRE_FROM;
+const leavingOf=(d,no)=>(d.players||[]).filter(p=>p.lastLg&&p.lastLg<no);   // retired: his last league is over, he must be changed before entering league `no`
+// can a squad fit under `cap` with its retired players out and up to k more changes, from these free agents?
+function canFit(players,gone,agents,cap,k){const ids=new Set(gone.map(p=>p.id)),rest=players.filter(p=>!ids.has(p.id)).map(valueOf).sort((a,b)=>b-a),ag=agents.map(valueOf).sort((a,b)=>a-b);
+  const sum=a=>a.reduce((x,y)=>x+y,0);if(ag.length<gone.length)return false;
+  for(let j=0;j<=Math.min(k,rest.length,ag.length-gone.length);j++)if(sum(rest.slice(j))+sum(ag.slice(0,gone.length+j))<=cap)return true;return false;}
+const retireOdds=age=>{let o=0;for(const [a,x] of CFG.RETIRE_ODDS)if(age>=a)o=x;return o;};
 const fitSwaps=(d,lg)=>CFG.DIV_CAPS&&divOn(lg.no)&&d.final&&!d.final.seen&&squadValue(d.players)>capOf(d,true)?CFG.FIT_SWAPS:0;
 const divCap=d=>{const c=CFG.DIV_CAPS;if(!c||!c.length)return CAP;return d<=c.length?c[d-1]:c[c.length-1]-7*(d-c.length);};
 // the budget a new team drafts under: the lowest division's, this league's once its divisions are drawn, the last league's before
@@ -701,7 +714,12 @@ async function runMatchday(store,lg,now){
     const redraft=CFG.REDRAFT_AFTER.includes(lg.no);
     // the birthday: when an Autumn League ends (the next is a Winter League) every player turns a year older, and from 29 on
     // may lose a little speed (age, 23 Nov 2026; players born for the first Winter League are not a year older at its start)
-    if(isSeasonal(lg.no)&&seasonOf(nextMatchTime(lg.next_match_at,lg.no+1)).i===0&&!redraft){
+    // From the Spring League (retirement, 9 Dec 2026) the birthday comes at the end of every league, and a player of 33 or more may then
+    // announce that the next league is his last (never a computer team's player; a player already leaving has no more birthdays)
+    if(retireOn(lg.no+1)&&!redraft){
+      for(const t of new Set([...all,...rows]))for(const p of ((t.data&&t.data.players)||[])){if(p.lastLg)continue;birthday(p);
+        if(!t.is_house&&p.age&&R()<retireOdds(p.age))p.lastLg=lg.no+1;}}
+    else if(isSeasonal(lg.no)&&seasonOf(nextMatchTime(lg.next_match_at,lg.no+1)).i===0&&!redraft){
       for(const t of new Set([...all,...rows]))for(const p of ((t.data&&t.data.players)||[]))birthday(p);}
     const taken=await takenNames(store,true);const fresh=(n,avoid)=>{const ps=n===14?fairPool([...taken,...(avoid||[])],CAP):newPlayers(n,[...taken,...(avoid||[])]);for(const p of ps)taken.add(p.n);return ps;};   // new players never repeat a name in the league; a pool of fourteen is always draftable under the cap
     // the ladder for the next league's divisions (from the end of the Winter League on: Winter is the qualifier). A team whose
@@ -732,9 +750,10 @@ async function runMatchday(store,lg,now){
     for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0;}   // the lower half of its own division
     // budgets by division: a team that will be over its cap must be able to fit with FIT_SWAPS changes, so its free agents are
     // drawn again (up to 40 times) until its dearest players for the cheapest of them save enough
-    if(CFG.DIV_CAPS&&divOn(lg.no+1)&&!redraft)for(const t of [...humans,...away]){const d=t.data,over=squadValue(d.players)-capOf(d,true);if(over<=0)continue;
-      const can=ag=>{const k=CFG.FIT_SWAPS,ps=d.players.map(valueOf).sort((a,b)=>b-a).slice(0,k),cs=ag.map(valueOf).sort((a,b)=>a-b).slice(0,k);return ps.reduce((a,b)=>a+b,0)-cs.reduce((a,b)=>a+b,0)>=over;};
-      for(let k=0;k<40&&!can(d.agents);k++)d.agents=fresh(7);}
+    // Retirement too: a team whose player retires now must be able to replace him (and fit), so the same redraw applies
+    if(!redraft)for(const t of [...humans,...away]){const d=t.data,gone=leavingOf(d,lg.no+1),cap=capOf(d,true);
+      if(!gone.length&&!(CFG.DIV_CAPS&&divOn(lg.no+1)&&squadValue(d.players)>cap))continue;
+      for(let k=0;k<40&&!canFit(d.players,gone,d.agents,cap,Math.max(CFG.MAX_SWAPS,CFG.DIV_CAPS&&divOn(lg.no+1)?CFG.FIT_SWAPS:0));k++)d.agents=fresh(7);}
     // the all-time list: how many leagues each team has won, of how many it finished
     const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
@@ -845,7 +864,7 @@ async function makeView(store,row,lg,now,extra){
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final,po:pv.info},
-    me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,houseFor(await housesOf(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
@@ -1091,11 +1110,16 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       {const e=overCap(mine,capOf(d));if(e)return {error:e};}
       d.players=mine;firstLineup(d,lg.rule);d.sheet={...DEF_SHEET,...(d.sheet||{})};d.orders=null;d.teamTalked=false;d.heard={};delete d.redraft;
       const k=cleanKit(req.kit);if(k&&badgeFit(k.t))row.pub={...row.pub,kit:k};
+    }else if(leavingOf(d,lg.no).some(p=>!outs.includes(p.id))){   // a player who has retired must be changed for a free agent first
+      const g=leavingOf(d,lg.no),cap=capOf(d,true),k=Math.max(CFG.MAX_SWAPS,fitSwaps(d,lg));
+      if(!canFit(d.players,g,d.agents||[],cap,k)){const taken=await takenNames(store,true);   // (a team that sat out a league: its free agents may not allow it)
+        for(let i=0;i<40&&!canFit(d.players,g,d.agents||[],cap,k);i++){d.agents=newPlayers(7,[...taken]);}await store.saveTeam(row);}
+      return {error:g.map(p=>p.n).join(' and ')+(g.length>1?' have':' has')+' retired. Change '+(g.length>1?'them':'him')+' for '+(g.length>1?'free agents':'a free agent')+', then enter.'};
     }else if(fitSwaps(d,lg)&&!outs.length&&!ins.length){   // over the budget: no way in without changes that fit
       return {error:'Your squad is worth '+money(squadValue(d.players))+' and your cap for this league is '+money(capOf(d,true))+'. Change up to '+CFG.FIT_SWAPS+' players so it fits, then enter.'};
     }else if(outs.length||ins.length){
       if(!fresh)return {error:'No player changes now. They open when a league you played in ends.'};
-      const maxSw=Math.max(CFG.MAX_SWAPS,fitSwaps(d,lg));
+      const maxSw=Math.max(CFG.MAX_SWAPS,fitSwaps(d,lg))+leavingOf(d,lg.no).length;   // each retired player is a change of his own
       if(outs.length>maxSw||outs.length!==ins.length)return {error:'You may change '+(maxSw===1?'one player':'up to '+maxSw+' players')+', one in for each one out.'};
       const agents=d.agents||[];
       if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!agents.some(p=>p.id===id)))return {error:'bad swap'};
