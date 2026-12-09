@@ -24,6 +24,13 @@ const CFG={
   LEAGUE_START:{2:Date.UTC(2026,11,11,18,0)},
   FIRST_DRAW:24*3600000,   // a season league's first week is drawn this long before its first match (Harry, 23 Nov 2026); those who enter later take the computer team's place   // a league that starts later than the next match day: the Winter League on Friday 11 December 2026 (Harry, 23 Nov 2026: time for new players to join)
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
+  // Divisions (Harry, 9 Dec 2026: from the Spring League on; the Winter League is the qualifier). THE SWITCH: DIV_FROM is the first
+  // league played in divisions (3 = Spring 2027); 0 = never. A division has DIV_SIZE teams (16: the 30 regular match days of a
+  // season are everyone against everyone twice); a last division that would have fewer than DIV_MIN teams joins the one above
+  // instead (Harry, 9 Dec 2026); each league the first DIV_MOVE of a division go up and the last DIV_MOVE go down.
+  DIV_FROM:3,DIV_SIZE:16,DIV_MIN:8,DIV_MOVE:4,
+  DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
+                          // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
 const SERVER_BUILD='dev';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
@@ -65,14 +72,47 @@ function leagueName(no,at,short){
   const s=seasonOf(at),nm=SEASON_NAMES[s.i]+' League';
   return short?nm:nm+' '+(s.i===0?s.y+'/'+String((s.y+1)%100).padStart(2,'0'):s.y);
 }
+// ───────────────────────── divisions (Harry, 9 Dec 2026) ─────────────────────────
+// All divisions share the one league row: the same match days, the same rule of the week (one vote), the same mid-season
+// window. Each division has its own fixtures, table, play-offs, leaders and records, and its own computer team for an odd number.
+// A team's division in league `no` is kept in its pub as dv = {lg, d}; 0 = not placed yet (before the first draw, or not entered).
+// A computer team belongs to one division for good (data.div; the first one, from before divisions, is Division 1).
+// The places: when a league ends every team gets a place on one ladder for the next league (data.ladder = {lg, pos}): Division 1's
+// table, then Division 2's and so on, with the first DIV_MOVE of each division swapped with the last DIV_MOVE of the one above.
+// At the first draw (24 hours before the first match) the teams that have entered are cut down the ladder into divisions of
+// DIV_SIZE; newcomers and teams whose manager went away come after everyone. Who enters after the draw joins the lowest division.
+const divOn=no=>CFG.DIV_FROM>0&&no>=CFG.DIV_FROM;
+const divOf=(t,no)=>{if(!t)return 0;if(t.is_house)return (t.data&&t.data.div)||1;const v=t.pub&&t.pub.dv;return v&&v.lg===no?v.d:0;};
+const cupOf=d=>d>1?'t'+d:'t';   // the play-off bracket of a division: 't' (Division 1, as before divisions), 't2', 't3'...
+const divOfCup=c=>c==='t'?1:+String(c).slice(1)||1;
+// the sizes of the divisions for n teams, top down: DIV_SIZE each, a last one smaller than DIV_MIN joins the one above
+function divSizes(n){const out=[];let r=n;while(r>0){if(r-CFG.DIV_SIZE<CFG.DIV_MIN){out.push(r);break;}out.push(CFG.DIV_SIZE);r-=CFG.DIV_SIZE;}return out;}
+// the ladder for the next league from the final tables, division by division (each in its final order): a list of team ids
+function ladderOf(tables){const ts=tables.map(t=>[...t]),out=[];
+  // how many swap between division k and k+1: DIV_MOVE, fewer only in a very small division
+  const sw=k=>Math.min(CFG.DIV_MOVE,Math.floor(ts[k].length/2),Math.floor(ts[k+1].length/2));
+  for(let k=0;k<ts.length;k++){const up=k>0?sw(k-1):0,down=k<ts.length-1?sw(k):0,t=ts[k];
+    const stay=t.slice(up,t.length-down);
+    out.push(...stay);
+    if(down){out.push(...ts[k+1].slice(0,down));out.push(...t.slice(t.length-down));}}   // the promoted first, then the relegated
+  return out.map(t=>t.id);}
+// the divisions as they stand in league `no`: [{d, rows}] for the given rows (one group, d = 1, when divisions are off or nobody is placed)
+function divGroups(no,rows){
+  if(!divOn(no))return [{d:1,rows}];
+  const by=new Map();for(const t of rows){const d=divOf(t,no)||0;if(!by.has(d))by.set(d,[]);by.get(d).push(t);}
+  const low=Math.max(0,...by.keys());if(!low)return [{d:1,rows}];   // before the first draw: everybody together
+  if(by.has(0)){by.get(low).push(...by.get(0));by.delete(0);}       // (never expected) a team not placed counts in the lowest division
+  return [...by.keys()].sort((a,b)=>a-b).map(d=>({d,rows:by.get(d)}));}
+const groupOf=(groups,id)=>groups.find(g=>g.rows.some(t=>t.id===id))||groups[groups.length-1];
+const divName=d=>'Division '+d;
 // what the browser is told about the running league
-function leagueInfo(lg){return {no:lg.no,name:leagueName(lg.no,lg.next_match_at),short:leagueName(lg.no,lg.next_match_at,true),match_no:lg.match_no,of:leagueLength(lg),next_match_at:lg.next_match_at,rule:lg.rule,days:matchDays(lg.no),hour:CFG.MATCH_HOUR_UTC};}
+function leagueInfo(lg){return {no:lg.no,name:leagueName(lg.no,lg.next_match_at),short:leagueName(lg.no,lg.next_match_at,true),match_no:lg.match_no,of:leagueLength(lg),next_match_at:lg.next_match_at,rule:lg.rule,days:matchDays(lg.no),hour:CFG.MATCH_HOUR_UTC,divs:divOn(lg.no)?{size:CFG.DIV_SIZE,min:CFG.DIV_MIN,move:CFG.DIV_MOVE,draw:CFG.FIRST_DRAW}:null};}
 // Every player in the league is one of a kind (Harry, 12 Nov 2026): no two players, on any team or in any draft pool
 // still open, share a name. `taken` is every name in use; a pool or a squad is made against it.
 async function takenNames(store,withPools){
   const names=new Set();const add=ps=>{for(const p of ps||[])if(p&&p.n)names.add(p.n);};
   for(const t of await store.allTeams()){add(t.data.players);add(t.data.agents);if(t.data.redraft)add(t.data.redraft.pool);if(t.data.mid)add(t.data.mid.agents);}   // the window's free agents too (20 Nov 2026)
-  const house=await store.house();if(house)add(house.data.players);
+  for(const house of await housesOf(store))add(house.data.players);
   if(withPools&&store.poolNames)for(const n of await store.poolNames())names.add(n);
   return names;
 }
@@ -158,10 +198,21 @@ function newTeamRow(hash,name,players,leagueNo,now,kit){
     ball:top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id,sheet:{...DEF_SHEET},teamTalked:false,vote:null,last:null,final:null,agents:[],won:0,played:0,born:leagueNo};   // born: the league a team was created in (one new team per league)
   return {key_hash:hash,name,name_lc:name.toLowerCase(),is_house:false,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:(k=>{if(k.t&&!badgeFit(k.t)){delete k.t;delete k.s;}return k;})(kitOf(kit,name))},data};
 }
-function newHouseRow(leagueNo,now){
-  const t=makeTeam(CFG.HOUSE_NAME,houseSeven(),false);t.skill=0.6;
+function newHouseRow(leagueNo,now,d,avoid){
+  const t=makeTeam(CFG.HOUSE_NAME,houseSeven(avoid),false);t.skill=0.6;
   const top=[...t.players].sort((a,b)=>rating(b)-rating(a));t.starters=top.slice(0,3).map(p=>p.id);t.subs=top.slice(3,5).map(p=>p.id);t.ball=t.starters[0];
-  return {key_hash:'house',name:CFG.HOUSE_NAME,name_lc:CFG.HOUSE_NAME.toLowerCase(),is_house:true,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:randomKit()},data:t};
+  if(d>1)t.div=d;   // a computer team for a division below the first (divisions, 9 Dec 2026): its own key and a hidden lower-case name
+  return {key_hash:d>1?'house'+d:'house',name:CFG.HOUSE_NAME,name_lc:d>1?'~house~'+d:CFG.HOUSE_NAME.toLowerCase(),is_house:true,league_no:leagueNo,w:0,l:0,pf:0,pa:0,pts:0,next_opp:null,last_seen:now,ver:0,pub:{kit:randomKit()},data:t};
+}
+// every computer team, Division 1's first (a database from before divisions has only that one)
+async function housesOf(store){if(store.houses)return await store.houses();const h=await store.house();return h?[h]:[];}
+const houseFor=(houses,d)=>houses.find(h=>divOf(h)===(d||1))||null;
+// the computer teams of divisions 2..n, made when first needed (a short lock is held by the caller)
+async function ensureHouses(store,lg,n,now){
+  let hs=await housesOf(store);const taken=await takenNames(store,true);
+  for(let d=2;d<=n;d++)if(!houseFor(hs,d)){const row=newHouseRow(lg.no,now,d,[...taken]);for(const p of row.data.players)taken.add(p.n);
+    try{await store.insertTeam(row);}catch(e){}}
+  return await housesOf(store);
 }
 const standing=(a,b)=>b.pts-a.pts||(b.pf-b.pa)-(a.pf-a.pa)||(a.name<b.name?-1:1);
 // the table of a league: points in League 1, winning percentage in the season leagues (Harry, 26 Nov 2026)
@@ -256,6 +307,7 @@ async function meetings(store,no,today){
 // The rule of every play-off game is drawn at random (poRandomRule); there is no vote in the play-offs.
 const PO_SHAPES={8:[['q1',1,8,0],['q2',4,5,0],['q3',3,6,0],['q4',2,7,0],['s1','q1','q2',1],['s2','q3','q4',1],['f','s1','s2',2]],6:[['a',3,6,0],['b',4,5,0],['s1',1,'a',1],['s2',2,'b',1],['f','s1','s2',2]],4:[['s1',1,4,1],['s2',2,3,1],['f','s1','s2',2]],2:[['f',1,2,2]]};
 const PO_CUPS={t:'Play-offs'};
+const cupName=(c,no)=>divOn(no)?'Play-offs, '+divName(divOfCup(c)):PO_CUPS[c]||'Play-offs';
 // the period one trash talk belongs to under TRASH_LIMIT 'week': the match week (Wednesday to Sunday) in the regular season, the
 // series in the play-offs
 const weekKey=ms=>'w'+Math.floor((Math.floor(ms/86400000)-6)/7);   // 1 Jan 1970 was a Thursday: day 6 is a Wednesday
@@ -276,16 +328,16 @@ function poOrder(teams,results,reg){if(reg!==undefined)return rankTeams(teams,re
   return out;
 }
 // seeds for the teams in that order: [{id, cup:'t'|null, seed, pos}] (cup 's' was the Silver Cup, 17-19 Nov 2026, never played)
-function poSeeds(order){
+function poSeeds(order,cup){   // cup: the division's bracket (cupOf), 't' without divisions
   const ts=poSize(order.length);
-  return order.map((t,i)=>({id:t.id,cup:i<ts?'t':null,seed:i<ts?i+1:null,pos:i+1}));
+  return order.map((t,i)=>({id:t.id,cup:i<ts?(cup||'t'):null,seed:i<ts?i+1:null,pos:i+1}));
 }
 const poOf=(t,no)=>{const po=(t.data&&t.data.po)||(t.pub&&t.pub.po);return po&&po.league===no?po:null;};
 // the brackets as they stand: {t:{size,series:{key:{k,r,hi,lo,wh,wl,games,win,lose}}}, s:...}; hi/lo are team ids
 function poState(teams,results,no){
-  const seeds={t:new Map()},seedOf=new Map(),cups={};
-  for(const t of teams){const po=poOf(t,no);if(!po||!seeds[po.cup])continue;seeds[po.cup].set(po.seed,t.id);seedOf.set(t.id,po.seed);}
-  for(const c of ['t']){const shape=PO_SHAPES[seeds[c].size];if(!shape)continue;const ser={};
+  const seeds={t:new Map()},seedOf=new Map(),cups={};   // one bracket per division (9 Dec 2026): 't', 't2', 't3'...
+  for(const t of teams){const po=poOf(t,no);if(!po||!po.cup||!/^t\d*$/.test(po.cup))continue;if(!seeds[po.cup])seeds[po.cup]=new Map();seeds[po.cup].set(po.seed,t.id);seedOf.set(t.id,po.seed);}
+  for(const c of Object.keys(seeds).sort((a,b)=>divOfCup(a)-divOfCup(b))){const shape=PO_SHAPES[seeds[c].size];if(!shape)continue;const ser={};
     for(const [k,h,l,r] of shape){
       const src=x=>typeof x==='number'?seeds[c].get(x)||null:(ser[x]&&ser[x].win)||null;
       let hi=src(h),lo=src(l);if(hi&&lo&&seedOf.get(lo)<seedOf.get(hi))[hi,lo]=[lo,hi];
@@ -412,15 +464,39 @@ async function firstDraw(store,lg,now){
   const h=await store.house();if(h.pub&&h.pub.fx&&h.pub.fx.lg===lg.no){await store.commit({league:fresh,teams:[],matches:[],reset:false});return;}
   const active=(await store.allTeams()).filter(t=>t.league_no===lg.no);
   const P=poLen(fresh),reg=P?P.reg:leagueLength(fresh);
-  for(const t of [...active,h])t.next_opp=null;   // the pairs made as managers entered do not count
-  drawWeek(active,h,new Map(),leagueLength(fresh),weekLen(fresh,reg),lg.no,1);
-  await store.commit({league:fresh,teams:[...active,h],matches:[],reset:false});   // writes the week and frees the lock
+  let groups=[{d:1,rows:active}],hs=[h];
+  if(divOn(lg.no)){   // divisions: the teams that have entered, cut down the ladder into divisions
+    const order=placeOrder(active,lg.no),sizes=divSizes(order.length);
+    hs=await ensureHouses(store,fresh,Math.max(1,sizes.length),now);
+    groups=[];let i=0;
+    sizes.forEach((n,k)=>{const rows=order.slice(i,i+n);i+=n;for(const t of rows)t.pub={...t.pub,dv:{lg:lg.no,d:k+1}};groups.push({d:k+1,rows});});
+    if(!groups.length)groups=[{d:1,rows:[]}];
+    const h1=houseFor(hs,1);h1.pub={...h1.pub,divs:{lg:lg.no,n:groups.length}};   // how many divisions this league has (latecomers join the last)
+  }
+  for(const t of [...active,...hs])t.next_opp=null;   // the pairs made as managers entered do not count
+  for(const g of groups)drawWeek(g.rows,houseFor(hs,g.d),new Map(),leagueLength(fresh),weekLen(fresh,reg),lg.no,1);
+  await store.commit({league:fresh,teams:[...active,...hs],matches:[],reset:false});   // writes the week (and the divisions) and frees the lock
+}
+// the order the teams that entered league `no` are placed in divisions: down the ladder of the league before; after everyone
+// on it, the teams that were not (newcomers, teams back from a break), the oldest first
+function placeOrder(rows,no){const pos=t=>{const l=t.data&&t.data.ladder;return l&&l.lg===no?l.pos:Infinity;};
+  return [...rows].sort((a,b)=>pos(a)-pos(b)||((a.data&&a.data.born)||0)-((b.data&&b.data.born)||0)||(String(a.id)<String(b.id)?-1:1));}
+// gives a manager an opponent (store.attach does it in one step in the database). With divisions, the computer team of the
+// manager's own division; a team entering after the first draw is placed in the lowest division first.
+async function attachTeam(store,row,lg,now){
+  if(!divOn(lg.no))return store.attach(row.id,now);
+  const hs=await housesOf(store),h1=houseFor(hs,1),dv=h1&&h1.pub&&h1.pub.divs;
+  if(!dv||dv.lg!==lg.no)return store.attach(row.id,now);   // before the first draw: Division 1's computer team, as before (those pairs do not count)
+  let d=divOf(row,lg.no);
+  if(!d){d=dv.n;row.pub={...row.pub,dv:{lg:lg.no,d}};await store.saveTeam(row);}
+  const h=houseFor(hs,d)||h1;
+  return store.attach(row.id,now,h.id);
 }
 // a manager who has just been given an opponent during a week gets that week too: the computer team's fixtures if they took
 // its place, or the computer team for the rest of the week if they play it
 async function fxOnAttach(store,row,lg){
   if(!row||!isSeasonal(lg.no)||!row.next_opp||fxOf(row,lg.no,lg.match_no)!==undefined)return row;
-  const house=await store.house(),hf=house&&house.pub&&house.pub.fx;if(!hf||hf.lg!==lg.no)return row;
+  const house=houseFor(await housesOf(store),divOf(row,lg.no)||1),hf=house&&house.pub&&house.pub.fx;if(!hf||hf.lg!==lg.no)return row;
   const end=hf.from+hf.opps.length,m=lg.match_no;if(m>=end)return row;
   if(row.next_opp===house.id)row.pub={...row.pub,fx:{lg:lg.no,from:m,opps:Array(end-m).fill(house.id)}};
   else if(fxOf(house,lg.no,m)===row.next_opp)row.pub={...row.pub,fx:{lg:lg.no,from:hf.from,opps:[...hf.opps],slot:true}};
@@ -483,7 +559,8 @@ async function tick(store,now){
 async function runMatchday(store,lg,now){
   const rows=await store.teamsInPlay();          // every team that has an opponent, and the house team
   const map=new Map(rows.map(r=>[r.id,r]));
-  const house=rows.find(r=>r.is_house);
+  const houses=rows.filter(r=>r.is_house),house=houseFor(houses,1)||houses[0];   // one computer team per division (9 Dec 2026)
+  const dOf=t=>divOf(t,lg.no)||1,houseOf=d=>houseFor(houses,d)||house;
   const rule=lg.rule,matches=[],done=new Set(),playedLeague=lg.no,playedMatch=lg.match_no,playedAt=lg.next_match_at;
   // play-offs: the series as they stand before today; teams resting today are not in play but are saved (their players rest)
   const P=poLen(lg),pday=poDay(P,lg.match_no),seedDay=!!P&&lg.match_no===P.reg;
@@ -500,8 +577,9 @@ async function runMatchday(store,lg,now){
     if(!B||B.next_opp!==A.id||done.has(B.id)){A.next_opp=null;if(!A.is_house)orphans.push(A);continue;}
     done.add(A.id);done.add(B.id);pairs.push([A,B]);
   }
-  while(orphans.length>=2){const A=orphans.shift(),B=orphans.shift();done.add(A.id);done.add(B.id);pairs.push([A,B]);}
-  if(orphans.length&&house&&!done.has(house.id)){const A=orphans.shift();done.add(A.id);done.add(house.id);pairs.push([A,house]);}
+  for(const d of [...new Set(orphans.map(dOf))]){const os=orphans.filter(t=>dOf(t)===d),hd=houseOf(d);   // within their division
+    while(os.length>=2){const A=os.shift(),B=os.shift();done.add(A.id);done.add(B.id);pairs.push([A,B]);}
+    if(os.length&&hd&&!done.has(hd.id)){const A=os.shift();done.add(A.id);done.add(hd.id);pairs.push([A,hd]);}}
   for(const [A,B] of pairs){
     // a play-off game is played under its own rule, drawn at random
     const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
@@ -531,6 +609,7 @@ async function runMatchday(store,lg,now){
     const reps=new Map([[A,scoutReport(r.a,r.b,rule)],[B,scoutReport(r.b,r.a,rule)]]);
     const sides=[[A,r.a,r.b,B,before.a,before.b],[B,r.b,r.a,A,before.b,before.a]];
     const rec={league_no:lg.no,match_no:lg.match_no,a:A.id,b:B.id,a_name:A.name,b_name:B.name,score_a:r.a.score,score_b:r.b.score,rule,detail:{at:lg.next_match_at,lname:leagueName(lg.no,lg.next_match_at)}};
+    if(divOn(lg.no)&&divOf(A.is_house?B:A,lg.no))rec.detail.dv=divOf(A.is_house?B:A,lg.no);   // the division the match was played in
     if(ps)rec.detail.po={c:ps.c,s:ps.s,g:ps.g};
     for(const [X,xs,ys,Y,mine,theirs] of sides){
       const won=xs.score>ys.score;
@@ -539,7 +618,7 @@ async function runMatchday(store,lg,now){
       // in the play-offs: where the series stands after this game, or that it was a friendly
       if(ps){const ser=ps.ser,wid=r.a.score>r.b.score?A.id:B.id,wh=ser.wh+(wid===ser.hi?1:0),wl=ser.wl+(wid===ser.lo?1:0),my=X.id===ser.hi?wh:wl,th=X.id===ser.hi?wl:wh;
         const rd=ps.s==='f'?'final':ps.s[0]==='s'?'semi-final':ps.s[0]==='q'?'quarter-final':'round one';
-        lines.unshift(`${PO_CUPS[ps.c]}, ${rd}, game ${ps.g+1}: series ${my}–${th}.`+(my===2?(ps.s==='f'?' YOU ARE THE CHAMPIONS!':' You are through!'):th===2?(ps.s==='f'?' You lost the final.':' You are out.'):''));}
+        lines.unshift(`${cupName(ps.c,lg.no)}, ${rd}, game ${ps.g+1}: series ${my}–${th}.`+(my===2?(ps.s==='f'?(divOfCup(ps.c)>1?' YOU WON '+divName(divOfCup(ps.c)).toUpperCase()+'!':' YOU ARE THE CHAMPIONS!'):' You are through!'):th===2?(ps.s==='f'?' You lost the final.':' You are out.'):''));}
       else if(pday)lines.unshift('A friendly: it does not count in the table.');
       // trash talk, as the manager hears of it (the sender's ban starts now, a ban served this match ends)
       const sent=trash[X===A?'a':'b'],got=trash[X===A?'b':'a'],who=a=>a.length?a.join(', ')+(a.length>1?' were':' was'):'';
@@ -573,26 +652,34 @@ async function runMatchday(store,lg,now){
   const best=Math.max(...tally);const winners=tally.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
   let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pick(RULES).k;   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
   // the table as it stands now (teams not in play this time keep their points)
-  const tbl=tableOf(lg,(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t));
-  const placeOf=id=>tbl.findIndex(t=>t.id===id)+1;
-  for(const t of humans)if(t.data.last&&t.data.last.match===lg.match_no&&t.data.last.league===lg.no){t.data.last.place=placeOf(t.id);t.data.last.of=tbl.length;}
+  // with divisions: one table per division, places counted inside it
+  const groups=divGroups(lg.no,(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
+  const tbl=groups.flatMap(g=>g.tbl),gOf=id=>groups.find(g=>g.tbl.some(t=>t.id===id))||null;
+  const placeOf=id=>{const g=gOf(id);return g?g.tbl.findIndex(t=>t.id===id)+1:0;},sizeOf=id=>{const g=gOf(id);return g?g.tbl.length:0;};
+  const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no)));   // the divisions are drawn
+  for(const t of humans)if(t.data.last&&t.data.last.match===lg.match_no&&t.data.last.league===lg.no){t.data.last.place=placeOf(t.id);t.data.last.of=sizeOf(t.id);if(divsNow)t.data.last.div=dOf(t);}
   // the regular season is over: the seeds, from the final order with head-to-head for teams level on points
-  if(seedDay){const today=matches.map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}));
-    const inLg=tbl.filter(t=>map.has(t.id)&&!map.get(t.id).is_house).map(t=>map.get(t.id));
-    for(const x of poSeeds(poOrder(inLg,[...poRes,...today],poLen(lg).reg))){const t=map.get(x.id),po={league:lg.no,cup:x.cup,seed:x.seed,pos:x.pos};t.data.po=po;t.pub={...t.pub,po};
+  if(seedDay)for(const g of groups){const today=matches.map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}));   // every division its own play-offs
+    const inLg=g.tbl.filter(t=>map.has(t.id)&&!map.get(t.id).is_house).map(t=>map.get(t.id));
+    for(const x of poSeeds(poOrder(inLg,[...poRes,...today],poLen(lg).reg),divsNow?cupOf(g.d):'t')){const t=map.get(x.id),po={league:lg.no,cup:x.cup,seed:x.seed,pos:x.pos};t.data.po=po;t.pub={...t.pub,po};
       if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no){t.data.last.po=po;
         const nth=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
-        t.data.last.lines.unshift(`The regular season is over: you finished ${nth(x.pos)} of ${inLg.length}. `+(x.cup?`You are the ${nth(x.seed)} seed in the play-offs`+(x.seed<=2&&inLg.length>=6&&inLg.length<8?', with a bye in week one.':x.seed<=2&&inLg.length>=8?': you meet the '+nth(9-x.seed)+' seed.':'.')+' The brackets are on the Table tab.':'You have no more matches this league: your players rest until the next one. The brackets are on the Table tab.'));}}}
+        t.data.last.lines.unshift(`The regular season is over: you finished ${nth(x.pos)} of ${inLg.length}${divsNow?' in '+divName(g.d):''}. `+(x.cup?`You are the ${nth(x.seed)} seed in the play-offs`+(x.seed<=2&&inLg.length>=6&&inLg.length<8?', with a bye in week one.':x.seed<=2&&inLg.length>=8?': you meet the '+nth(9-x.seed)+' seed.':'.')+' The brackets are on the Table tab.':'You have no more matches this league: your players rest until the next one. The brackets are on the Table tab.'));}}}
   let reset=false;
   if(isLastMatch(lg.no,lg.match_no,lg.next_match_at)){
     const endedName=leagueName(lg.no,lg.next_match_at),nextName=leagueName(lg.no+1,nextMatchTime(lg.next_match_at,lg.no+1));
     // the league is over: remember how it ended, hand out free agents, start again from zero
     // with play-offs the champion is the winner of the title final (the top of the table if it could not be decided); the final table is the regular season's, head-to-head included
-    if(P)tbl.sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));
+    if(P)for(const g of groups)g.tbl.sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));
     const fin=P?poAfter():null,fw=c=>fin&&fin[c]&&fin[c].series.f?fin[c].series.f.win:null;
     const nameOf=id=>{const t=map.get(id)||tbl.find(x=>x.id===id);return t?t.name:'';};
-    const champId=fw('t')||(tbl[0]?tbl[0].id:null);
-    const champ=champId?nameOf(champId):'',top=tbl[0]?tbl[0].name:'';
+    // every division has its champion (the winner of its play-off final); Division 1's is the champion of 3nD (Harry, 9 Dec 2026)
+    for(const g of groups){g.champId=fw(divsNow?cupOf(g.d):'t')||(g.tbl[0]?g.tbl[0].id:null);g.champ=g.champId?nameOf(g.champId):'';g.top=g.tbl[0]?g.tbl[0].name:'';}
+    const g1=groups[0],champId=g1.champId,champ=g1.champ,top=g1.top;
+    // promotion and relegation: the first DIV_MOVE of a division go up, the last DIV_MOVE go down (fewer in a very small division)
+    const sw=k=>k>=0&&k<groups.length-1?Math.min(CFG.DIV_MOVE,Math.floor(groups[k].tbl.length/2),Math.floor(groups[k+1].tbl.length/2)):0;
+    const moveOf=id=>{if(!divsNow)return null;const k=groups.findIndex(g=>g.tbl.some(t=>t.id===id));if(k<0)return null;const p=placeOf(id),n=groups[k].tbl.length;
+      return k>0&&p<=sw(k-1)?'up':p>n-sw(k)?'down':null;};
     // managers who played part of this league and then went away get their place recorded too
     const all=(await store.allTeams()).map(t=>map.get(t.id)||t);
     const away=all.filter(t=>!map.has(t.id)&&t.league_no===lg.no&&t.w+t.l>0);
@@ -603,12 +690,18 @@ async function runMatchday(store,lg,now){
     if(isSeasonal(lg.no)&&seasonOf(nextMatchTime(lg.next_match_at,lg.no+1)).i===0&&!redraft){
       for(const t of new Set([...all,...rows]))for(const p of ((t.data&&t.data.players)||[]))birthday(p);}
     const taken=await takenNames(store,true);const fresh=(n,avoid)=>{const ps=n===14?fairPool([...taken,...(avoid||[])],CAP):newPlayers(n,[...taken,...(avoid||[])]);for(const p of ps)taken.add(p.n);return ps;};   // new players never repeat a name in the league; a pool of fourteen is always draftable under the cap
+    // the ladder for the next league's divisions (from the end of the Winter League on: Winter is the qualifier). A team whose
+    // manager has not been seen for DIV_IDLE_DAYS goes after everyone, with the newcomers.
+    const ladder=divOn(lg.no+1)?new Map(ladderOf(groups.map(g=>g.tbl)).map((id,i)=>[id,i])):null;
+    const idleBefore=now-CFG.DIV_IDLE_DAYS*DAY_MS-(P?Math.ceil(CFG.PO_DAYS/3)*7*DAY_MS:0);   // the play-off weeks do not count
     for(const t of [...humans,...away]){
-      const place=placeOf(t.id);
-      const title=P?(t.id===champId?'champion':null):null;
-      t.data.final={league:lg.no,name:endedName,next:nextName,place,of:tbl.length,champion:champ,top,title,seen:false};
+      const place=placeOf(t.id),g=gOf(t.id)||g1,of=g.tbl.length,dv=divsNow?g.d:null;
+      const title=P?(t.id===champId?'champion':dv>1&&t.id===g.champId?'division':null):null;   // 'division': won a division below the first
+      const move=moveOf(t.id);
+      t.data.final={league:lg.no,name:endedName,next:nextName,place,of,champion:g.champ,top:g.top,title,seen:false,...(dv?{div:dv,move,champ1:champ}:{})};
       t.data.played=(t.data.played||0)+1;if(t.id===champId)t.data.won=(t.data.won||0)+1;
-      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of:tbl.length,w:t.w,l:t.l,pts:t.pts,champion:champ,title,ended:now}].slice(-80);
+      t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of,w:t.w,l:t.l,pts:t.pts,champion:g.champ,title,ended:now,...(dv?{div:dv}:{})}].slice(-80);
+      if(ladder&&ladder.has(t.id)){const idle=t.last_seen<idleBefore;t.data.ladder={lg:lg.no+1,pos:ladder.get(t.id)+(idle?100000:0)};if(idle)t.data.final.idle=true;}   // idle: told on the screen after the league
       t.data.agents=redraft?[]:fresh(7);
       for(const p of t.data.players){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}   // the break between leagues heals everyone, restores every player's energy (Harry, 26 Nov 2026) and starts the count of injuries again
     }
@@ -620,11 +713,12 @@ async function runMatchday(store,lg,now){
       t.data.redraft={after:lg.no,pool:fresh(14)};
     }
     // the wage cap: the lower half of the table gets a little extra room for the next league, the rest none
-    for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(tbl.length/2)?CAP_BONUS:0;}
+    for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0;}   // the lower half of its own division
     // the all-time list: how many leagues each team has won, of how many it finished
     const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
-    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts})),hall};   // the whole table (4 Dec 2026), each team openable while its matches are kept
+    lg.final={no:lg.no,name:endedName,champion:champ,top,fresh:redraft||undefined,table:groups.flatMap(g=>g.tbl.map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,...(divsNow?{dv:g.d,mv:moveOf(t.id)}:{})}))).slice(0,300),hall,
+      ...(divsNow?{divs:groups.map(g=>({d:g.d,n:g.tbl.length,champion:g.champ,top:g.top}))}:{})};   // the whole table (4 Dec 2026), each team openable while its matches are kept
     // Everyone goes back to zero, and nobody is in the next league yet: a team is in it once its manager enters it.
     // (league_no of a manager's team is the last league it entered; only the house team moves on by itself)
     for(const t of rows){t.w=t.l=t.pf=t.pa=t.pts=0;t.pub={...t.pub,lw:null};if(t.is_house)t.league_no=lg.no+1;}
@@ -633,7 +727,7 @@ async function runMatchday(store,lg,now){
   // the mid-season window: once half the matches are played every team in the league gets seven free agents for MID_DAYS match days
   if(!reset&&leagueLength(lg)>=CFG.MID_MIN){const midAt=midAfter(lg);
     if(lg.match_no===midAt+1){const taken=await takenNames(store,true);
-      for(const t of humans)if(t.league_no===lg.no){const ps=newPlayers(7,[...taken]);for(const p of ps)taken.add(p.n);t.data.mid={league:lg.no,until:midAt+CFG.MID_DAYS,agents:ps,used:0,bonus:placeOf(t.id)>Math.ceil(tbl.length/2)?CAP_BONUS:0};
+      for(const t of humans)if(t.league_no===lg.no){const ps=newPlayers(7,[...taken]);for(const p of ps)taken.add(p.n);t.data.mid={league:lg.no,until:midAt+CFG.MID_DAYS,agents:ps,used:0,bonus:placeOf(t.id)>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0};
         if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${CAP_WINDOW+t.data.mid.bonus}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
@@ -648,10 +742,14 @@ async function runMatchday(store,lg,now){
     const nd=poDay(P,lg.match_no);
     if(nd>0)poPair(poAfter(),nd,active,house,await meetings(store,lg.no,matches));
     else{const met=await meetings(store,lg.no,matches),m=lg.match_no,reg=P?P.reg:leagueLength(lg);
-      if(isSeasonal(lg.no)&&m<=reg){   // the week's fixtures: drawn after a Sunday match (or when nobody has any), then played as drawn
-        const start=m===1||dowUTC(playedAt)===0||active.every(t=>fxOf(t,lg.no,m)===undefined);
-        if(start)drawWeek(active,house,met,leagueLength(lg)-m+1,weekLen(lg,reg),lg.no,m);else useWeek(active,house,met,lg.no,m);}
-      else pairUp(active,house,met,leagueLength(lg)-m+1);}
+      // every division is drawn on its own, with its own computer team (one group without divisions)
+      const nDiv=divsNow?Math.max(1,...active.map(dOf),...groups.map(g=>g.d)):1;
+      for(let d=1;d<=nDiv;d++){const act=divsNow?active.filter(t=>dOf(t)===d):active,hd=divsNow?houseOf(d):house;
+        if(divsNow&&hd===house&&d>1)continue;   // (never expected) no computer team for this division
+        if(isSeasonal(lg.no)&&m<=reg){   // the week's fixtures: drawn after a Sunday match (or when nobody has any), then played as drawn
+          const start=m===1||dowUTC(playedAt)===0||act.every(t=>fxOf(t,lg.no,m)===undefined);
+          if(start)drawWeek(act,hd,met,leagueLength(lg)-m+1,weekLen(lg,reg),lg.no,m);else useWeek(act,hd,met,lg.no,m);}
+        else pairUp(act,hd,met,leagueLength(lg)-m+1);}}
   }
   for(const t of humans)enforceRule(t.data,newRule);
   await store.commit({league:lg,teams:rows,matches,reset});
@@ -700,7 +798,7 @@ async function poView(store,lg,tbl,row){
   if(!tbl.some(t=>poOf(t,lg.no)))return {info,me:null};
   const cups=poState(tbl,await store.leagueResults(lg.no),lg.no);
   const side=id=>{const t=tbl.find(x=>x.id===id);if(!t)return null;const po=poOf(t,lg.no);return {id,name:t.name,kit:kitOf(t.pub.kit,t.name),seed:po?po.seed:null};};
-  info.cups=Object.entries(cups).map(([c,cu])=>({c,name:PO_CUPS[c],size:cu.size,series:Object.values(cu.series).map(s=>({k:s.k,r:s.r,hi:side(s.hi),lo:side(s.lo),wh:s.wh,wl:s.wl,win:s.win,
+  info.cups=Object.entries(cups).map(([c,cu])=>({c,name:cupName(c,lg.no),size:cu.size,series:Object.values(cu.series).map(s=>({k:s.k,r:s.r,hi:side(s.hi),lo:side(s.lo),wh:s.wh,wl:s.wl,win:s.win,
     games:s.games.map(g=>({m:g.m,hi:g.a===s.hi?g.sa:g.sb,lo:g.a===s.hi?g.sb:g.sa,rule:g.rule}))}))}));
   const po=poOf(row,lg.no);let me=po?{cup:po.cup,seed:po.seed,pos:po.pos}:{};
   if(day>0){const role=poRole(cups,day,row.id);me={...me,role:role.role,bye:!!role.bye};
@@ -709,8 +807,12 @@ async function poView(store,lg,tbl,row){
   return {info,me};
 }
 async function makeView(store,row,lg,now,extra){
+  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
   const vapid=await getVapid(store);
-  let tbl=tableOf(lg,await store.tableRows(lg.no));   // only the teams that entered this league
+  // only the teams that entered this league; with divisions the manager's own division (the others are sent as `divs`)
+  const groups=divGroups(lg.no,await store.tableRows(lg.no)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
+  const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no))),myDiv=divsNow?divOf(row,lg.no):0;
+  let tbl=(groups.find(g=>g.d===myDiv)||groups[0]).tbl;
   const pv=await poView(store,lg,tbl,row);
   if(pv.info&&pv.info.cups)tbl=[...tbl].sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));   // after the regular season: the final order, head-to-head included
   let opp=null;
@@ -725,7 +827,9 @@ async function makeView(store,row,lg,now,extra){
     me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
-    opp,week:weekView(lg,tbl,row,await store.house()),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''})),teams:tbl.length,...(extra||{})};
+    opp,week:weekView(lg,tbl,row,houseFor(await housesOf(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
+    div:divsNow?(myDiv||null):null,divs:divsNow?groups.map(g=>({d:g.d,n:g.tbl.length,table:g.d===(myDiv||groups[0].d)?null:g.tbl.slice(0,300).map(tRow)})):null,   // divisions: every division's table, mine is `table`
+    ...(extra||{})};
 }
 
 // ───────────────────────── match reports ─────────────────────────
@@ -755,7 +859,7 @@ async function roundView(store,req){
   const plain=rows.find(m=>!(m.detail&&m.detail.po))||rows[0];   // on a play-off day the series have their own rules: the day's rule is the friendlies'
   return {league:L,match:M,name:d0.lname||'League '+L,rule:plain.rule,at:d0.at||null,more:rows.length>ROUND_MAX,
     prev:pos(await store.roundNear(L,M,-1)),next:pos(await store.roundNear(L,M,1)),
-    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,rule:m.rule,po:(m.detail&&m.detail.po)||null,ra:side((m.detail||{}).a),rb:side((m.detail||{}).b)}))};
+    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,rule:m.rule,po:(m.detail&&m.detail.po)||null,dv:(m.detail&&m.detail.dv)||null,ra:side((m.detail||{}).a),rb:side((m.detail||{}).b)}))};
 }
 
 // ───────────────────────── result notifications ─────────────────────────
@@ -774,7 +878,7 @@ async function getVapid(store){
 function resultMessage(row){
   const l=row.data.last;if(!l)return null;
   let b=(l.won?'You beat ':'You lost to ')+l.opp+' '+l.us+'–'+l.them+'.';
-  if(l.place)b+=' You are '+ord(l.place)+' of '+l.of+'.';
+  if(l.place)b+=' You are '+ord(l.place)+' of '+l.of+(l.div?' in Division '+l.div:'')+'.';
   const f=row.data.final;
   if(f&&!f.seen&&f.league===l.league)b+=' '+(f.name||'League '+f.league)+' is over: you finished '+ord(f.place)+'. Open the game to enter '+(f.next?(/^League \d/.test(f.next)?'':'the ')+f.next:'the next league')+'.';
   else if(l.lines&&l.lines[0])b+=' '+l.lines[0];
@@ -864,7 +968,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
         row=await store.teamByKey(h);
         if(!row){if(await store.nameTaken(name.toLowerCase()))return {error:'That team name is taken. Try another.'};throw e;}
       }
-      if(!(poDay(poLen(lg),lg.match_no)>0)){await store.attach(row.id,now);}await store.dropPool(h);if(req._ip)await store.dropPool(await hash('ip:'+req._ip));   // the next browser on that connection gets a fresh pool; in the play-offs a newcomer has no match (no friendlies)
+      if(!(poDay(poLen(lg),lg.match_no)>0)){await attachTeam(store,row,lg,now);}await store.dropPool(h);if(req._ip)await store.dropPool(await hash('ip:'+req._ip));   // the next browser on that connection gets a fresh pool; in the play-offs a newcomer has no match (no friendlies)
       row=await fxOnAttach(store,await store.teamByKey(h),lg);
       return makeView(store,row,lg,now,{joined:true});
     }
@@ -879,7 +983,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     // in the play-offs a team without a series game (a bye, a decided series, out of the brackets, knocked out) rests: it is not given the computer team
     if(!paired){const day=poDay(poLen(lg),lg.match_no);
       const rests=day>0&&poRole(poState(await store.tableRows(lg.no),await store.leagueResults(lg.no),lg.no),day,row.id).role!=='series';   // no friendlies (26 Nov 2026): in the play-offs only a team with a series game gets an opponent
-      if(!rests){await store.attach(row.id,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}
+      if(!rests){await attachTeam(store,row,lg,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}
   }
   const d=row.data;let extra=null,dirty=false;
   if(seasonBanGone(d,lg.no))dirty=true;
@@ -899,7 +1003,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     d.retired={league:lg.no,at:now};
     const opp=row.next_opp;
     await store.retireTeam(row,'retired:'+row.id+':'+now,now);
-    if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await store.attach(o.id,now);}catch(e){}}}   // the old opponent is not left without a match
+    if(opp){const o=await store.teamById(opp);if(o&&!o.is_house&&o.next_opp===row.id){try{await attachTeam(store,o,lg,now);}catch(e){}}}   // the old opponent is not left without a match
     return {...await handle(store,{a:'view',key:req.key,_ip:req._ip},now,hash),retired:true};   // straight to the new draft (the page needs a screen to show)
   }
   if(a==='trash'){   // the last word before tip-off, sent to the next opponent; i=null takes it back
@@ -978,7 +1082,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     if(out)d.vote=null;
     enforceRule(d,lg.rule);row.last_seen=now;
     if(out){try{await store.enterLeague(row,lg.no);}catch(e){if(/duplicate|unique|23505/i.test(String(e&&e.message)))return {error:'That team name is taken. Try another.'};throw e;}
-      if(!(poDay(poLen(lg),lg.match_no)>0)){await store.attach(row.id,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}   // into this league from zero, then an opponent (and its week); in the play-offs no match (no friendlies, 26 Nov 2026)
+      if(!(poDay(poLen(lg),lg.match_no)>0)){await attachTeam(store,row,lg,now);row=await fxOnAttach(store,await store.teamByKey(h),lg);}}   // into this league from zero, then an opponent (and its week); in the play-offs no match (no friendlies, 26 Nov 2026)
     else await store.saveTeam(row);
     return makeView(store,row,lg,now,{entered:out});
   }else if(a==='round'){           // the match reports of one match day (the latest one if none is named)

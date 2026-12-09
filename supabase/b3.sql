@@ -186,3 +186,33 @@ create trigger b3_clear_old_matches after insert on public.b3_matches
 -- ping kept saying 4; checked by hand that both triggers and the 7-day guard were in place). Every later step ends with this.
 insert into public.b3_config (key, value) values ('sql', '6'::jsonb)
 on conflict (key) do update set value = excluded.value;
+
+-- 3nD Basketball, SQL 7 (9 Dec 2026): divisions (from the Spring League). Every division has its own computer team, so
+-- giving a manager an opponent names the computer team of that manager's division. The same as b3_attach above, with the
+-- computer team given (p_house) instead of the first one. b3_attach stays for the code from before divisions.
+-- Nothing else changes: no new table or column (a team's division is kept in its pub). Run once in Supabase > SQL Editor.
+create or replace function public.b3_attach_to(p_id uuid, p_now bigint, p_house uuid)
+returns void language plpgsql set search_path = public as $$
+declare lg b3_league; h b3_teams; x uuid;
+begin
+  select * into lg from b3_league where id = 1 for update;
+  if lg.busy_until is not null and lg.busy_until > p_now then raise exception 'b3_busy'; end if;
+  select * into h from b3_teams where id = p_house and is_house for update;
+  if h.id is null then raise exception 'b3_busy'; end if;
+  if exists (select 1 from b3_teams t join b3_teams o on o.id = t.next_opp
+              where t.id = p_id and o.next_opp = t.id) then return; end if;      -- already has an opponent
+  x := h.next_opp;
+  if x is not null and x <> p_id and exists (select 1 from b3_teams where id = x and next_opp = h.id) then
+    update b3_teams set next_opp = p_id, ver = ver + 1 where id = x;
+    update b3_teams set next_opp = x,    ver = ver + 1 where id = p_id;
+    update b3_teams set next_opp = null, ver = ver + 1 where id = h.id;
+  else
+    update b3_teams set next_opp = h.id, ver = ver + 1 where id = p_id;
+    update b3_teams set next_opp = p_id, ver = ver + 1 where id = h.id;
+  end if;
+end $$;
+revoke all on function public.b3_attach_to(uuid, bigint, uuid) from public, anon, authenticated;
+grant execute on function public.b3_attach_to(uuid, bigint, uuid) to service_role;
+
+insert into public.b3_config (key, value) values ('sql', '7'::jsonb)
+on conflict (key) do update set value = excluded.value;

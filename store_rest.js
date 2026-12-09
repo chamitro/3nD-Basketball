@@ -22,7 +22,8 @@ function restStore(base,keys,prefix){
   return {
     league:()=>one('b3_league?id=eq.1'),
     saveLeague:lg=>q('b3_league?on_conflict=id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:lg}),
-    house:()=>one('b3_teams?is_house=is.true&select='+TEAM+'&limit=1'),
+    house:()=>one('b3_teams?is_house=is.true&select='+TEAM+'&order=created_at&limit=1'),   // Division 1's computer team, the first one made
+    houses:()=>pages('b3_teams?is_house=is.true&select='+TEAM+'&order=created_at',100),       // one per division (divisions, 9 Dec 2026)
     teamByKey:h=>one('b3_teams?key_hash=eq.'+h+'&select='+TEAM),
     teamById:id=>one('b3_teams?id=eq.'+id+'&select='+TEAM),
     teamsInPlay:()=>pages('b3_teams?or=(next_opp.not.is.null,is_house.is.true)&select='+TEAM+'&order=id',500),
@@ -62,8 +63,8 @@ function restStore(base,keys,prefix){
     // small settings kept by the server itself (table b3_config). If the table is missing these simply fail and the caller copes.
     config:async key=>{const row=await one('b3_config?key=eq.'+encodeURIComponent(key)+'&select=value');return row?row.value:null;},
     setConfig:(key,value)=>q('b3_config?on_conflict=key',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:{key,value}}),
-    attach:async(id,now)=>{
-      try{await q('rpc/b3_attach',{method:'POST',body:{p_id:id,p_now:now}});}
+    attach:async(id,now,house)=>{   // `house`: the computer team of the manager's division (SQL 7); without it the first one, as before divisions
+      try{await q(house?'rpc/b3_attach_to':'rpc/b3_attach',{method:'POST',body:house?{p_id:id,p_now:now,p_house:house}:{p_id:id,p_now:now}});}
       catch(e){if(String(e.message).includes('b3_busy'))throw new Error('conflict');throw e;}
     },
     nameTaken:async lc=>!!(await one('b3_teams?name_lc=eq.'+encodeURIComponent(lc)+'&select=id')),
