@@ -23,7 +23,8 @@ function restStore(base,keys,prefix){
     league:()=>one('b3_league?id=eq.1'),
     saveLeague:lg=>q('b3_league?on_conflict=id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:lg}),
     house:()=>one('b3_teams?is_house=is.true&select='+TEAM+'&order=created_at&limit=1'),   // Division 1's computer team, the first one made
-    houses:()=>pages('b3_teams?is_house=is.true&select='+TEAM+'&order=created_at',100),       // one per division (divisions, 9 Dec 2026)
+    houses:()=>pages('b3_teams?is_house=is.true&select='+TEAM+'&order=created_at',100),       // every division's (divisions, 9 Dec 2026)
+    housesLite:async()=>(await pages('b3_teams?is_house=is.true&select=id,name,is_house,next_opp,pub,div:data->div,slot:data->slot&order=created_at',100)).map(h=>({id:h.id,name:h.name,is_house:true,next_opp:h.next_opp,pub:h.pub||{},data:{div:h.div||1,slot:h.slot||1}})),   // without the squads: read at every view
     teamByKey:h=>one('b3_teams?key_hash=eq.'+h+'&select='+TEAM),
     teamById:id=>one('b3_teams?id=eq.'+id+'&select='+TEAM),
     teamsInPlay:()=>pages('b3_teams?or=(next_opp.not.is.null,is_house.is.true)&select='+TEAM+'&order=id',500),
