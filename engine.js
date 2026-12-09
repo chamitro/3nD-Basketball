@@ -601,7 +601,7 @@ function playMatch(A,B,ruleKey){
     pm+=(q+BAL.mood*(fx[0]-dfx[3])-0.12*sst.f+0.08*D.st[def.id].f)*(three?0.67:1); // a long shot is worth more, so the same edge moves it less
     let tag=0;
     if(!forceInside){
-      if(shadow){pm+=BAL.shadow;if(isF){pm+=SHADOW.base-SHADOW.df*nrm(def.df)-(TRAITS_LIVE&&def.lock?LOCK.shadow:0)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;}else pm+=[0.04,0.03,0.06][os.off];}   // the shadow is a smaller bet than the double (Harry, 19 Nov 2026: it gained against every attack, about +11 against star ball, +4 against sharing, +8 against set plays; on the twenty-minute match now about +5, -2, 0, the double +9, -5, +3)
+      if(shadow){pm+=BAL.shadow;if(isF){pm+=SHADOW.base-SHADOW.df*nrm(def.df)-(TRAITS_LIVE&&def.lock?LOCK.shadow:0)+(def.mood==='cool'?-0.05:def.mood==='angry'&&def.temp!=='fighter'?0.09:def.mood==='sad'?0.07:0);tag=1;sst.shad++;(sst.shadBy=sst.shadBy||{})[def.id]=(sst.shadBy[def.id]||0)+1;}else pm+=[0.04,0.03,0.06][os.off];}   // the shadow is a smaller bet than the double (Harry, 19 Nov 2026: it gained against every attack, about +11 against star ball, +4 against sharing, +8 against set plays; on the twenty-minute match now about +5, -2, 0, the double +9, -5, +3)
       if(deny&&!isF)pm+=DENY.help[os.off];   // one defender busy denying: the others get less help
     }
     if(shooter.temp==='fighter'&&shooter.mood==='angry')pm+=0.08;   // a fighter shoots better when angry (0.11 until 14 Nov 2026: challenging a fighter was worth more than any other talk, and trash talk at fighters cost the sender 11 points; Harry: unfair)
@@ -711,6 +711,9 @@ function playMatch(A,B,ruleKey){
 }
 // after a match, the player the defence went after: the one who was most denied and shadowed; if nobody did, the star
 // (or the best shooter on the court)
+// who shadowed their star: the one who guarded most of his shadowed shots (10 Dec 2026: until then the best defence dots were named, so a
+// lockdown defender, or one replaced at the end, was never mentioned)
+const shadowedBy=(X,yst)=>{const by=yst.shadBy||{},id=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];return (id&&X.T.players.find(p=>String(p.id)===id))||[...X.court].sort((p,q)=>q.df-p.df)[0];};
 const dblTarget=Z=>{const ps=Z.T.players.filter(p=>Z.st[p.id]),n=p=>(Z.st[p.id].den||0)+(Z.st[p.id].shad||0);
   const top=[...ps].sort((p,q)=>n(q)-n(p))[0];if(top&&n(top)>0)return top;
   return Z.T.players.find(p=>p.id===Z.ball&&Z.st[p.id])||[...Z.court].sort((p,q)=>q.sh-p.sh)[0];};
@@ -750,7 +753,7 @@ function reportLines(X,Y,won,rule){
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)bad.push([ms.shad+4,`Their best defender shadowed ${mf.n} all game: ${ms.shadM} of ${ms.shad}.`]);
   if(xs.guard===2&&(yst.den||0)>=5)good.push([yst.den+3,`${denierOf(X).n} kept the ball away from ${yf.n}: ${yst.den} passes denied.`]);
   if(xs.guard===2&&(yst.cutM||0)>=2)bad.push([yst.cutM*2+4,`${yf.n} cut behind your denial for ${yst.cutM} easy baskets.${ys.off===0?' They share the ball: little to deny.':''}`]);
-  const stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
+  const stopper=shadowedBy(X,yst);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad<0.3)good.push([yst.shad+4,`${stopper.n} shadowed ${yf.n} out of the game: ${yst.shadM} of ${yst.shad}.`]);
   if(xs.guard===1&&yst.shad>=4&&yst.shadM/yst.shad>=0.6)bad.push([yst.shad+3,`${yf.n} scored over ${stopper.n}${stopper.mood==='angry'?', too furious to guard cleanly,':stopper.mood==='sad'?', who was sulking,':''} all afternoon.`]);
   if(xs.off===2&&X.playN>=6){const pq=X.playQ/X.playN;const worst=[...X.court].sort((p,q)=>(MOODFX[p.mood][2]+0.08*p.trust)-(MOODFX[q.mood][2]+0.08*q.trust))[0];
@@ -836,7 +839,7 @@ function scoutReport(X,Y,rule){
   if(xs.def===1&&o3>=4)add(-(0.3+0.2*o3),`The zone left shooters open: ${o3} long shots went in.`);
   // the star and the special guard on a star
   const foc=Z=>dblTarget(Z);
-  const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id],stopper=[...X.court].sort((p,q)=>q.df-p.df)[0];
+  const mf=foc(X),yf=foc(Y),ms=X.st[mf.id],yst=Y.st[yf.id],stopper=shadowedBy(X,yst);
   if(ys.guard===2&&(ms.den||0)>=5)add(-(0.5+0.08*ms.den),`${mf.n} was kept away from the ball: ${ms.den} passes denied.`);
   if(ys.guard===2&&(ms.cutM||0)>=2)add(0.4+0.3*ms.cutM,`${mf.n} cut behind the denial for ${ms.cutM} easy baskets.`);
   if(ys.guard===1&&ms.shad>=4&&ms.shadM/ms.shad<0.3)add(-(0.6+0.1*ms.shad),`${mf.n} was shadowed out of the game: ${ms.shadM} of ${ms.shad}.`);
