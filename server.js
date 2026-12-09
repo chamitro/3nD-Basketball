@@ -22,6 +22,11 @@ const CFG={
   HALL_SIZE:50,           // how many teams the all-time list of league winners shows
   HOUSE_NAME:'The House Team',
   LEAGUE_START:{2:Date.UTC(2026,11,11,18,0)},
+  // A week's break between leagues (Harry, 10 Dec 2026: with divisions a manager who enters late loses the division, and there were only
+  // two days to enter). From league BREAK_FROM on (3 = Spring 2027) a league starts BREAK_DAYS later than it would, and always has
+  // SEASON_MATCHES match days (13 weeks: 30 regular, 9 of play-offs) instead of ending with the calendar season, so each league starts 14
+  // weeks after the one before and the seasons slowly move along the year; their names follow the order of the leagues, not the date.
+  BREAK_FROM:3,BREAK_DAYS:7,SEASON_MATCHES:39,
   FIRST_DRAW:24*3600000,   // a season league's first week is drawn this long before its first match (Harry, 23 Nov 2026); those who enter later take the computer team's place   // a league that starts later than the next match day: the Winter League on Friday 11 December 2026 (Harry, 23 Nov 2026: time for new players to join)
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
   // Divisions (Harry, 9-10 Dec 2026: from the Spring League on; the Winter League is the qualifier). THE SWITCH: DIV_FROM is the
@@ -73,14 +78,19 @@ function seasonOf(ms){   // {i: 0..3, y: the year the season starts in}; Decembe
 }
 const seasonKey=ms=>{const s=seasonOf(ms);return s.y*4+s.i;};
 const isSeasonal=no=>no>=CFG.SEASONS_FROM;
+const hasBreak=no=>CFG.BREAK_FROM>0&&no>=CFG.BREAK_FROM;
+// the first match of league `no` when the one before ended at `endMs`
+const firstMatchTime=(endMs,no)=>nextMatchTime(endMs+(hasBreak(no)?CFG.BREAK_DAYS*DAY_MS:0),no);
 // is the match played at `at` the last one of league `no`, where it is match number `matchNo`?
 function isLastMatch(no,matchNo,at){
   if(!isSeasonal(no))return matchNo>=CFG.LEAGUE_MATCHES;
+  if(hasBreak(no))return matchNo>=CFG.SEASON_MATCHES;
   return seasonKey(nextMatchTime(at,no))!==seasonKey(at);
 }
 // how many matches the running league has in all
 function leagueLength(lg){
   if(!isSeasonal(lg.no))return CFG.LEAGUE_MATCHES;
+  if(hasBreak(lg.no))return CFG.SEASON_MATCHES;
   let n=lg.match_no,t=lg.next_match_at;
   for(let k=0;k<80&&!isLastMatch(lg.no,n,t);k++){t=nextMatchTime(t,lg.no);n++;}
   return n;
@@ -88,7 +98,7 @@ function leagueLength(lg){
 // the name of league `no`, one of whose matches is played at `at`: "Winter League 2026/27", "Spring League 2027"; before the seasons "League 1"
 function leagueName(no,at,short){
   if(!isSeasonal(no))return 'League '+no;
-  const s=seasonOf(at),nm=SEASON_NAMES[s.i]+' League';
+  const k=no-CFG.SEASONS_FROM,s=hasBreak(no)?{i:k%4,y:2026+Math.floor(k/4)+(k%4?1:0)}:seasonOf(at),nm=SEASON_NAMES[s.i]+' League';
   return short?nm:nm+' '+(s.i===0?s.y+'/'+String((s.y+1)%100).padStart(2,'0'):s.y);
 }
 // ───────────────────────── divisions (Harry, 9 Dec 2026) ─────────────────────────
@@ -755,7 +765,7 @@ async function runMatchday(store,lg,now){
         t.data.last.lines.unshift(`The regular season is over: you finished ${nth(x.pos)} of ${inLg.length}${divsNow?' in '+divName(g.d):''}. `+(x.cup?`You are the ${nth(x.seed)} seed in the play-offs`+(x.seed<=2&&inLg.length>=6&&inLg.length<8?', with a bye in week one.':x.seed<=2&&inLg.length>=8?': you meet the '+nth(9-x.seed)+' seed.':'.')+' The brackets are on the Table tab.':'You have no more matches this league: your players rest until the next one. The brackets are on the Table tab.'));}}}
   let reset=false;
   if(isLastMatch(lg.no,lg.match_no,lg.next_match_at)){
-    const endedName=leagueName(lg.no,lg.next_match_at),nextName=leagueName(lg.no+1,nextMatchTime(lg.next_match_at,lg.no+1));
+    const endedName=leagueName(lg.no,lg.next_match_at),nextName=leagueName(lg.no+1,firstMatchTime(lg.next_match_at,lg.no+1));
     // the league is over: remember how it ended, hand out free agents, start again from zero
     // with play-offs the champion is the winner of the title final (the top of the table if it could not be decided); the final table is the regular season's, head-to-head included
     if(P)for(const g of groups)g.tbl.sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));
@@ -840,7 +850,7 @@ async function runMatchday(store,lg,now){
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
   lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
-  lg.next_match_at=nextMatchTime(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
+  lg.next_match_at=(reset?firstMatchTime:nextMatchTime)(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
   if(reset&&CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];   // a set start date for the new league
   // next pairings, among the managers who are still around
   if(reset){for(const t of rows)t.next_opp=null;}   // the new league starts empty
