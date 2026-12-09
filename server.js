@@ -41,6 +41,10 @@ const CFG={
   // 33 or more may announce, at that birthday, that the next league is his last (RETIRE_ODDS by his new age; final, no talk changes
   // it). He plays it, then leaves: before its team enters the league after, he must be changed for a free agent, a change of its own
   // on top of the usual one.
+  // The new hidden traits (springs, lockdown defender; engine.js newTraits). THE SWITCH: TRAITS_FROM is the first league in which
+  // they count in matches (3 = Spring 2027; 0 = never). Players made by this code have them already (hidden, no effect before);
+  // every older player gets his one chance of them when the league before ends.
+  TRAITS_FROM:3,
   RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
@@ -147,7 +151,7 @@ async function takenNames(store,withPools){
 // players are made changes (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices): every stored pool, fresh-draft
 // pool or free-agent list made under an older generation is then replaced when it is next handed out, so nobody drafts players
 // that do not follow the rules in force. Players carry it as `pg`; those made before it existed count as generation 1.
-const POOL_GEN=1;
+const POOL_GEN=2;   // 2: springs and the lockdown defender (9 Dec 2026, spring branch)
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();
@@ -167,7 +171,7 @@ function fairPool(avoid,cap){let pool=null;for(let t=0;t<40;t++){pool=newPlayers
 function houseSeven(avoid){for(let t=0;t<30;t++){const s=capSeven(newPlayers(14,avoid),CAP);if(s)return s;}return newPlayers(7,avoid);}
 const overCap=(ps,cap)=>squadValue(ps)>cap?'Over the cap: this squad is worth '+money(squadValue(ps))+' and the cap is '+money(cap)+'. Let a dearer player go.':null;
 // what a manager may see of their own player: everything except the secret soft spot and sore spot
-function ownPlayer(p){const q={...p};delete q.love;delete q.hate;delete q.rg;delete q.tough;delete q.frail;delete q.clutch;delete q.biggame;q.en=energyOf(p);return q;}   // energy is always sent, also for players from before it existed
+function ownPlayer(p){const q={...p};delete q.love;delete q.hate;delete q.rg;delete q.tough;delete q.frail;delete q.clutch;delete q.biggame;delete q.spr;delete q.lock;delete q.t2;q.en=energyOf(p);return q;}   // energy is always sent, also for players from before it existed
 // what everybody may see of somebody else's player: looks, character and dots, never mood or trust
 function pubPlayer(p){return {id:p.id,n:p.n,age:p.age,h:p.h,bulk:p.bulk,ht:p.ht,bd:p.bd,col:p.col,top:p.top,shape:p.shape,num:p.num,hair:p.hair,beard:p.beard,specs:p.specs,acc:p.acc,socks:p.socks,shoe:p.shoe,cheek:p.cheek,inj:p.inj>0?p.inj:0,sh:p.sh,df:p.df,sp:p.sp,ph:p.ph,eye:p.eye,teeth:p.teeth,mood:'ok',trust:0,tr:{sh:0,df:0,sp:0}};}   // no character (Harry, 22 Nov 2026: another team's characters are not shown; trash talk is a risk)
 // a line-up for a squad nobody has set up yet: the three best start, the next two sit on the bench, the best shooter is the star
@@ -584,6 +588,7 @@ async function tick(store,now){
 }
 
 async function runMatchday(store,lg,now){
+  TRAITS_LIVE=CFG.TRAITS_FROM>0&&lg.no>=CFG.TRAITS_FROM;   // springs and the lockdown defender count from their league on
   const rows=await store.teamsInPlay();          // every team that has an opponent, and the house team
   const map=new Map(rows.map(r=>[r.id,r]));
   const houses=rows.filter(r=>r.is_house),house=houseFor(houses,1)||houses[0];   // one computer team per division (9 Dec 2026)
@@ -716,6 +721,13 @@ async function runMatchday(store,lg,now){
     // may lose a little speed (age, 23 Nov 2026; players born for the first Winter League are not a year older at its start)
     // From the Spring League (retirement, 9 Dec 2026) the birthday comes at the end of every league, and a player of 33 or more may then
     // announce that the next league is his last (never a computer team's player; a player already leaving has no more birthdays)
+    // Every team is changed at a league's end, also one that sat this league out (birthdays, announcements, the traits), so all
+    // are saved with the rows, as the fresh draft does (9 Dec 2026: the Spring study found a team that sat a league out kept its
+    // old ages; manager actions wait while a match day is played, so nothing of theirs is overwritten)
+    if(!redraft)for(const t of all)if(!map.has(t.id)){rows.push(t);map.set(t.id,t);}
+    // the new hidden traits: every player made before them gets his one chance when the league before TRAITS_FROM ends
+    if(CFG.TRAITS_FROM>0&&lg.no+1>=CFG.TRAITS_FROM)for(const t of new Set([...all,...rows])){const d=t.data||{};
+      for(const p of [...(d.players||[]),...(d.agents||[]),...((d.mid&&d.mid.agents)||[]),...((d.redraft&&d.redraft.pool)||[])])newTraits(p);}
     if(retireOn(lg.no+1)&&!redraft){
       for(const t of new Set([...all,...rows]))for(const p of ((t.data&&t.data.players)||[])){if(p.lastLg)continue;birthday(p);
         if(!t.is_house&&p.age&&R()<retireOdds(p.age))p.lastLg=lg.no+1;}}
