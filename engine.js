@@ -289,7 +289,7 @@ function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(
   return Math.max(6,Math.round(dots*BAL.priceK+2+(p.h-0.5)*BAL.hPrice+(p.bd===2?1:0)+(CHAR_VALUE[p.temp]||0)));}   // height: h*4 ($0-4M) until 3 Dec 2026; then 2+(h-0.5)*10 (Harry, 3 Dec 2026: tall squads won 4.5 matches more than short ones in 1000 Winter Leagues; now 1.7), the same average price
 const squadValue=ps=>(ps||[]).reduce((s,p)=>s+valueOf(p),0);
 const money=v=>'$'+v+'M';
-const capOf=(d,window)=>(window?CAP_WINDOW:CAP)+((d&&d.capBonus)||0);   // a fat player: weight in who takes a rebound, the side's chance of a second shot per fat player more on the court, and what a close shot loses against them
+const capOf=(d,window)=>((d&&d.capBase)||(window?CAP_WINDOW:CAP))+((d&&d.capBonus)||0);   // capBase: the budget of a team's division (divisions, from the Summer League 2027)   // a fat player: weight in who takes a rebound, the side's chance of a second shot per fat player more on the court, and what a close shot loses against them
 const bodyOf=p=>p.ht===undefined||p.bd===undefined?null:{ht:p.ht,bd:p.bd};
 const tireOf=p=>{const b=bodyOf(p);return b?TIRE_HT[b.ht]*TIRE_BD[b.bd]:1;};
 const isFat=p=>p.bd===2&&p.ht!==undefined;

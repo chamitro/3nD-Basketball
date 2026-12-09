@@ -29,6 +29,13 @@ const CFG={
   // season are everyone against everyone twice); a last division that would have fewer than DIV_MIN teams joins the one above
   // instead (Harry, 9 Dec 2026); each league the first DIV_MOVE of a division go up and the last DIV_MOVE go down.
   DIV_FROM:3,DIV_SIZE:16,DIV_MIN:8,DIV_MOVE:4,
+  // Budgets by division (Harry, 9 Dec 2026, after the budget study: 6% a step, the lower-half bonus kept, one change for everyone).
+  // THE SWITCH: null = one cap for all. A team's budget follows the league it has just finished, which it knows before it enters:
+  // stayed in or promoted to Division 1 -> DIV_CAPS[0], relegated to or stayed in Division 2 -> DIV_CAPS[1]... From the Winter
+  // League (no divisions) everyone keeps $125M, so the first Spring has no gap. New teams draft under the lowest division's budget.
+  // The mid-season window uses the division a team is playing in. Each division below the last listed is 7 lower again.
+  DIV_CAPS:[125,118,111],
+  FIT_SWAPS:3,            // with budgets on: a team over its cap after a league (relegated, or its budget went down) must fit before it enters, with up to this many changes
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
@@ -105,6 +112,13 @@ function divGroups(no,rows){
   return [...by.keys()].sort((a,b)=>a-b).map(d=>({d,rows:by.get(d)}));}
 const groupOf=(groups,id)=>groups.find(g=>g.rows.some(t=>t.id===id))||groups[groups.length-1];
 const divName=d=>'Division '+d;
+// with budgets on, a team over its cap when it enters must change players until it fits: up to FIT_SWAPS changes (0: not needed)
+const fitSwaps=(d,lg)=>CFG.DIV_CAPS&&divOn(lg.no)&&d.final&&!d.final.seen&&squadValue(d.players)>capOf(d,true)?CFG.FIT_SWAPS:0;
+const divCap=d=>{const c=CFG.DIV_CAPS;if(!c||!c.length)return CAP;return d<=c.length?c[d-1]:c[c.length-1]-7*(d-c.length);};
+// the budget a new team drafts under: the lowest division's, this league's once its divisions are drawn, the last league's before
+async function newTeamCap(store,lg){if(!divOn(lg.no)||!CFG.DIV_CAPS)return CAP;
+  const h1=houseFor(await housesOf(store),1),dv=h1&&h1.pub&&h1.pub.divs;
+  const n=dv&&dv.lg===lg.no?dv.n:(lg.final&&lg.final.no===lg.no-1&&lg.final.divs?lg.final.divs.length:1);return divCap(n);}
 // what the browser is told about the running league
 function leagueInfo(lg){return {no:lg.no,name:leagueName(lg.no,lg.next_match_at),short:leagueName(lg.no,lg.next_match_at,true),match_no:lg.match_no,of:leagueLength(lg),next_match_at:lg.next_match_at,rule:lg.rule,days:matchDays(lg.no),hour:CFG.MATCH_HOUR_UTC,divs:divOn(lg.no)?{size:CFG.DIV_SIZE,min:CFG.DIV_MIN,move:CFG.DIV_MOVE,draw:CFG.FIRST_DRAW}:null};}
 // Every player in the league is one of a kind (Harry, 12 Nov 2026): no two players, on any team or in any draft pool
@@ -190,7 +204,7 @@ function threeRules(not){return RULES.filter(r=>r.k!==not).sort(()=>R()-0.5).sli
 const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 
 // the window cap at the mid-season window: the lower half of the table as it stands when the window opens gets CAP_BONUS (Harry, 17 Nov 2026)
-const midCap=d=>CAP_WINDOW+((d.mid&&d.mid.bonus)||0);
+const midCap=d=>((d.mid&&d.mid.base)||CAP_WINDOW)+((d.mid&&d.mid.bonus)||0);   // base: the budget of the division played in (divisions)
 const midOpen=(d,lg)=>!!(d.mid&&d.mid.league===lg.no&&lg.match_no<=d.mid.until&&d.mid.agents);
 function newTeamRow(hash,name,players,leagueNo,now,kit){
   const top=[...players].sort((a,b)=>rating(b)-rating(a));
@@ -701,6 +715,8 @@ async function runMatchday(store,lg,now){
       t.data.final={league:lg.no,name:endedName,next:nextName,place,of,champion:g.champ,top:g.top,title,seen:false,...(dv?{div:dv,move,champ1:champ}:{})};
       t.data.played=(t.data.played||0)+1;if(t.id===champId)t.data.won=(t.data.won||0)+1;
       t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of,w:t.w,l:t.l,pts:t.pts,champion:g.champ,title,ended:now,...(dv?{div:dv}:{})}].slice(-80);
+      // the budget for the next league: the division this team will play in by this table (Winter: everyone $125M)
+      if(divOn(lg.no+1)&&CFG.DIV_CAPS){const nd=dv?Math.max(1,dv+(move==='up'?-1:move==='down'?1:0)):1;t.data.capBase=divCap(nd);}else t.data.capBase=undefined;
       if(ladder&&ladder.has(t.id)){const idle=t.last_seen<idleBefore;t.data.ladder={lg:lg.no+1,pos:ladder.get(t.id)+(idle?100000:0)};if(idle)t.data.final.idle=true;}   // idle: told on the screen after the league
       t.data.agents=redraft?[]:fresh(7);
       for(const p of t.data.players){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}   // the break between leagues heals everyone, restores every player's energy (Harry, 26 Nov 2026) and starts the count of injuries again
@@ -714,6 +730,11 @@ async function runMatchday(store,lg,now){
     }
     // the wage cap: the lower half of the table gets a little extra room for the next league, the rest none
     for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0;}   // the lower half of its own division
+    // budgets by division: a team that will be over its cap must be able to fit with FIT_SWAPS changes, so its free agents are
+    // drawn again (up to 40 times) until its dearest players for the cheapest of them save enough
+    if(CFG.DIV_CAPS&&divOn(lg.no+1)&&!redraft)for(const t of [...humans,...away]){const d=t.data,over=squadValue(d.players)-capOf(d,true);if(over<=0)continue;
+      const can=ag=>{const k=CFG.FIT_SWAPS,ps=d.players.map(valueOf).sort((a,b)=>b-a).slice(0,k),cs=ag.map(valueOf).sort((a,b)=>a-b).slice(0,k);return ps.reduce((a,b)=>a+b,0)-cs.reduce((a,b)=>a+b,0)>=over;};
+      for(let k=0;k<40&&!can(d.agents);k++)d.agents=fresh(7);}
     // the all-time list: how many leagues each team has won, of how many it finished
     const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
@@ -727,8 +748,8 @@ async function runMatchday(store,lg,now){
   // the mid-season window: once half the matches are played every team in the league gets seven free agents for MID_DAYS match days
   if(!reset&&leagueLength(lg)>=CFG.MID_MIN){const midAt=midAfter(lg);
     if(lg.match_no===midAt+1){const taken=await takenNames(store,true);
-      for(const t of humans)if(t.league_no===lg.no){const ps=newPlayers(7,[...taken]);for(const p of ps)taken.add(p.n);t.data.mid={league:lg.no,until:midAt+CFG.MID_DAYS,agents:ps,used:0,bonus:placeOf(t.id)>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0};
-        if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${CAP_WINDOW+t.data.mid.bonus}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
+      for(const t of humans)if(t.league_no===lg.no){const ps=newPlayers(7,[...taken]);for(const p of ps)taken.add(p.n);t.data.mid={league:lg.no,until:midAt+CFG.MID_DAYS,agents:ps,used:0,bonus:placeOf(t.id)>Math.ceil(sizeOf(t.id)/2)?CAP_BONUS:0,...(divsNow&&CFG.DIV_CAPS?{base:divCap(dOf(t))}:{})};
+        if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${midCap(t.data)}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
   lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
@@ -824,7 +845,7 @@ async function makeView(store,row,lg,now,extra){
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final,po:pv.info},
-    me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,houseFor(await housesOf(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
@@ -938,9 +959,9 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
         // sees what the first one saw (Harry, 14 Nov 2026: refreshing for better players is unfair)
         const ipHash=req._ip?await hash('ip:'+req._ip):null;const shared=ipHash?await store.pool(ipHash):null;
         if(shared&&!stalePool(shared)&&shared.players.length===14)pool={players:shared.players,rerolls:0};
-        else{pool={players:fairPool([...await takenNames(store,true)],CAP),rerolls:0};if(ipHash)await store.savePool(ipHash,pool);}
+        else{pool={players:fairPool([...await takenNames(store,true)],await newTeamCap(store,lg)),rerolls:0};if(ipHash)await store.savePool(ipHash,pool);}
         await store.savePool(h,pool);}
-      return {phase:'draft',now,pool:pool.players.map(ownPlayer),league:leagueInfo(lg)};
+      return {phase:'draft',now,pool:pool.players.map(ownPlayer),league:leagueInfo(lg),cap:await newTeamCap(store,lg)};
     }
     if(a==='join'){
       const pool=await store.pool(h);if(stalePool(pool))return {error:'These players are from before the Winter League. Reload the game to get new ones.'};
@@ -949,7 +970,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven players.'};
       const name=cleanName(req.name);if(name.length<2)return {error:'Give your team a name.'};
       if(!nameFit(name))return {error:'That name is not fit for the table. Try another.'};
-      {const e=overCap(mine,CAP);if(e)return {error:e};}
+      const myCap=await newTeamCap(store,lg);{const e=overCap(mine,myCap);if(e)return {error:e};}
       if(name.toLowerCase()===CFG.HOUSE_NAME.toLowerCase()||await store.nameTaken(name.toLowerCase()))return {error:'That team name is taken. Try another.'};
       // a player already taken by a team that joined in the meantime (two people on one connection see the same fourteen)
       // is replaced by a completely fresh player: new name, body, dots, character, age and hidden traits, of a price as close
@@ -962,7 +983,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
           for(let t=0;t<400;t++){const q=makePlayer();const d=v-valueOf(q);if(d>=0&&(!best||d<v-valueOf(best)))best=q;else usedNames.delete(q.n);if(best&&v-valueOf(best)<0.5)break;}
           if(best){best.id=p.id;mine[i]=best;taken.add(best.n);}
           else{p.n=makeName();taken.add(p.n);newLooks(p);quirks(p);}}}   // (never seen: no cheaper player in 400 draws)
-      const fresh=newTeamRow(h,name,mine,lg.no,now,req.kit);enforceRule(fresh.data,lg.rule);fresh.pub.sv=squadValue(mine);
+      const fresh=newTeamRow(h,name,mine,lg.no,now,req.kit);if(myCap!==CAP)fresh.data.capBase=myCap;enforceRule(fresh.data,lg.rule);fresh.pub.sv=squadValue(mine);
       try{row=await store.insertTeam(fresh);}
       catch(e){   // the same manager joining twice at once (two taps, two devices), or two managers taking one name at once
         row=await store.teamByKey(h);
@@ -1070,9 +1091,12 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       {const e=overCap(mine,capOf(d));if(e)return {error:e};}
       d.players=mine;firstLineup(d,lg.rule);d.sheet={...DEF_SHEET,...(d.sheet||{})};d.orders=null;d.teamTalked=false;d.heard={};delete d.redraft;
       const k=cleanKit(req.kit);if(k&&badgeFit(k.t))row.pub={...row.pub,kit:k};
+    }else if(fitSwaps(d,lg)&&!outs.length&&!ins.length){   // over the budget: no way in without changes that fit
+      return {error:'Your squad is worth '+money(squadValue(d.players))+' and your cap for this league is '+money(capOf(d,true))+'. Change up to '+CFG.FIT_SWAPS+' players so it fits, then enter.'};
     }else if(outs.length||ins.length){
       if(!fresh)return {error:'No player changes now. They open when a league you played in ends.'};
-      if(outs.length>CFG.MAX_SWAPS||outs.length!==ins.length)return {error:'You may change '+(CFG.MAX_SWAPS===1?'one player':'up to '+CFG.MAX_SWAPS+' players')+', one in for each one out.'};
+      const maxSw=Math.max(CFG.MAX_SWAPS,fitSwaps(d,lg));
+      if(outs.length>maxSw||outs.length!==ins.length)return {error:'You may change '+(maxSw===1?'one player':'up to '+maxSw+' players')+', one in for each one out.'};
       const agents=d.agents||[];
       if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!agents.some(p=>p.id===id)))return {error:'bad swap'};
       {const after=d.players.filter(p=>!outs.includes(p.id)).concat(agents.filter(p=>ins.includes(p.id)));const e=overCap(after,capOf(d,true));if(e)return {error:e};}   // the window cap
