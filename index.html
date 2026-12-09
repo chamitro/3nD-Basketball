@@ -370,7 +370,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.09-0905"></script>
+<script src="engine.js?v=2026.12.09-1005"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -644,7 +644,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.09-0905';   // stamped by build.py
+const APP_VERSION='2026.12.09-1005';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1536,8 +1536,8 @@ function renderHelp(){
   <tr><td>Easy-going</td><td>honest, joke</td><td>almost nothing: four quiet matches</td><td>talks move them less</td></tr>
   <tr><td>Loner</td><td>honest, challenge</td><td>nothing: never minds silence</td><td>praise</td></tr>
   <tr><td>Fighter</td><td>challenge, demand, shout</td><td>the right tone: comfort and praise backfire</td><td>ignores the plan when angry</td></tr>
-  <tr><td>Worrier</td><td>comfort, calm, honest</td><td>a talk before every match</td><td>shouting, the last minutes of a close game</td></tr>
-  <tr><td>People-pleaser</td><td>praise, comfort, calm</td><td>a talk before every match</td><td>the same, and demands</td></tr>
+  <tr><td>Worrier</td><td>comfort, calm, honest</td><td>a talk before every match: they turn nervous after a loss (and sulk after two quiet matches)</td><td>shouting, the last minutes of a close game</td></tr>
+  <tr><td>People-pleaser</td><td>praise, comfort, calm</td><td>a talk before every match: they turn nervous after a loss (and sulk after two quiet matches)</td><td>the same, and demands</td></tr>
   <tr><td>Proud (show-off)</td><td>praise, challenge</td><td>a start: sulks on the bench</td><td>shouting, being ignored</td></tr>
   <tr><td>Hot-tempered</td><td>comfort, joke</td><td>calm handling</td><td>challenge, demand, shout, "calm down"</td></tr>
   <tr><td>Joker</td><td>joke, praise, comfort</td><td>fun</td><td>demands, shouting</td></tr></table>
@@ -1572,7 +1572,7 @@ function renderHelp(){
   <li>Every player also has a secret <b>soft spot</b> (one talk that always works, though an older player may still just nod) and a <b>sore spot</b> (one that always backfires). They count before the character's usual reaction, and you find them only by trying.</li>
   <li>The player's card remembers what you tried: ✓ worked, ✗ backfired, ~ nothing much.</li>
   <li>Saying the same thing two matches in a row falls flat.</li>
-  <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they sulk or get angry, now and then trust you a little less, and play worse until you talk to them again. Old hands and fighters last a little longer, easy-going players longer still, and loners do not mind at all. A talk to the whole team counts for half.</li>
+  <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they sulk or get angry, now and then trust you a little less, and play worse until you talk to them again. That is the rule for most characters; <b>old hands and fighters last three matches, easy-going players four, and loners never mind</b> (the character table below gives each one). A talk to the whole team counts for half.</li>
   <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
   <li>A talk to the whole team reaches everybody, but more weakly. Some will like it and some will not.</li>
   <li>There are two more moments to talk: the <b>half-time talk</b> (section 8) and the <b>trash talk</b> to the other team (section 9).</li></ul>
