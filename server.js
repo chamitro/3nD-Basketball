@@ -344,6 +344,9 @@ function useWeek(active,house,met,no,m){
   if(fresh.length&&!holder&&house.next_opp){const x=byId.get(house.next_opp),n=fresh.shift(),hf=house.pub.fx;
     house.next_opp=null;x.next_opp=n.id;n.next_opp=x.id;n.pub={...n.pub,fx:{lg:no,from:hf.from,opps:[...hf.opps],slot:true}};}
   const left=active.filter(t=>!t.next_opp);
+  // one manager left over and the computer team busy (a team was given up in the middle of the week, 10 Dec 2026): the manager plays the
+  // computer team's opponent, and the computer team is free. Until then this manager had no match and dropped out of every later draw.
+  if(left.length%2&&house.next_opp){const x=byId.get(house.next_opp);if(x&&x!==house){const t=left.shift();house.next_opp=null;x.next_opp=t.id;t.next_opp=x.id;}}
   if(left.length&&!house.next_opp)pairUp(left,house,met,0);   // the others (and anyone whose fixture broke) play each other, the last the computer team
   const hf=house.pub&&house.pub.fx;if(hf&&hf.lg===no)for(const t of left)if(t.next_opp===house.id&&fxOf(t,no,m)===undefined)t.pub={...t.pub,fx:{lg:no,from:m,opps:Array(Math.max(1,hf.from+hf.opps.length-m)).fill(house.id)}};
 }
@@ -494,6 +497,8 @@ async function runMatchday(store,lg,now){
   // orphans play each other, the last orphan plays the computer team if it is free (13 Nov 2026: Sisa sat out a match
   // after a deleted team's pairing had pointed at them)
   const pairs=[],orphans=[];
+  // a team in the league without an opponent is not among the teams in play: it is fetched, so nobody ever drops out of a league unseen
+  if(isSeasonal(lg.no)&&!pday)for(const r of await store.tableRows(lg.no))if(!map.has(r.id)){const t=await store.teamById(r.id);if(t&&t.league_no===lg.no){rows.push(t);map.set(t.id,t);orphans.push(t);}}
   for(const A of rows){
     if(done.has(A.id)||!A.next_opp)continue;
     const B=map.get(A.next_opp);
