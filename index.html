@@ -258,6 +258,7 @@
   .boxd summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--soft);margin-top:4px}
   .rdt{min-width:0}.rdt .chk{font-size:13px;padding:2px 0}.rdt .chk i{flex:0 0 18px;height:18px;border-width:2px;font-size:12px}
   .form{white-space:nowrap}.form i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;border:1.5px solid #1d1d1d}.form .fw{background:#2fb344}.form .fl{background:#e8590c}
+  .opptap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:16px;padding:4px 11px;margin:3px 2px 10px;vertical-align:middle;background:#fff1a8;text-align:left} .opptap i:not(.kit){font-style:normal;font-size:13px;font-weight:800;color:var(--soft)}
   .tlink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
   .tagx{font-size:11px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:0 7px;background:#fff1a8;white-space:nowrap}
   .rdnav{display:flex;gap:8px;justify-content:space-between;margin:6px 0 2px}.rdnav button{font-size:13px;padding:5px 12px}
@@ -380,7 +381,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-1532"></script>
+<script src="engine.js?v=2026.12.10-1544"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -654,7 +655,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-1532';   // stamped by build.py
+const APP_VERSION='2026.12.10-1544';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1371,7 +1372,7 @@ function poHtml(){
 function poSheet(c,k){
   const po=poInfo();if(!po||!po.cups)return;const cup=po.cups.find(x=>x.c===c),ser=cup&&cup.series.find(x=>x.k===k);if(!ser)return;
   const nm=sd=>sd?esc(sd.name):'to be decided';
-  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${cup.name} · ${PO_ROUND(k)}</div><h3 style="margin:2px 0 0">${ser.hi&&ser.lo?nm(ser.hi)+' v '+nm(ser.lo):'Waiting for the round before'}</h3></div><button type="button" id="poX">Close</button></div>`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${cup.name} · ${PO_ROUND(k)}</div><h3 style="margin:2px 0 0">${ser.hi&&ser.lo?nm(ser.hi)+' v '+nm(ser.lo):'Waiting for the round before'}</h3></div><button type="button" id="poX">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;
   if(ser.hi&&ser.lo)h+=`<div style="font-size:17px;font-weight:900">${kitChip(ser.hi.kit)}${ser.hi.seed}. ${nm(ser.hi)} <span style="font-size:22px;margin:0 6px">${ser.wh}–${ser.wl}</span> ${ser.lo.seed}. ${nm(ser.lo)} ${kitChip(ser.lo.kit)}</div>`;
   for(let i=0;i<3;i++){const g=ser.games[i];
     if(g){const w=g.hi>g.lo?ser.hi:ser.lo;h+=`<div class="pogame"><div class="small" style="margin:0">Game ${i+1} · match ${g.m} · rule: ${esc(ruleOf(g.rule)?ruleOf(g.rule).txt:g.rule)}</div><div style="font-size:18px;font-weight:900">${nm(ser.hi)} ${g.hi}–${g.lo} ${nm(ser.lo)}</div><div class="small" style="margin:0">${nm(w)} win. <button type="button" data-rep="${g.m}" style="font-size:13px;padding:3px 10px;margin-left:4px">Match report</button></div></div>`;}
@@ -1491,9 +1492,10 @@ function renderPlan(){
   {const myW=(ONLINE&&V&&V.me&&V.me.capW)||CAP_WINDOW,sv=squadValue(S.me.players);$('capNote').innerHTML=`Squad value <b>${money(sv)}</b>. Window cap <b>${money(myW)}</b>${myW>CAP_WINDOW?' ('+money(myW-CAP_WINDOW)+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):''}: ${sv>myW?'over it by '+money(sv-myW)+', so your next change must shed value':'room for '+money(myW-sv)+' at the next change'}.`;}
   $('subNote').innerHTML=(sn.length?`Substitutes: <b>${sn.join('</b> and <b>')}</b>. They come on when a starter tires, if they are worth more on the court than the tired starter.`:'No substitutes. Your starters play the whole game and will tire. Pick up to two.')+(idle.length?` <span style="color:var(--soft)">Not playing: ${idle.join(', ')}.</span>`:'');
   const op=nextOpp();if(!op)$('oppNote').innerHTML='';if(op){const ov=oppView(op);
-    $('oppNote').innerHTML=`${DAY()}'s opponent${preDraw()?', for now':''}: <b>${op.name}</b> (${op.house?'the computer team, here because the number of managers is odd':ord(placeOf(op))}). Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
+    $('oppNote').innerHTML=`${DAY()}'s opponent${preDraw()?', for now':''}: ${ONLINE&&op.id?`<button type="button" id="oppTap" class="opptap">${kitChip(op.kit)}<span>${esc(op.name)}</span><i>see their players ›</i></button>`:`<b>${op.name}</b>`} (${op.house?'the computer team, here because the number of managers is odd':ord(placeOf(op))}). Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
       +myWeekHtml()+(ONLINE&&op.sc&&op.sc.n>=2?leagueSoFarHtml(op.sc):'')
       +(ONLINE&&op.rep&&((op.rep.pros||[]).length||(op.rep.cons||[]).length)?`<div class="rdt" style="margin-top:8px;font-weight:600"><b>Their last match:</b> ${op.rep.us>op.rep.them?'beat':'lost to'} ${esc(op.rep.opp)} ${op.rep.us}–${op.rep.them}.${halfWords(op.rep.half)}${repLines(op.rep)}<div class="small" style="margin-top:4px">All match reports are in the Table tab.</div></div>`:'');}
+  if($('oppTap'))$('oppTap').onclick=()=>scoutOpp(op);
   const L=planCheck();
   $('check').innerHTML='<div class="lab" style="font-size:14px;color:var(--soft);margin-bottom:4px">Your assistant looks at this plan, your players today, and the opponent</div>'+(L.length?L.map(([k,t])=>`<div class="chk ${k>0?'g':k<0?'b':''}"><i>${k>0?'✓':k<0?'✗':'·'}</i><span>${t}</span></div>`).join(''):'<div class="chk"><i>·</i><span>Nothing stands out. A plain plan for a plain day.</span></div>');
   $('planH').textContent='Game plan for '+DAY();
@@ -1521,7 +1523,7 @@ function renderHelp(){
   <p><b>Two screens:</b> the <b>Locker room</b> (your players in the gym, the talks, the game plan, your next match) and the <b>Table</b> (the league table, the fixtures, the match reports, the league leaders and your team's record, and your key). The two tabs at the top switch between them.</p>
   <div class="qs"><b>Your first day</b><ol><li>Choose <b>Online league</b> on the start screen (or <b>Practice</b> to learn first: a separate team against seven computer teams, with a button to play the next match at once; it never touches your online team).</li><li>Pick <b>7 of the 14 players</b> offered, under the $125M cap, and name your team.</li><li>In the <b>Locker room</b>: tap each player in the gym and talk to them once; name <b>three starters</b> and up to two substitutes, and the <b>star</b>. That is enough to play: the six dials and the half-time orders can wait.</li><li>Under the game plan your <b>assistant</b> lists in ✓ and ✗ what fits your players today and what the opponent did last time. Read it, then you are done until the match.</li><li><b>Save your key.</b> There is no account or password: your team lives in this browser. In the Table tab press <b>Play this team on another device</b> and keep the key somewhere safe. Without it a lost phone or a cleared browser means a lost team, and nobody can bring it back. To use the key on another phone or computer: open the game there, choose <b>Online league</b> and press <b>Use that team here</b>.</li></ol>
   <b>How often to come back:</b> before each match (Sunday, Wednesday and Friday, <b>18:00 UTC, that is ${at18} your time</b>), for a few minutes, to talk to your players and look at their energy. <b>Whatever you set counts until 18:00 UTC</b>; anything set after that counts for the next match. Miss one and nothing breaks: your team plays with its last line-up and plan. Miss two in a row and most players start to feel ignored (section 4). To play your team on another phone: Table tab, <b>Play this team on another device</b>.</div>
-  <div class="qs"><b>Before every match, in this order</b><ol><li>Look at your players: energy, mood, who is in form.</li><li>Talk to each of them in the tone their character wants, and once to the team.</li><li>Scout the next opponent: under your own game plan you read what they played last time, their star and their numbers; in the Table tab, <b>tap their name to see all their players</b> (section 12).</li><li>Set the line-up and the playing time, the six dials, the star, the half-time changes and talk.</li><li>Vote for the rule after the next match, and decide which match of the week gets your one trash talk.</li><li>In the play-offs, look at the rule of your next game: it is drawn at random (section 14).</li></ol>Everything is saved as you set it and stays until you change it; it counts for a match if it is set before 18:00 UTC. Open the game after the match for the result, the box score and the reports.</div>
+  <div class="qs"><b>Before every match, in this order</b><ol><li>Look at your players: energy, mood, who is in form.</li><li>Talk to each of them in the tone their character wants, and once to the team.</li><li>Scout the next opponent: under your own game plan you read what they played last time, their star and their numbers; <b>tap their name there to see all their players</b> (section 12).</li><li>Set the line-up and the playing time, the six dials, the star, the half-time changes and talk.</li><li>Vote for the rule after the next match, and decide which match of the week gets your one trash talk.</li><li>In the play-offs, look at the rule of your next game: it is drawn at random (section 14).</li></ol>Everything is saved as you set it and stays until you change it; it counts for a match if it is set before 18:00 UTC. Open the game after the match for the result, the box score and the reports.</div>
   <h4><i>1</i>Pick your team</h4>
   <p>Choose <b>7 players</b> out of 14 (every player in the league is one of a kind: no two share a name, a funny first name and a funny surname, and about one player in five a legend straight out of the films, each at most once in a league) <b>under the wage cap</b>: every player has a value in millions, from the dots they were drafted with, their height and build and a little from character (never from mood or form), and the <b>sum</b> of your seven may not pass ${money(CAP)}. It is not money you spend, only a line the squad's total stays under. Seven stars do not fit; who you take is the first real decision (see section 13). Legends are names only: they play like anyone else.</p>
   <p>Then give your team a name (a name that is an insult is refused: it stands on a table everybody sees), and pick its two colours and its badge: an emoji, or <b>your own badge</b>, up to three letters or digits (your initials) on one of ten shapes (circle, shield, diamond, hexagon, star, square, round shield, pennant, ball or crest) in your colours, with a symbol over them if you like (you can change the colours and the badge later in the Table tab; they change nothing in a match; letters that are insults are refused). Look at the players' stats, their bodies and their character.</p>
@@ -1645,7 +1647,7 @@ function renderHelp(){
   <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li>
   <li><b>Form</b> (the last column of the table; on a phone, the small dots under each team's name): each team's last five regular-season results, a green dot a win and a red one a loss, the newest on the right.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, on a computer in most browsers, and on iPhone once the game is added to the Home Screen (section 15).</li></ul>
   <h4><i>12</i>Scouting: know the other team</h4>
-  <p><b>You can look at any team's players before you play them.</b> In the <b>Table tab</b>, tap a team's name: its seven players stand there in the team's colours, with their <b>age, height and build</b>, their <b>attack, defence and speed dots</b> as they are today, and <b>who is injured</b>. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
+  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name; for any other team, tap its name in the <b>Table tab</b>: its seven players stand there in the team's colours, with their <b>age, height and build</b>, their <b>attack, defence and speed dots</b> as they are today, and <b>who is injured</b>. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
   <p><b>What to look for</b>, next to your own seven:</p>
   <ul><li><b>Speed.</b> Which team is quicker? A fast game suits the quicker one, a slow game keeps the difference small.</li>
   <li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
@@ -1736,8 +1738,8 @@ $('bHome').onclick=()=>setMode(null);
 $('bHelp').onclick=()=>{renderHelp();$('help').classList.remove('hide');$('help').scrollTop=0;};
 $('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').classList.add('hide');});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('help').classList.add('hide');});
-$('tRoom').onclick=()=>{S.tab='room';render();};
-$('tLeague').onclick=()=>{S.tab='league';render();};
+$('tRoom').onclick=()=>{if(TVBACK){TV=null;TVBACK=null;}S.tab='room';render();};
+$('tLeague').onclick=()=>{if(TVBACK){TV=null;TVBACK=null;}S.tab='league';render();};
 
 function renderResults(){
   const r=S.results;
@@ -1773,7 +1775,11 @@ function archiveHtml(){
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RD=null,RD_KEY='',RD_BUSY=false;
 // one team's season: every match of this league in one list (tap a team in the table)
-let TV=null,TV_BUSY=false;
+let TV=null,TV_BUSY=false,TVBACK=null;   // TVBACK: the squad was opened from the game plan; closing it goes back there, to the same spot
+async function scoutOpp(op){
+  if(TV_BUSY)return;TVBACK={y:window.scrollY};TV={wait:op.name};S.tab='league';render();window.scrollTo(0,0);
+  await loadTeam(op.id);}
+function closeTeam(){const b=TVBACK;TV=null;TVBACK=null;if(b){S.tab='room';render();window.scrollTo(0,b.y);}else renderLeague();}
 async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',league?{id,league}:{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
@@ -1800,15 +1806,16 @@ function drawFlags(g,cs,N,t){
   g.restore();}
 function teamSeasonHtml(){
   if(!TV)return '';
-  if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">Close</button></div>`;
+  if(TV.wait)return `<div class="card" style="margin-bottom:16px"><h3>${esc(TV.wait)}</h3><div class="small" style="margin:0">Looking at their players…</div></div>`;
+  if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;
   const mine=S.me?S.me.id:null;
-  let h=`<div class="card" style="margin-bottom:16px"><h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
+  let h=`<div class="card" style="margin-bottom:16px">${TVBACK?'<button id="tvBack" style="margin-bottom:10px;font-size:14px;padding:6px 12px">‹ Back to the game plan</button>':''}<h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
   h+=cupsHtml(TV.cups)+squadHtml(TV);
   if(TV.sc&&TV.sc.n>=2)h+=leagueSoFarHtml(TV.sc);
   for(const m of [...TV.matches].reverse()){const won=m.us>m.them,r=m.side;
     h+=`<details class="rd" open><summary><span>Match ${m.match}</span><span class="scb">${m.us}–${m.them}</span><span>${won?'beat':'lost to'} ${kitChip(m.theirs.kit)}${esc(m.opp)}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule).txt)}</span></summary>
     <div class="rdt" style="margin-top:6px"><div class="small" style="margin-top:1px">${r.sheet?sheetWords(r.sheet):''}${halfWords(r.half)}${m.theirs.sheet?' They played '+sheetWords(m.theirs.sheet)+'.':''}</div>${r.trash?`<div class="small" style="margin-top:1px">Trash talk before the match: "${esc(r.trash.line)}"${r.trash.rattled.length?' Rattled: '+esc(r.trash.rattled.join(', '))+'.':''}${r.trash.fired.length?' Fired up: '+esc(r.trash.fired.join(', '))+'.':''}${!r.trash.rattled.length&&!r.trash.fired.length?' Nobody cared.':''}</div>`:''}${repLines(r)}${r.box?boxHtml(r.box,'Players',true):''}</div></details>`;}
-  return h+`<button id="tvClose" style="margin-top:10px;font-size:14px;padding:6px 12px">Close</button></div>`;}
+  return h+`<button id="tvClose" style="margin-top:10px;font-size:14px;padding:6px 12px">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;}
 const rdKey=()=>V?V.league.no+'/'+V.league.match_no:'';
 // the box score of one side: a row per player. Columns: share of the match on the court, points, shots made of taken,
 // threes made of taken, rebounds, steals, ball losses, stops (shots guarded that missed, of shots guarded)
@@ -1915,9 +1922,9 @@ function renderLeague(){
     ?`<button id="toPractice" style="font-size:13px">Go to practice mode</button><button id="showKey" style="font-size:13px">Play this team on another device</button>${V&&V.league&&V.league.no>=2?'<button id="newTeam" style="font-size:13px;opacity:.75">Start a new team</button>':''}`
     :`<button id="toOnline" style="font-size:13px">Go to the online league</button><button id="wipe" style="font-size:13px;opacity:.7">Start a new practice game (wipes this one)</button>`)+installHtml()+`</div>`;
   $('league').innerHTML=h;
-  $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0));
+  $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>{TVBACK=null;loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0);});
   $('league').querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{S.poCup=b.dataset.cup;renderLeague();});
-  $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));if($('tvClose'))$('tvClose').onclick=()=>{TV=null;renderLeague();};
+  $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));for(const id of ['tvClose','tvBack'])if($(id))$(id).onclick=closeTeam;
   wireKitPicker($('league'),KIT,k=>{if(ONLINE)goOnline('kit',{kit:k});else{S.me.kit=k;save();renderLeague();}});
   if($('wipe'))$('wipe').onclick=()=>{if(confirm('Start over? Your team and league will be lost.')){localStorage.removeItem('sundayleague2');S.tab='room';newGame();}};
   if($('toPractice'))$('toPractice').onclick=()=>setMode('practice');
