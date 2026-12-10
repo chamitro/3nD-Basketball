@@ -385,7 +385,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-2119"></script>
+<script src="engine.js?v=2026.12.10-2230"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -659,7 +659,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-2119';   // stamped by build.py
+const APP_VERSION='2026.12.10-2230';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -836,7 +836,7 @@ function bodyPath(c,bx,top,W,H,shape){
 }
 function pillH(c,x,y,w,h){const r=h/2;c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arc(x+w-r,y+r,r,-Math.PI/2,Math.PI/2);c.lineTo(x+r,y+h);c.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5);c.closePath();}
 function toon(c,p,x,y,s,t,o){
-  o=o||{};
+  o=o||{};if(o.still)t=0;   // still: a plain portrait, nobody yawns, blinks or plays (a team's page: friends took a yawn for a mood, 11 Dec 2026)
   const H=(58+p.h*78)*s,W=(44+p.bulk*44)*s,leg=20*s,lw=4*s;   // height and build are drawn for real: tiny to very tall, slim to fat
   const K=o.kit||KIT(),KA=KIT_COLS[K.a],KB=KIT_COLS[K.b],HC=p.hair===undefined?null:HAIRS[p.hair];
   const mood=o.mood||p.mood;const face=o.cheer===true?'happy':o.cheer===false?'sad':mood;
@@ -846,12 +846,12 @@ function toon(c,p,x,y,s,t,o){
   if(mood==='nervous'){shake=Math.sin(t*26)*1.2*s;wob=0.6;}
   if(mood==='sad'){bob=3*s;sq=0.97;}
   if(o.sel){bob-=Math.abs(Math.sin(t*6))*5*s;}
-  const yawn=(mood==='ok'||mood==='cool')&&((t*0.6+p.ph*1.3)%9)<0.9;
+  const yawn=!o.still&&(mood==='ok'||mood==='cool')&&((t*0.6+p.ph*1.3)%9)<0.9;
   let lean=p.shape==='bean'?Math.sin(t*1.5+p.ph)*0.05-0.07:0,xoff=0,lookOff=0,aL=null,aR=null,juggle=-1;   // aL/aR: an arm pose [angle, length factor] from an act
   // Every few seconds a player does something that fits their character: the show-off flexes, the joker juggles, the
   // old hand stretches, the worrier paces, the hot-head stomps, the fighter shadow-boxes, the pleaser waves at you, the
   // loner turns away, the easy-going one sways. Only when nothing else is going on.
-  const tp=p.temp,idle=(mood==='ok'||mood==='cool')&&!o.sel&&!yawn&&o.cheer===undefined&&!(o.poke<0.7);
+  const tp=p.temp,idle=!o.still&&(mood==='ok'||mood==='cool')&&!o.sel&&!yawn&&o.cheer===undefined&&!(o.poke<0.7);
   // every 8 to 12 seconds (each player on their own rhythm) a moment of 1.6 seconds: one of three acts of the character, a
   // basketball move (dribble, spin the ball on a finger, a jump shot) or a small fidget anyone does, chosen by the cycle
   const cycLen=8+(Math.floor(p.ph*3)%5),cyc=(t+p.ph*7)%cycLen,act=idle&&cyc<1.6?cyc/1.6:-1;
@@ -958,7 +958,7 @@ function toon(c,p,x,y,s,t,o){
   if(tired&&mood!=='nervous'){const k=(t*0.3+p.ph)%1;if(k<0.3){const kk=k/0.3,dx=bx-tw*0.46,dy=top+tw*0.28+kk*22*s;c.fillStyle='#6ec6ff';c.beginPath();c.moveTo(dx,dy-6*s);c.quadraticCurveTo(dx+5*s,dy+3*s,dx,dy+5*s);c.quadraticCurveTo(dx-5*s,dy+3*s,dx,dy-6*s);c.globalAlpha=1-kk*0.7;c.fill();c.stroke();c.globalAlpha=1;}}
   // googly eyes
   const fy=top+fw*0.5,ex=fw*0.21,erB=fw*0.17;
-  const blink=((t+p.ph*3)%3.6)<0.12||yawn;
+  const blink=!o.still&&((t+p.ph*3)%3.6)<0.12||yawn;
   const look=Math.sin(t*0.7+p.ph)*0.3+lookOff;
   for(const d of [-1,1]){
     const er=erB*(1+d*p.eye);
@@ -1684,7 +1684,7 @@ function renderHelp(){
   <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li>
   <li><b>Form</b> (the last column of the table; on a phone, the small dots under each team's name): each team's last five regular-season results, a green dot a win and a red one a loss, the newest on the right.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, on a computer in most browsers, and on iPhone once the game is added to the Home Screen (section 15).</li></ul>
   <h4><i>12</i>Scouting: know the other team</h4>
-  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, with their <b>age, height and build</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
+  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, as a still picture, with their <b>age, height and weight</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
   <p><b>What to look for</b>, next to your own seven:</p>
   <ul><li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
   <li><b>Attack.</b> Read the box scores of their matches: does one player score most of their points, or several? That is the difference between guarding one star and helping everywhere.</li>
@@ -1822,8 +1822,8 @@ async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{c
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
   if(!tv.squad||!tv.squad.length)return '';
-  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?'<br>'+bodyWords(q):''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
-function drawSquad(t){if(!TV||!TV.squad)return;const kit=kitOf(TV.kit,TV.name);document.querySelectorAll('canvas[data-sq]').forEach(cv=>{const q=TV.squad.find(x=>x.id==cv.dataset.sq);if(!q)return;const k=cv.getContext('2d');k.clearRect(0,0,150,170);toon(k,{...q,en:4},75,158,0.85,t,{kit});});}
+  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?`<br>${HEIGHTS[q.ht]} · ${q.bd===1?'normal weight':BUILDS[q.bd]}`:''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
+function drawSquad(t){if(!TV||!TV.squad)return;const kit=kitOf(TV.kit,TV.name);document.querySelectorAll('canvas[data-sq]').forEach(cv=>{if(cv.dataset.done)return;const q=TV.squad.find(x=>x.id==cv.dataset.sq);if(!q)return;cv.dataset.done='1';const k=cv.getContext('2d');k.clearRect(0,0,150,170);toon(k,{...q,en:4},75,158,0.85,0,{kit,still:true});});}
 // the leagues a team has won: flags on its gym wall, and a line on its page (Harry, 10 Dec 2026)
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);   // as on the server: the play-offs decide, not the place in the table
 const cupsOf=hs=>(hs||[]).filter(x=>wonIt(x,S.me.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null}));
