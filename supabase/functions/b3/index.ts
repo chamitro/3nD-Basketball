@@ -1115,7 +1115,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='da5bd6c0';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='c1bf2d3f';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1516,7 +1516,11 @@ async function fxOnAttach(store,row,lg){
   const end=hf.from+hf.opps.length,m=lg.match_no;if(m>=end)return row;
   if(row.next_opp===house.id)row.pub={...row.pub,fx:{lg:lg.no,from:m,opps:Array(end-m).fill(house.id)}};
   else if(fxOf(house,lg.no,m)===row.next_opp)row.pub={...row.pub,fx:{lg:lg.no,from:hf.from,opps:[...hf.opps],slot:true}};
-  else return row;
+  else{   // another newcomer, paired with one who was to play the computer team for the rest of the week: the two play each other instead (10 Dec 2026, as in Spring)
+    const o=await store.teamById(row.next_opp),of=o&&!o.is_house&&o.pub.fx;if(!of||of.lg!==lg.no||fxOf(o,lg.no,m)!==house.id)return row;
+    const opps=of.opps.map((x,i)=>of.from+i>=m&&x===house.id?row.id:x);
+    o.pub={...o.pub,fx:{...of,opps}};row.pub={...row.pub,fx:{lg:lg.no,from:m,opps:opps.slice(m-of.from).map(x=>x===row.id?o.id:null)}};
+    try{await store.saveTeam(o);}catch(e){return row;}}   // the first one changed something at this moment: the week is set at the next match day
   try{await store.saveTeam(row);}catch(e){}   // a conflict only means the week is set at the next match day
   return row;
 }
@@ -1524,11 +1528,12 @@ async function fxOnAttach(store,row,lg){
 function weekView(lg,tbl,row,house){
   const no=lg.no,P=poLen(lg),reg=P?P.reg:null;if(!isSeasonal(no)||!reg||lg.match_no>reg)return null;
   const rows=[...tbl.filter(t=>t.id!==row.id),row];const holder=rows.find(t=>t.pub&&t.pub.fx&&t.pub.fx.lg===no&&t.pub.fx.slot);
-  const name=id=>id===(house&&house.id)?(holder?holder.name:'the computer team'):((rows.find(t=>t.id===id)||{}).name||'');
+  // the computer team's name in x's fixture of match m: the newcomer who holds its place, but only in the fixtures that newcomer took over (a second newcomer plays the real computer team)
+  const name=(id,x,m)=>id===(house&&house.id)?(holder&&fxOf(holder,no,m)===x.id?holder.name:'the computer team'):((rows.find(t=>t.id===id)||{}).name||'');
   const f=row.pub&&row.pub.fx;if(!f||f.lg!==no)return null;
   const days=[];let t=lg.next_match_at;for(let m=lg.match_no;m<f.from+f.opps.length;m++){
-    const pairs=[];for(const x of rows){if(x===holder)continue;const o=fxOf(x,no,m);if(!o)continue;if(o!==(house&&house.id)&&rows.some(y=>y.id===o)&&String(x.id)>String(o))continue;pairs.push([x.name,name(o)]);}
-    days.push({m,at:t,opp:fxOf(row,no,m)?name(fxOf(row,no,m)):null,pairs});t=nextMatchTime(t,no);}
+    const pairs=[];for(const x of rows){if(x===holder)continue;const o=fxOf(x,no,m);if(!o)continue;if(o!==(house&&house.id)&&rows.some(y=>y.id===o)&&String(x.id)>String(o))continue;pairs.push([x.name,name(o,x,m)]);}
+    days.push({m,at:t,opp:fxOf(row,no,m)?name(fxOf(row,no,m),row,m):null,pairs});t=nextMatchTime(t,no);}
   return {days};
 }
 // pairs for play-off day `day`: the series of the week; everyone else has no match
