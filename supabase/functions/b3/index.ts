@@ -1112,7 +1112,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='0fbd5133';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='1cec01f2';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1824,6 +1824,8 @@ async function makeView(store,row,lg,now,extra){
 // What a manager was told in private about their own match (the "lines") is never part of it.
 const ROUND_MAX=60;   // matches sent for one match day
 // one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
+// did this team win that league? The play-offs decide, not the place in the table (10 Dec 2026); before them the first of the table
+const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);
 async function teamView(store,lg,req){
   const id=req.id;if(typeof id!=='string'&&typeof id!=='number')return {error:'bad team'};
   const L=Number.isInteger(req.league)&&req.league>0&&req.league<lg.no?req.league:lg.no;   // an ended league: its season while its matches are kept (a week, SQL 6)
@@ -1833,7 +1835,12 @@ async function teamView(store,lg,req){
   const rows=await store.teamMatches(L,t.id);
   if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
-  const S0=fin||t;return {id:t.id,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
+  const S0=fin||t;return {id:t.id,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
+    // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, dots, injury; no character, gift, mood or energy (pubPlayer). In the
+    // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
+    squad:fin?null:t.data.players.map(pubPlayer).sort((a,b)=>(a.num||0)-(b.num||0)),
+    cups:(t.data.history||[]).filter(x=>wonIt(x,t.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null})),
+    sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }
 async function roundView(store,req){
   let L=Number.isInteger(req.league)&&req.league>0?req.league:null,M=Number.isInteger(req.match)&&req.match>0?req.match:null;

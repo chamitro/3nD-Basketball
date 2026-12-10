@@ -185,6 +185,16 @@
   .pool{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
   .cand{background:var(--card);border:4px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);text-align:center;padding:6px 6px 10px;cursor:pointer;transition:transform .12s}
   @media(hover:hover){.cand:hover{transform:translateY(-4px)}}
+  .sqd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  @media(max-width:1000px){.sqd{grid-template-columns:repeat(4,minmax(0,1fr))}} 
+  .sqp{border:3px solid var(--ink);border-radius:14px;background:#eef8ff;text-align:center;padding:4px 4px 8px;min-width:0}
+  .sqp canvas{width:100%;max-width:130px;height:auto;display:block;margin:0 auto} .sqp .nm{font-size:14px;font-weight:900;line-height:1.15} .sqp .bdy{font-size:12px;font-weight:700;color:var(--soft);margin:2px 0 3px}
+  .sqp .pips{justify-content:center;gap:3px;margin:4px 0 0;font-size:12px;flex-direction:column;align-items:center} .sqp .pip i{width:12px;height:12px;border-width:2.5px}
+  @media(max-width:560px){.sqd{grid-template-columns:1fr;gap:6px}   /* a phone: one short row a player, the picture on the left, the dots on the right */
+    .sqp{display:grid;grid-template-columns:74px minmax(0,1fr) auto;grid-template-rows:1fr auto auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:2px 8px 2px 4px}
+    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start} .sqp .pips{grid-column:3;grid-row:1/-1;align-items:flex-end}}
+  .sqp .inj{font-size:12px;font-weight:900;color:#e03131;margin-top:3px}
+  .cups{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px} .cups span{background:var(--yellow);border:3px solid var(--ink);border-radius:12px;padding:3px 9px;font-size:13px;font-weight:900}
   .cand.in{background:var(--yellow)} .cand.out{background:#ffc9c9}
   .cand canvas{width:100%;height:auto;display:block}
   .cand .nm{font-size:17px;font-weight:900}
@@ -370,7 +380,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-0940"></script>
+<script src="engine.js?v=2026.12.10-1516"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -644,7 +654,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-0940';   // stamped by build.py
+const APP_VERSION='2026.12.10-1516';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1025,6 +1035,7 @@ function drawGym(t,dt){
   g.lineWidth=5;g.strokeStyle=INK;g.fillStyle='#fff';g.fillRect(hx,hy,96,66);g.strokeRect(hx,hy,96,66);g.strokeStyle='#ef476f';g.strokeRect(hx+28,hy+22,40,30);g.strokeStyle=INK;g.fillStyle='#ff9f1c';g.fillRect(hx+22,hy+64,52,8);g.strokeRect(hx+22,hy+64,52,8);
   g.lineWidth=2;for(let k=0;k<5;k++){g.beginPath();g.moveTo(hx+26+k*11,hy+72);g.lineTo(hx+32+k*8,hy+100);g.stroke();}
   g.save();g.translate(N?12:40,N?16:36);g.rotate(-0.04);g.font=`900 ${N?15:21}px system-ui`;const bn='GO '+me.name.toUpperCase().replace(/^THE /,'')+'!';const bw=g.measureText(bn).width+(N?22:40),bh0=N?32:44;g.fillStyle='#ffd23f';g.lineWidth=4;g.fillRect(0,0,bw,bh0);g.strokeRect(0,0,bw,bh0);g.fillStyle=INK;g.textAlign='center';g.fillText(bn,bw/2,N?22:30);g.restore();
+  drawFlags(g,cupsOf(S.history),N,t);
   g.fillStyle='#f2c078';g.fillRect(0,FY,W,H-FY);g.fillStyle='#e9b165';for(let i=0;i<W;i+=80){g.fillRect(i,FY,3,H-FY);}
   g.lineWidth=5;g.strokeStyle=INK;g.beginPath();g.moveTo(0,FY);g.lineTo(W,FY);g.stroke();
   const SY=N?520:336,BY=N?262:300;      // where the starters and the bench stand
@@ -1640,7 +1651,9 @@ function renderHelp(){
   <li><b>The reading is yours.</b> Your assistant does not judge these numbers for you. It knows your own players and what the opponent did last time; what an opponent's history means for your plan is your decision.</li>
   <li><b>Yours is public too.</b> Every manager can read your strong and weak points, so fix what they will aim at.</li>
   <li><b>Look back.</b> With "Earlier" and "Later" you can read the reports of every earlier match day, also those of a league that ended less than a week ago.</li>
-  <li><b>A team's season.</b> Tap a team's name in the table to see every match it played in this league in one list, latest first, with its plan, half-time, trash talk, strong and weak points and box score each time, and its league so far in numbers. The best way to spot what a team keeps doing.</li></ul>
+  <li><b>A team's season.</b> Tap a team's name in the table to see every match it played in this league in one list, latest first, with its plan, half-time, trash talk, strong and weak points and box score each time, and its league so far in numbers. The best way to spot what a team keeps doing.</li>
+    <li><b>A team's squad.</b> On the same page, above the matches, stand its seven players in the team's colours: name, shirt number, age, height and build, the attack, defence and speed dots, and who is injured. Everybody can see everybody's. What stays secret: character, mood, energy, hidden gifts, and who starts next time (the players stand in the order of their shirt numbers).</li>
+    <li><b>Flags for champions.</b> Every league a team wins hangs as a flag on its gym wall, in the team's colours, and is written on the team's page for everybody to see. Flags change nothing in a match. They stay with the team from league to league; a whole new team starts with an empty wall.</li></ul>
   <p><b>The box score.</b> Under your result, and under every team in the match reports, a table gives each player's numbers from that match: <b>On</b> (the share of the match they were on the court), <b>Pts</b>, <b>Shots</b> made of taken, <b>3s</b> made of taken, <b>Reb</b> (rebounds: the tall take most, more if sent to crash), <b>Stl</b> (steals: only a press or Defenders' week steals the ball, other ball losses are the attacker's own), <b>Lost</b> (ball losses) and <b>Stops</b>: of the shots that player guarded, how many missed. A player with 2 of 9 stops is being hunted. A substitute who did not come on is marked "did not play".</p>
   <p><b>A league's matches stay for a week after it ends.</b> Scores, reports and box scores of every match day can still be read for one week after the league's last match: in the match reports, "Earlier" goes back into the league that just ended. In the Table tab its final table stays on show until the new league's third match day: tap a team there to see its whole season in that league. After that week the matches are deleted. What always stays is every team with its players, each league's champion, and each team's record line of every league (section 13).</p>
   <p>Match reports are part of the online league; the box score is also shown in practice.</p>
@@ -1755,11 +1768,35 @@ let RD=null,RD_KEY='',RD_BUSY=false;
 // one team's season: every match of this league in one list (tap a team in the table)
 let TV=null,TV_BUSY=false;
 async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',league?{id,league}:{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
+// its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
+function squadHtml(tv){
+  if(!tv.squad||!tv.squad.length)return '';
+  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?'<br>'+bodyWords(q):''}</div><div class="pips">${pips(q.sh,'attack')}${pips(q.df,'defend')}${pips(q.sp,'speed')}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
+function drawSquad(t){if(!TV||!TV.squad)return;const kit=kitOf(TV.kit,TV.name);document.querySelectorAll('canvas[data-sq]').forEach(cv=>{const q=TV.squad.find(x=>x.id==cv.dataset.sq);if(!q)return;const k=cv.getContext('2d');k.clearRect(0,0,150,170);toon(k,{...q,en:4},75,158,0.85,t,{kit});});}
+// the leagues a team has won: flags on its gym wall, and a line on its page (Harry, 10 Dec 2026)
+const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);   // as on the server: the play-offs decide, not the place in the table
+const cupsOf=hs=>(hs||[]).filter(x=>wonIt(x,S.me.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null}));
+const cupsHtml=cs=>cs&&cs.length?`<div class="cups">${cs.map(c=>`<span>${c.div>1?"🥈":"🏆"} ${esc(c.name)}${c.div>1?', Division '+c.div:''}</span>`).join('')}</div>`:'';
+// "Winter League 2026/27" on two short lines: WINTER, 26/27
+const flagWords=c=>{const m=/^(\w+) League (\d{4})(?:\/(\d\d))?$/.exec(c.name);return m?[m[1].toUpperCase(),m[3]?m[2].slice(2)+'/'+m[3]:m[2]]:[c.name.toUpperCase(),''];};
+function drawFlags(g,cs,N,t){
+  if(!cs.length)return;const w=N?54:74,h=N?58:84,gap=N?7:12,x0=N?14:44,y0=N?58:94,max=N?5:9;
+  const more=cs.length>max?cs.length-(max-1):0,show=more?cs.slice(-(max-1)):cs,K=KIT(),A=KIT_COLS[K.a],B=KIT_COLS[K.b],n=show.length+(more?1:0);
+  g.save();g.lineWidth=N?3:4;g.strokeStyle=INK;g.beginPath();g.moveTo(x0-6,y0);g.lineTo(x0+n*(w+gap)-gap+6,y0);g.stroke();   // the string they hang from
+  for(let i=0;i<n;i++){const c=more&&i===0?null:show[i-(more?1:0)],x=x0+i*(w+gap),sw=Math.sin(t*1.1+i*1.7)*(N?1.5:2.5);
+    g.beginPath();g.moveTo(x,y0);g.lineTo(x+w,y0);g.lineTo(x+w+sw,y0+h);g.lineTo(x+w/2+sw,y0+h-(N?9:13));g.lineTo(x+sw,y0+h);g.closePath();g.fillStyle=A;g.fill();g.stroke();
+    g.fillStyle=B;g.fillRect(x+1.5,y0+1.5,w-3,N?5:7);g.textAlign='center';g.fillStyle=inkOn(A);const cx=x+w/2+sw*0.5;
+    if(!c){g.font=`900 ${N?17:24}px system-ui`;g.fillText('+'+more,cx,y0+h*0.58);continue;}
+    const [a,b]=flagWords(c);g.font=`${N?16:23}px ${EMOJI}`;g.fillText(c.div>1?'🥈':'🏆',cx,y0+(N?23:34));
+    let fs=N?10:13;g.font=`900 ${fs}px system-ui`;while(fs>6&&g.measureText(a).width>w-7)g.font=`900 ${--fs}px system-ui`;g.fillText(a,cx,y0+(N?34:50));
+    g.font=`900 ${N?9:12}px system-ui`;if(b||c.div>1)g.fillText(c.div>1?'DIV '+c.div:b,cx,y0+(N?44:65));}
+  g.restore();}
 function teamSeasonHtml(){
   if(!TV)return '';
   if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">Close</button></div>`;
   const mine=S.me?S.me.id:null;
   let h=`<div class="card" style="margin-bottom:16px"><h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
+  h+=cupsHtml(TV.cups)+squadHtml(TV);
   if(TV.sc&&TV.sc.n>=2)h+=leagueSoFarHtml(TV.sc);
   for(const m of [...TV.matches].reverse()){const won=m.us>m.them,r=m.side;
     h+=`<details class="rd" open><summary><span>Match ${m.match}</span><span class="scb">${m.us}–${m.them}</span><span>${won?'beat':'lost to'} ${kitChip(m.theirs.kit)}${esc(m.opp)}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule).txt)}</span></summary>
@@ -1970,6 +2007,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(SCREEN==='game'&&S.phase!=='draft'&&S.tab==='room')drawGym(T,dt);
   if(SCREEN==='game'&&(S.phase==='draft'||S.phase==='cupend'||(S.phase==='week'&&S.tab==='room'&&ONLINE&&S.me&&S.me.mid)))drawCards(T);   // the mid-season window's cards are in the locker room (17 Nov 2026: they were left blank)
+  if(SCREEN==='game'&&S.tab==='league'&&TV)drawSquad(T);
   requestAnimationFrame(loop);}
 boot();
 requestAnimationFrame(loop);
