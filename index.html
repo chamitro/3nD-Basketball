@@ -261,6 +261,10 @@
   .form{white-space:nowrap}.form i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;border:1.5px solid #1d1d1d}.form .fw{background:#2fb344}.form .fl{background:#e8590c}
   .opptap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:16px;padding:4px 11px;margin:3px 2px 10px;vertical-align:middle;background:#fff1a8;text-align:left} .opptap i:not(.kit){font-style:normal;font-size:13px;font-weight:800;color:var(--soft)}
   .tlink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+  .fxme{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;padding:7px 11px;font-size:16px;background:var(--yellow);border:3px solid var(--ink);border-radius:14px;animation:fxglow 2.4s ease-in-out infinite} .fxme .tagx{background:#fff} .fxn{display:inline-flex;align-items:center;overflow-wrap:anywhere}
+  @keyframes fxglow{0%,100%{box-shadow:0 0 0 0 rgba(255,190,0,0)}50%{box-shadow:0 0 14px 5px rgba(255,190,0,.75)}}
+  @media (prefers-reduced-motion:reduce){.fxme{animation:none;box-shadow:0 0 10px 3px rgba(255,190,0,.6)}}
+  details.rd.mine>summary{background:var(--yellow);border-radius:10px;padding-left:8px;padding-right:8px}
   .tagx{font-size:11px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:0 7px;background:#fff1a8;white-space:nowrap}
   .rdnav{display:flex;gap:8px;justify-content:space-between;margin:6px 0 2px}.rdnav button{font-size:13px;padding:5px 12px}
   @media(max-width:700px){.rdg{grid-template-columns:1fr;gap:10px}.box{font-size:12px}.box th,.box td{padding:2px 2px}.box th{font-size:10px;letter-spacing:0}.box td:first-child,.box th:first-child{max-width:70px}}
@@ -382,7 +386,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-1644"></script>
+<script src="engine.js?v=2026.12.10-1821"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -656,7 +660,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-1644';   // stamped by build.py
+const APP_VERSION='2026.12.10-1821';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1381,7 +1385,10 @@ function myWeekHtml(){const w=ONLINE&&V&&V.week;
   if(!w||!w.days||!w.days.length)return '';
   return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>Your week:</b> ${w.days.map(d=>`${wkDay(d.at)} ${d.opp?'v <b>'+esc(d.opp)+'</b>':'no match'}`).join(' · ')}. The whole week is drawn after each Sunday match; a new manager takes the computer team's place.</div>`;}
 function weekHtml(){const w=ONLINE&&V&&V.week;if(!w||!w.days||!w.days.length)return '';
-  return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures</h3>${w.days.map(d=>`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">match ${d.m}</span><div class="small" style="margin:2px 0 0;color:var(--ink)">${d.pairs.map(p=>`${esc(p[0])} v ${esc(p[1])}`).join(' · ')}</div></div>`).join('')}<div class="small">Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
+  // the manager's own match stands first and is lit up (10 Dec 2026: it was lost among the others)
+  const me=S.me.name,kits=new Map((V.table||[]).map(t=>[t.name,t.kit])),side=n=>`<span class="fxn">${kits.has(n)?kitChip(kitOf(kits.get(n),n)):''}<b>${esc(n)}</b></span>`;
+  const mineOf=d=>{const p=d.pairs.find(p=>p.includes(me));return p?`<div class="fxme"><span class="tagx">your match</span>${side(me)}<span>v</span>${side(p[0]===me?p[1]:p[0])}</div>`:'';};
+  return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures</h3>${w.days.map(d=>`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">match ${d.m}</span>${mineOf(d)}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.pairs.filter(p=>!p.includes(me)).map(p=>`<span class="fxp">${esc(p[0])} v ${esc(p[1])}</span>`).join(' · ')}</div></div>`).join('')}<div class="small">Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
 function poHtml(){
   const po=poInfo();if(!po)return '';
   if(!po.cups){if(S.sunday<=po.reg-9)return '';
@@ -1881,7 +1888,7 @@ function roundHtml(){
   const team=(id,name,won,r)=>`<div class="rdt"><div>${kitChip(r.kit)}<b>${esc(name)}</b> ${won?'won':'lost'}${tag(id)}</div><div class="small" style="margin-top:1px">${r.sheet?sheetWords(r.sheet):''}${halfWords(r.half)}</div>${r.trash?`<div class="small" style="margin-top:1px">Trash talk before the match: "${esc(r.trash.line)}"${r.trash.rattled.length?' Rattled: '+esc(r.trash.rattled.join(', '))+'.':''}${r.trash.fired.length?' Fired up: '+esc(r.trash.fired.join(', '))+'.':''}${!r.trash.rattled.length&&!r.trash.fired.length?' Nobody cared.':''}</div>`:''}${repLines(r)||'<div class="small">No report for this match.</div>'}</div>${r.box?boxHtml(r.box,'Players',true):''}`;
   for(const m of RD.matches){
     const open=RD.matches.length<=3||[m.a,m.b].includes(mine)||[m.a,m.b].includes(next);
-    h+=`<details class="rd" ${open?'open':''}><summary><span>${kitChip(m.ra.kit)}${esc(m.an)}</span><span class="scb">${m.sa}–${m.sb}</span><span>${kitChip(m.rb.kit)}${esc(m.bn)}</span>${[m.a,m.b].includes(mine)?'<span class="tagx">your match</span>':[m.a,m.b].includes(next)?'<span class="tagx">your next opponent</span>':''}</summary>
+    h+=`<details class="rd ${[m.a,m.b].includes(mine)?'mine':''}" ${open?'open':''}><summary><span>${kitChip(m.ra.kit)}${esc(m.an)}</span><span class="scb">${m.sa}–${m.sb}</span><span>${kitChip(m.rb.kit)}${esc(m.bn)}</span>${[m.a,m.b].includes(mine)?'<span class="tagx">your match</span>':[m.a,m.b].includes(next)?'<span class="tagx">your next opponent</span>':''}</summary>
     ${m.po?`<div class="small" style="margin:4px 0 0"><b>Play-offs · ${PO_ROUND(m.po.s)} · game ${m.po.g+1}</b> · rule: ${esc(ruleOf(m.rule)?ruleOf(m.rule).txt:m.rule)}</div>`:RD.matches.some(x=>x.po)?'<div class="small" style="margin:4px 0 0">A friendly: it does not count in the table.</div>':''}<div class="rdg">${team(m.a,m.an,m.sa>m.sb,m.ra)}${team(m.b,m.bn,m.sb>m.sa,m.rb)}</div></details>`;
   }
   if(RD.more)h+=`<div class="small">Only the first ${RD.matches.length} matches of this match day are listed.</div>`;
