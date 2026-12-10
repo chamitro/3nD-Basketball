@@ -624,7 +624,7 @@ function weekView(lg,tbl,row,houses){
   const days=[];let t=lg.next_match_at;for(let m=lg.match_no;m<f.from+f.opps.length;m++){
     const pairs=[],seen=new Set(),now1=m===lg.match_no&&row.next_opp;if(now1){pairs.push([row.name,name(now1)]);}
     for(const x of rows){const o=oppOf(x,m);if(!o||!name(o)||now1&&[x.id,o].some(i=>i===row.id||i===now1&&!houses.some(h=>h.id===i))||seen.has(pairKey(x.id,o)))continue;seen.add(pairKey(x.id,o));pairs.push([x.name,name(o)]);}
-    const mine=m===lg.match_no?row.next_opp:oppOf(row,m);days.push({m,at:t,opp:mine?name(mine)||'a team drawn on the day':null,pairs});t=nextMatchTime(t,no);}   // today as it is paired; a later opponent who gave up the team is replaced on the day
+    const mine=m===lg.match_no?row.next_opp:oppOf(row,m);days.push({m,at:t,opp:mine?name(mine)||'a team drawn on the day':null,oid:mine&&name(mine)?mine:null,pairs});t=nextMatchTime(t,no);}   // today as it is paired; a later opponent who gave up the team is replaced on the day
   return {days};
 }
 // pairs for play-off day `day`: the series of the week; everyone else has no match

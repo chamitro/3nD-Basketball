@@ -264,7 +264,7 @@
   .form{white-space:nowrap}.form i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;border:1.5px solid #1d1d1d}.form .fw{background:#2fb344}.form .fl{background:#e8590c}
   .opptap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:16px;padding:4px 11px;margin:3px 2px 10px;vertical-align:middle;background:#fff1a8;text-align:left} .opptap i:not(.kit){font-style:normal;font-size:13px;font-weight:800;color:var(--soft)}
   .tlink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-  .fxme{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;padding:7px 11px;font-size:16px;background:var(--yellow);border:3px solid var(--ink);border-radius:14px;animation:fxglow 2.4s ease-in-out infinite} .fxme .tagx{background:#fff} .fxn{display:inline-flex;align-items:center;overflow-wrap:anywhere}
+  .fxme{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0;padding:7px 11px;font-size:16px;background:var(--yellow);border:3px solid var(--ink);border-radius:14px;animation:fxglow 2.4s ease-in-out infinite} .fxme .fxo{border:0;background:none;box-shadow:none;padding:4px 0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer} .fxo b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px} .fxn{display:inline-flex;align-items:center;overflow-wrap:anywhere}
   @keyframes fxglow{0%,100%{box-shadow:0 0 0 0 rgba(255,190,0,0)}50%{box-shadow:0 0 14px 5px rgba(255,190,0,.75)}}
   @media (prefers-reduced-motion:reduce){.fxme{animation:none;box-shadow:0 0 10px 3px rgba(255,190,0,.6)}}
   details.rd.mine>summary{background:var(--yellow);border-radius:10px;padding-left:8px;padding-right:8px}
@@ -389,7 +389,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-1821"></script>
+<script src="engine.js?v=2026.12.10-2109"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -665,7 +665,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-1821';   // stamped by build.py
+const APP_VERSION='2026.12.10-2109';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1390,9 +1390,10 @@ function myWeekHtml(){const w=ONLINE&&V&&V.week;
   if(!w||!w.days||!w.days.length)return '';
   return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>Your week:</b> ${w.days.map(d=>`${wkDay(d.at)} ${d.opp?'v <b>'+esc(d.opp)+'</b>':'no match'}`).join(' · ')}. The whole week is drawn after each Sunday match; a new manager takes the computer team's place.</div>`;}
 function weekHtml(){const w=ONLINE&&V&&V.week;if(!w||!w.days||!w.days.length)return '';
-  // the manager's own match stands first and is lit up (10 Dec 2026: it was lost among the others)
-  const me=S.me.name,kits=new Map((V.table||[]).map(t=>[t.name,t.kit])),side=n=>`<span class="fxn">${kits.has(n)?kitChip(kitOf(kits.get(n),n)):''}<b>${esc(n)}</b></span>`;
-  const mineOf=d=>{const p=d.pairs.find(p=>p.includes(me));return p?`<div class="fxme"><span class="tagx">your match</span>${side(me)}<span>v</span>${side(p[0]===me?p[1]:p[0])}</div>`:'';};
+  // the manager's own match stands first and is lit up (10 Dec 2026: it was lost among the others); a tap on the opponent opens their squad, the computer team's too
+  const me=S.me.name,op=V.opp||{},tb=V.table||[],chip=k=>k?kitChip(k):'';
+  const mineOf=d=>{if(!d.opp)return '';const t=tb.find(t=>d.oid?t.id===d.oid:t.name===d.opp),id=d.oid||(t?t.id:op.house&&/^the computer team$/i.test(d.opp)?op.id:null),kit=t?kitOf(t.kit,t.name):id&&id===op.id?op.kit:null;
+    return `<div class="fxme"><span class="fxn">${chip(KIT())}<b>${esc(me)}</b></span><span>v</span>${id?`<button type="button" class="fxn fxo" data-opp="${id}" data-nm="${esc(d.opp)}">${chip(kit)}<b>${esc(d.opp)}</b></button>`:`<span class="fxn"><b>${esc(d.opp)}</b></span>`}</div>`;};
   return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures</h3>${w.days.map(d=>`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">match ${d.m}</span>${mineOf(d)}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.pairs.filter(p=>!p.includes(me)).map(p=>`<span class="fxp">${esc(p[0])} v ${esc(p[1])}</span>`).join(' · ')}</div></div>`).join('')}<div class="small">Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
 function poHtml(){
   const po=poInfo();if(!po)return '';
@@ -1414,7 +1415,7 @@ function poHtml(){
 function poSheet(c,k){
   const po=poInfo();if(!po||!po.cups)return;const cup=po.cups.find(x=>x.c===c),ser=cup&&cup.series.find(x=>x.k===k);if(!ser)return;
   const nm=sd=>sd?esc(sd.name):'to be decided';
-  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${cup.name} · ${PO_ROUND(k)}</div><h3 style="margin:2px 0 0">${ser.hi&&ser.lo?nm(ser.hi)+' v '+nm(ser.lo):'Waiting for the round before'}</h3></div><button type="button" id="poX">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${cup.name} · ${PO_ROUND(k)}</div><h3 style="margin:2px 0 0">${ser.hi&&ser.lo?nm(ser.hi)+' v '+nm(ser.lo):'Waiting for the round before'}</h3></div><button type="button" id="poX">Close</button></div>`;
   if(ser.hi&&ser.lo)h+=`<div style="font-size:17px;font-weight:900">${kitChip(ser.hi.kit)}${ser.hi.seed}. ${nm(ser.hi)} <span style="font-size:22px;margin:0 6px">${ser.wh}–${ser.wl}</span> ${ser.lo.seed}. ${nm(ser.lo)} ${kitChip(ser.lo.kit)}</div>`;
   for(let i=0;i<3;i++){const g=ser.games[i];
     if(g){const w=g.hi>g.lo?ser.hi:ser.lo;h+=`<div class="pogame"><div class="small" style="margin:0">Game ${i+1} · match ${g.m} · rule: ${esc(ruleOf(g.rule)?ruleOf(g.rule).txt:g.rule)}</div><div style="font-size:18px;font-weight:900">${nm(ser.hi)} ${g.hi}–${g.lo} ${nm(ser.lo)}</div><div class="small" style="margin:0">${nm(w)} win. <button type="button" data-rep="${g.m}" style="font-size:13px;padding:3px 10px;margin-left:4px">Match report</button></div></div>`;}
@@ -1697,7 +1698,7 @@ function renderHelp(){
   <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li>
   <li><b>Form</b> (the last column of the table; on a phone, the small dots under each team's name): each team's last five regular-season results, a green dot a win and a red one a loss, the newest on the right.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, on a computer in most browsers, and on iPhone once the game is added to the Home Screen (section 15).</li></ul>
   <h4><i>12</i>Scouting: know the other team</h4>
-  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name; for any other team, tap its name in the <b>Table tab</b>: its seven players stand there in the team's colours, with their <b>age, height and build</b>, their <b>attack, defence and speed dots</b> as they are today, and <b>who is injured</b>. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
+  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The computer team has seven players of its own, and you can look at them too: its seven players stand there in the team's colours, with their <b>age, height and build</b>, their <b>attack, defence and speed dots</b> as they are today, and <b>who is injured</b>. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
   <p><b>What to look for</b>, next to your own seven:</p>
   <ul><li><b>Speed.</b> Which team is quicker? A fast game suits the quicker one, a slow game keeps the difference small.</li>
   <li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
@@ -1825,11 +1826,12 @@ function archiveHtml(){
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RD=null,RD_KEY='',RD_BUSY=false;
 // one team's season: every match of this league in one list (tap a team in the table)
-let TV=null,TV_BUSY=false,TVBACK=null;   // TVBACK: the squad was opened from the game plan; closing it goes back there, to the same spot
+let TV=null,TV_BUSY=false,TVBACK=null;   // TVBACK: the squad was opened from the game plan or from the week's fixtures; closing it goes back there, to the same spot
+const backWords=()=>TVBACK.tab==='room'?'‹ Back to the game plan':'‹ Back to the fixtures';
 async function scoutOpp(op){
-  if(TV_BUSY)return;TVBACK={y:window.scrollY};TV={wait:op.name};S.tab='league';render();window.scrollTo(0,0);
+  if(TV_BUSY)return;TVBACK={y:window.scrollY,tab:S.tab};TV={wait:op.name};S.tab='league';render();window.scrollTo(0,0);
   await loadTeam(op.id);}
-function closeTeam(){const b=TVBACK;TV=null;TVBACK=null;if(b){S.tab='room';render();window.scrollTo(0,b.y);}else renderLeague();}
+function closeTeam(){const b=TVBACK;TV=null;TVBACK=null;if(b){S.tab=b.tab;render();window.scrollTo(0,b.y);}else renderLeague();}
 async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',league?{id,league}:{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
@@ -1857,15 +1859,15 @@ function drawFlags(g,cs,N,t){
 function teamSeasonHtml(){
   if(!TV)return '';
   if(TV.wait)return `<div class="card" style="margin-bottom:16px"><h3>${esc(TV.wait)}</h3><div class="small" style="margin:0">Looking at their players…</div></div>`;
-  if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;
+  if(TV.error)return `<div class="card" style="margin-bottom:16px"><h3>A team's season</h3><div class="small" style="margin:0">${esc(TV.error)}</div><button id="tvClose" style="margin-top:8px;font-size:14px;padding:6px 12px">${TVBACK?backWords():'Close'}</button></div>`;
   const mine=S.me?S.me.id:null;
-  let h=`<div class="card" style="margin-bottom:16px">${TVBACK?'<button id="tvBack" style="margin-bottom:10px;font-size:14px;padding:6px 12px">‹ Back to the game plan</button>':''}<h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
+  let h=`<div class="card" style="margin-bottom:16px">${TVBACK?'<button id="tvBack" style="margin-bottom:10px;font-size:14px;padding:6px 12px">'+backWords()+'</button>':''}<h3>${kitChip(TV.kit)} ${esc(TV.name)} · ${esc(TV.lname)}</h3><div class="small" style="margin:0 0 6px">${TV.w} won, ${TV.l} lost, ${TV.pf}–${TV.pa} in points${TV.sv?' · squad value '+money(TV.sv):''}${TV.id===mine?' · your team':''}${TV.house?' · the computer team':''}. ${TV.matches.length?'Every match of this league, latest first.':'No match played yet in this league.'}</div>`;
   h+=cupsHtml(TV.cups)+squadHtml(TV);
   if(TV.sc&&TV.sc.n>=2)h+=leagueSoFarHtml(TV.sc);
   for(const m of [...TV.matches].reverse()){const won=m.us>m.them,r=m.side;
     h+=`<details class="rd" open><summary><span>Match ${m.match}</span><span class="scb">${m.us}–${m.them}</span><span>${won?'beat':'lost to'} ${kitChip(m.theirs.kit)}${esc(m.opp)}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule).txt)}</span></summary>
     <div class="rdt" style="margin-top:6px"><div class="small" style="margin-top:1px">${r.sheet?sheetWords(r.sheet):''}${halfWords(r.half)}${m.theirs.sheet?' They played '+sheetWords(m.theirs.sheet)+'.':''}</div>${r.trash?`<div class="small" style="margin-top:1px">Trash talk before the match: "${esc(r.trash.line)}"${r.trash.rattled.length?' Rattled: '+esc(r.trash.rattled.join(', '))+'.':''}${r.trash.fired.length?' Fired up: '+esc(r.trash.fired.join(', '))+'.':''}${!r.trash.rattled.length&&!r.trash.fired.length?' Nobody cared.':''}</div>`:''}${repLines(r)}${r.box?boxHtml(r.box,'Players',true):''}</div></details>`;}
-  return h+`<button id="tvClose" style="margin-top:10px;font-size:14px;padding:6px 12px">${TVBACK?'‹ Back to the game plan':'Close'}</button></div>`;}
+  return h+`<button id="tvClose" style="margin-top:10px;font-size:14px;padding:6px 12px">${TVBACK?backWords():'Close'}</button></div>`;}
 const rdKey=()=>V?V.league.no+'/'+V.league.match_no:'';
 // the box score of one side: a row per player. Columns: share of the match on the court, points, shots made of taken,
 // threes made of taken, rebounds, steals, ball losses, stops (shots guarded that missed, of shots guarded)
@@ -1999,6 +2001,7 @@ function renderLeague(){
     ?`<button id="toPractice" style="font-size:13px">Go to practice mode</button><button id="showKey" style="font-size:13px">Play this team on another device</button>${V&&V.league&&V.league.no>=2?'<button id="newTeam" style="font-size:13px;opacity:.75">Start a new team</button>':''}`
     :`<button id="toOnline" style="font-size:13px">Go to the online league</button><button id="wipe" style="font-size:13px;opacity:.7">Start a new practice game (wipes this one)</button>`)+installHtml()+`</div>`;
   $('league').innerHTML=h;
+  $('league').querySelectorAll('.fxo').forEach(e=>e.onclick=()=>scoutOpp({id:e.dataset.opp,name:e.dataset.nm}));
   $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>{TVBACK=null;loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0);});
   $('league').querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{S.poCup=b.dataset.cup;renderLeague();});
   $('league').querySelectorAll('[data-div]').forEach(b=>b.onclick=()=>{S.divSee=+b.dataset.div;renderLeague();});
