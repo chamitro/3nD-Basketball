@@ -370,7 +370,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.09-2246"></script>
+<script src="engine.js?v=2026.12.10-0940"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -644,7 +644,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.09-2246';   // stamped by build.py
+const APP_VERSION='2026.12.10-0940';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -656,9 +656,16 @@ async function checkUpdate(){
     const d=document.createElement('div');d.className='update';
     d.innerHTML='<span>A newer version of 3nD Basketball is ready.</span><button id="bUpdate">Update now</button>';
     document.body.appendChild(d);
-    $('bUpdate').onclick=async()=>{
-      try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();}}catch(_e){}
-      location.replace(location.pathname+'?v='+encodeURIComponent(v));
+    // Says "Updating…" at once and never waits long (10 Dec 2026: it waited in silence for the service worker, and on a slow line looked
+    // dead). The new page is fetched first: just after a release the web may still hand out the old one for some minutes; then it says so.
+    const b=$('bUpdate'),say=d.querySelector('span');
+    b.onclick=async()=>{
+      if(b.disabled)return;b.disabled=true;b.textContent='Updating…';
+      const url=location.pathname+'?v='+encodeURIComponent(v);let old=false;
+      const look=fetch(url,{cache:'reload'}).then(async r=>{const m=(await r.text()).match(/APP_VERSION='([^']+)'/);old=r.ok&&!!m&&m[1]!==v;}).catch(()=>{});
+      await Promise.race([look,new Promise(r=>setTimeout(r,5000))]);
+      if(old){say.textContent='The new version is still on its way. Try again in a few minutes.';b.textContent='Try again';b.disabled=false;return;}
+      location.replace(url);
     };
   }catch(_e){}
 }
