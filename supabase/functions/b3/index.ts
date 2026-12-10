@@ -300,18 +300,21 @@ const bodyWords=p=>{const b=bodyOf(p);return b?HEIGHTS[b.ht]+(b.bd===1?'':' and 
 const odds=a=>{let x=R();for(let i=0;i<a.length;i++){x-=a[i];if(x<=0)return i;}return a.length-1;};
 // Team kits: two colours and a badge, chosen by the manager (a team without one gets a kit from its name).
 const KIT_COLS=['#e03131','#f76707','#f59f00','#ffd43b','#74b816','#2f9e44','#0ca678','#1098ad','#1c7ed6','#3b5bdb','#7048e8','#ae3ec9','#d6336c','#f783ac','#ffffff','#ced4da','#495057','#212529','#7f5539','#0b3d91'];
-const BADGES=['🦉','🦁','🔥','🏀','🐺','🦅','🐻','🐝','🦈','🐉','⚡','⭐','🌵','🍕','🚀','👑','🐙','🦊','🐸','🌙','💀','🐢','🦄','🍩'];
+const BADGES=['🦉','🦁','🔥','🏀','🐺','🦅','🐻','🐝','🦈','🐉','⚡','⭐','🌵','🍕','🚀','👑','🐙','🦊','🐸','🌙','💀','🐢','🦄','🍩',
+  '🐯','🐼','🐵','🐧','🦖','🐍','🦇','🐗','🦍','🐊','🐳','🦂','🐔','🦋','🌋','🌊','🍀','🍉','🍔','🎸','🤖','👻','👽','💎'];   // the second row added 10 Dec 2026; only ever add at the end: teams keep the number
 // the badge maker (Harry, 28 Nov 2026): instead of an emoji, a team may wear its own badge: 1 to 3 letters or digits (its
 // initials) on a shape, in its two colours. `t` = the letters, `s` = the shape; without `t` the emoji `g` is the badge.
-const BADGE_SHAPES=['circle','shield','diamond','hexagon','star','square','round shield','pennant','ball','crest'];   // the last six added 6 Dec 2026 (Harry: "more options")
+const BADGE_SHAPES=['circle','shield','diamond','hexagon','star','square','round shield','pennant','ball','crest','heart','octagon','flower','shirt','house','ribbon'];   // the last six added 6 Dec 2026 (Harry: "more options")
 // a symbol over the letters (6 Dec 2026), `y` = its number; without `y` the letters stand alone
-const BADGE_SYMS=['ball','star','crown','flame','bolt','wing','moon','heart'];
+const BADGE_SYMS=['ball','star','crown','flame','bolt','wing','moon','heart',
+  'sun','paw','trophy','mountain','pine tree','fish','anchor','skull','cat','clover','rocket','gem','music note','snowflake','sword','drop'];   // the last sixteen added 10 Dec 2026; only ever add at the end: teams keep the number
 function cleanKit(k){if(!k||typeof k!=='object')return null;const a=k.a,b=k.b,g=k.g;
   if(!Number.isInteger(a)||!Number.isInteger(b)||!Number.isInteger(g)||a<0||b<0||g<0||a>=KIT_COLS.length||b>=KIT_COLS.length||g>=BADGES.length||a===b)return null;
   const out={a,b,g};
   if(k.t!==undefined&&k.t!==null&&k.t!==''){const t=String(k.t).toUpperCase();if(!/^[A-Z0-9]{1,3}$/.test(t))return null;out.t=t;out.s=Number.isInteger(k.s)&&k.s>=0&&k.s<BADGE_SHAPES.length?k.s:0;if(Number.isInteger(k.y)&&k.y>=0&&k.y<BADGE_SYMS.length)out.y=k.y;}
+  else if(Number.isInteger(k.s)&&k.s>0&&k.s<BADGE_SHAPES.length)out.s=k.s;   // an emoji on a shape (10 Dec 2026); no shape or 0: the two-colour circle, as always
   return out;}
-function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codePointAt(0))%1000003;const a=x%KIT_COLS.length;let b=Math.floor(x/20)%KIT_COLS.length;if(b===a)b=(b+7)%KIT_COLS.length;return {a,b,g:Math.floor(x/400)%BADGES.length};}
+function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codePointAt(0))%1000003;const a=x%KIT_COLS.length;let b=Math.floor(x/20)%KIT_COLS.length;if(b===a)b=(b+7)%KIT_COLS.length;return {a,b,g:Math.floor(x/400)%24};}   // always the first 24 emojis: a team that never chose a badge must not see it change when emojis are added
 const kitOf=(kit,name)=>cleanKit(kit)||nameKit(name);
 const randomKit=()=>{const a=Math.floor(R()*KIT_COLS.length);let b=Math.floor(R()*KIT_COLS.length);if(b===a)b=(b+1)%KIT_COLS.length;return {a,b,g:Math.floor(R()*BADGES.length)};};
 let NEXT_ID=1;
@@ -1112,7 +1115,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='1cec01f2';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='da5bd6c0';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
