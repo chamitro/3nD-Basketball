@@ -756,9 +756,9 @@ async function teamView(store,lg,req){
   if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
   const S0=fin||t;return {id:t.id,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
-    // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, dots, injury; no character, gift, mood or energy (pubPlayer). In the
+    // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, injury. Not the dots, so that a team is read from its matches (his friends, later that day); no character, gift, mood or energy (pubPlayer). In the
     // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
-    squad:fin?null:t.data.players.map(pubPlayer).sort((a,b)=>(a.num||0)-(b.num||0)),
+    squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
     cups:(t.data.history||[]).filter(x=>wonIt(x,t.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null})),
     sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }

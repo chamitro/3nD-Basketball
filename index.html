@@ -189,10 +189,9 @@
   @media(max-width:1000px){.sqd{grid-template-columns:repeat(4,minmax(0,1fr))}} 
   .sqp{border:3px solid var(--ink);border-radius:14px;background:#eef8ff;text-align:center;padding:4px 4px 8px;min-width:0}
   .sqp canvas{width:100%;max-width:130px;height:auto;display:block;margin:0 auto} .sqp .nm{font-size:14px;font-weight:900;line-height:1.15} .sqp .bdy{font-size:12px;font-weight:700;color:var(--soft);margin:2px 0 3px}
-  .sqp .pips{justify-content:center;gap:3px;margin:4px 0 0;font-size:12px;flex-direction:column;align-items:center} .sqp .pip i{width:12px;height:12px;border-width:2.5px}
-  @media(max-width:560px){.sqd{grid-template-columns:1fr;gap:6px}   /* a phone: one short row a player, the picture on the left, the dots on the right */
-    .sqp{display:grid;grid-template-columns:74px minmax(0,1fr) auto;grid-template-rows:1fr auto auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:2px 8px 2px 4px}
-    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start} .sqp .pips{grid-column:3;grid-row:1/-1;align-items:flex-end}}
+  @media(max-width:560px){.sqd{grid-template-columns:1fr;gap:6px}   /* a phone: one short row a player, the picture on the left */
+    .sqp{display:grid;grid-template-columns:74px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:2px 8px 2px 4px}
+    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start}}
   .sqp .inj{font-size:12px;font-weight:900;color:#e03131;margin-top:3px}
   .cups{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px} .cups span{background:var(--yellow);border:3px solid var(--ink);border-radius:12px;padding:3px 9px;font-size:13px;font-weight:900}
   .cand.in{background:var(--yellow)} .cand.out{background:#ffc9c9}
@@ -386,7 +385,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.10-2109"></script>
+<script src="engine.js?v=2026.12.10-2119"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -660,7 +659,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.10-2109';   // stamped by build.py
+const APP_VERSION='2026.12.10-2119';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1685,15 +1684,15 @@ function renderHelp(){
   <li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li>
   <li><b>Form</b> (the last column of the table; on a phone, the small dots under each team's name): each team's last five regular-season results, a green dot a win and a red one a loss, the newest on the right.</li><li>There are no draws. A tied match goes on until somebody scores.</li><li><b>Notifications.</b> In the online league you can ask for a notification with your result after each match: the button is under the game plan, in the Next match box. It works on Android, on a computer in most browsers, and on iPhone once the game is added to the Home Screen (section 15).</li></ul>
   <h4><i>12</i>Scouting: know the other team</h4>
-  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The computer team has seven players of its own, and you can look at them too: its seven players stand there in the team's colours, with their <b>age, height and build</b>, their <b>attack, defence and speed dots</b> as they are today, and <b>who is injured</b>. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
+  <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, with their <b>age, height and build</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
   <p><b>What to look for</b>, next to your own seven:</p>
-  <ul><li><b>Speed.</b> Which team is quicker? A fast game suits the quicker one, a slow game keeps the difference small.</li>
-  <li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
-  <li><b>Attack dots.</b> One dangerous shooter or several? That is the difference between guarding one star and helping everywhere.</li>
-  <li><b>Defence dots.</b> Good defenders everywhere, or some weak ones?</li>
+  <ul><li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
+  <li><b>Attack.</b> Read the box scores of their matches: does one player score most of their points, or several? That is the difference between guarding one star and helping everywhere.</li>
+  <li><b>Defence.</b> The <b>Stops</b> in the box score: who stops many shots, and who lets most of them in?</li>
+  <li><b>Speed.</b> Do their reports speak of fast breaks, or of being outrun? A fast game suits the quicker team, a slow game keeps the difference small.</li>
   <li><b>Injuries.</b> An injured player cannot play. The card says how many matches they still miss, so you know if they will be back when you meet.</li>
   <li><b>The rule of the match.</b> Some rules count age, height or build: see who it helps, you or them.</li></ul>
-  <p><b>What you cannot see:</b> character, mood, energy, hidden gifts, and who starts next time (the players stand in the order of their shirt numbers). Everybody can look at your team in the same way. Your assistant helps a little: it knows your own players, what the opponent played last time, and how your three starters compare with the three it expects from them, mostly in speed and height. The rest of their squad, and what their history means for your plan, is for you to read: a plan that fits both teams is worth a lot.</p>
+  <p><b>What you cannot see:</b> their dots, character, mood, energy, hidden gifts, and who starts next time (the players stand in the order of their shirt numbers). Everybody can look at your team in the same way, and sees no more than this. Only about your <b>next</b> opponent there is a short description under your game plan: what their best three are like (for example "tough defenders, tall"), and their star with their attack. Your assistant helps a little: it knows your own players, what the opponent played last time, and how your three starters compare with the three it expects from them, mostly in speed and height. The rest of their squad, and what their history means for your plan, is for you to read: a plan that fits both teams is worth a lot.</p>
   <p><b>The match reports.</b> After every match day the <b>Table tab</b> shows the <b>match reports</b>: every score, and for each team the plan it played, <b>three strong points</b> (+) and <b>three weak points</b> (−) from that match. For example "Close to the hoop: made 8 of 10", "Lost the ball 7 times against the press", "Tired at the end".</p>
   <ul><li><b>Read your next opponent.</b> Their last report is also shown under your game plan, next to their name. A team that keeps losing the ball, shoots badly from long range or gets outrun tells you how to play them.</li>
   <li><b>Their league so far.</b> From an opponent's second match of the league on, you also see next to their name what they have done in the whole league: the plans they chose most often and their numbers per match (ball losses, fast breaks, second shots, how they shoot and how teams shoot against them).</li>
@@ -1823,7 +1822,7 @@ async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{c
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
   if(!tv.squad||!tv.squad.length)return '';
-  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?'<br>'+bodyWords(q):''}</div><div class="pips">${pips(q.sh,'attack')}${pips(q.df,'defend')}${pips(q.sp,'speed')}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
+  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?'<br>'+bodyWords(q):''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
 function drawSquad(t){if(!TV||!TV.squad)return;const kit=kitOf(TV.kit,TV.name);document.querySelectorAll('canvas[data-sq]').forEach(cv=>{const q=TV.squad.find(x=>x.id==cv.dataset.sq);if(!q)return;const k=cv.getContext('2d');k.clearRect(0,0,150,170);toon(k,{...q,en:4},75,158,0.85,t,{kit});});}
 // the leagues a team has won: flags on its gym wall, and a line on its page (Harry, 10 Dec 2026)
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);   // as on the server: the play-offs decide, not the place in the table
