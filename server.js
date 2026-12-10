@@ -441,10 +441,11 @@ function weekView(lg,tbl,row,house){
   const rows=[...tbl.filter(t=>t.id!==row.id),row];const holder=rows.find(t=>t.pub&&t.pub.fx&&t.pub.fx.lg===no&&t.pub.fx.slot);
   // the computer team's name in x's fixture of match m: the newcomer who holds its place, but only in the fixtures that newcomer took over (a second newcomer plays the real computer team)
   const name=(id,x,m)=>id===(house&&house.id)?(holder&&fxOf(holder,no,m)===x.id?holder.name:'the computer team'):((rows.find(t=>t.id===id)||{}).name||'');
+  const own=(o,m)=>o&&o===(house&&house.id)&&holder&&fxOf(holder,no,m)===row.id?holder.id:o||null;   // the opponent's id, so the page can open their squad
   const f=row.pub&&row.pub.fx;if(!f||f.lg!==no)return null;
   const days=[];let t=lg.next_match_at;for(let m=lg.match_no;m<f.from+f.opps.length;m++){
     const pairs=[];for(const x of rows){if(x===holder)continue;const o=fxOf(x,no,m);if(!o)continue;if(o!==(house&&house.id)&&rows.some(y=>y.id===o)&&String(x.id)>String(o))continue;pairs.push([x.name,name(o,x,m)]);}
-    days.push({m,at:t,opp:fxOf(row,no,m)?name(fxOf(row,no,m),row,m):null,pairs});t=nextMatchTime(t,no);}
+    days.push({m,at:t,opp:fxOf(row,no,m)?name(fxOf(row,no,m),row,m):null,oid:own(fxOf(row,no,m),m),pairs});t=nextMatchTime(t,no);}
   return {days};
 }
 // pairs for play-off day `day`: the series of the week; everyone else has no match
