@@ -470,6 +470,9 @@ async function ensureLeague(store,now){
     lg={id:1,no:1,match_no:1,next_match_at:nextMatchTime(now,1),rule,vote_opts:threeRules(rule),busy_until:null,final:null};
     await store.saveLeague(lg);
   }
+  // a rule taken out of the draw is never played: one still stored from before (the Winter League began under "The tallest
+  // player sits out", retired on 26 Nov 2026) is replaced by a live rule the moment the server sees it (12 Dec 2026)
+  if(!RULES.some(r=>r.k===lg.rule)&&!(lg.busy_until&&now<lg.busy_until)){lg.rule=pick(RULES).k;await store.saveLeague(lg);}   // the vote already open is left as it is: votes cast stay valid
   // if several first visitors arrive together, only one of them gets to create the house team
   if(!(await store.house())){try{await store.insertTeam(newHouseRow(lg.no,now));}catch(e){if(!(await store.house()))throw e;}}
   return lg;
