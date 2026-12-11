@@ -500,18 +500,21 @@ const DOT={sh3:1.6,sh2:3,h:2.5,df:2.5};
 const PRESS_MID={h:0.5,sp:0,tired:0.15};
 // one of a list, by weight (weights below zero count as zero)
 function wpick(arr,f){const w=arr.map(p=>Math.max(0,f(p)));let x=R()*w.reduce((s,v)=>s+v,0);for(let i=0;i<arr.length;i++){x-=w[i];if(x<=0)return arr[i];}return arr[arr.length-1];}
-// The box score of one side after a match: a row per player who was named or played, starters first.
+// The box score of one side after a match: a row per player who was named or played: the three who started first (also
+// one who filled a gap in the line-up), then the other named players, then anyone else who played (12 Dec 2026).
 // [id, name, possessions on the court, points, shots made, shots taken, threes made, threes taken, rebounds, steals,
 // ball losses, shots guarded, shots allowed]. "Stops" on the page = guarded - allowed. About 60 bytes a player.
 function boxOf(X){
-  const T=X.T,named=[...(T.starters||[]),...(T.subs||[])].map(id=>byId(T,id)).filter(Boolean);
-  const extra=T.players.filter(p=>!named.includes(p)&&X.st[p.id]&&X.st[p.id].min>0);
-  return [...named,...extra].map(p=>{const s=X.st[p.id];return s?[p.id,p.n,s.min,s.pts,s.fgm,s.fga,s.m3,s.a3,s.reb,s.stl,s.to,s.dg,s.da]:null;}).filter(Boolean);
+  const T=X.T,first=(X.start||[]).map(id=>byId(T,id)).filter(Boolean);
+  const named=[...(T.starters||[]),...(T.subs||[])].map(id=>byId(T,id)).filter(p=>p&&!first.includes(p));
+  const extra=T.players.filter(p=>!first.includes(p)&&!named.includes(p)&&X.st[p.id]&&X.st[p.id].min>0);
+  return [...first,...named,...extra].map(p=>{const s=X.st[p.id];return s?[p.id,p.n,s.min,s.pts,s.fgm,s.fga,s.m3,s.a3,s.reb,s.stl,s.to,s.dg,s.da]:null;}).filter(Boolean);
 }   // an average ball handler: height, speed (as -1..1) and tiredness
 function playMatch(A,B,ruleKey){
   const rule=ruleKey;
   const mk=T=>{
-    let avail=T.players.filter(p=>!(p.inj>0));if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt playif(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}
+    let avail=T.players.filter(p=>!(p.inj>0));if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt play
+    if(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}   // the tallest sits out (until 12 Dec 2026 this line sat inside the comment above and never ran)
     const court=T.starters.map(id=>avail.find(p=>p.id===id)).filter(Boolean);
     // a manager who named nobody is punished: the three weakest players start (a line-up cut short by the rule of the
     // week is still filled with the best of the rest)
@@ -526,7 +529,7 @@ function playMatch(A,B,ruleKey){
     // the playing-time plan, as shares of the match, when it is whole and the rules allow substitutions
     const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&court.every(p=>T.starters.includes(p.id))&&bench.length===2&&cleanMins(T))?Object.fromEntries([...court,...bench].map(p=>[p.id,T.mins[p.id]/MINS.game])):null;
     const head=rule==='underdog'?(T.head||0):0;   // Underdog week: the lower team starts with points (set by the caller from the table)
-    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,plan,planOff:false};
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball:T.ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,plan,planOff:false,start:court.map(p=>p.id)};
   };
   const a=mk(A),b=mk(B);
   let P=rule==='first11'?60:Math.round((POSS[A.sheet.tempo]+POSS[B.sheet.tempo])/2);
