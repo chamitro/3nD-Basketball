@@ -281,8 +281,8 @@ const tall3=p=>p.ht===undefined?0:TALL3[p.ht];
 const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.03,no:[0,0,0.04,0.08]};
 // Range as a rare gift (Harry, 12 Dec 2026: "many players have range; it should be rare like clutch and big game"). Every player
 // made by this code also gets `rg2`: about 1 in 12 (more often a small one, RANGE2.odds by height), worth RANGE2.yes on long shots.
-// It counts from CFG.TRAITS_FROM (Spring 2027) and only for players who have `rg2`; until then, and for every player made before
-// (who has no `rg2`), the old range stays as it was born. Without range the height part is the same as before: tall -4, very tall -8.
+// It counts at once (also in Winter, for the mid-season free agents: Harry, 12 Dec 2026), only for players who have `rg2`; a player
+// made before (no `rg2`) keeps the range he was born with. Without range the height part is as before: tall -4, very tall -8.
 const RANGE2={odds:[0.14,0.10,0.05,0.025],yes:0.05};
 // Two hidden traits for the Spring League (Harry, 1 and 9 Dec 2026), never sent to the page, found out by playing:
 //  - Springs: a rare tiny or medium player jumps 0.4 of a height higher on close shots (shooting and guarding them) and rebounds.
@@ -295,7 +295,7 @@ const SPRING_ODDS=[1/15,1/20,0,0],SPRING_UP=0.4,LOCK={odds:1/12,shadow:0.05};   
 let TRAITS_LIVE=true;
 function newTraits(p){if(p.t2)return p;p.t2=1;if(p.ht!==undefined&&R()<(SPRING_ODDS[p.ht]||0))p.spr=true;if(R()<LOCK.odds)p.lock=true;return p;}
 const jh=p=>TRAITS_LIVE&&p.spr&&p.ht<3?p.h+SPRING_UP*(HT_H[p.ht+1]-HT_H[p.ht]):p.h;   // how high he plays near the hoop: 0.4 of a height up (0.5 measured +6 points, 9 Dec 2026)
-const range3=p=>p.ht===undefined?-tall3(p):TRAITS_LIVE&&p.rg2!==undefined?(p.rg2?RANGE2.yes:-RANGE.no[p.ht]):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot (from Spring the rare range of the players who have rg2)
+const range3=p=>p.ht===undefined?-tall3(p):p.rg2!==undefined?(p.rg2?RANGE2.yes:-RANGE.no[p.ht]):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot (the rare range for players who have rg2)
 // ───────────────────────── the wage cap ─────────────────────────
 // Every team has the same cap (Harry, 12 Nov 2026). A player's value comes from the dots they were drafted with (attack
 // most, then defence, then speed), their height and build, and a little from character; never from mood or form. The
@@ -1167,15 +1167,15 @@ const CFG={
   // on top of the usual one.
   // The new hidden traits (springs, lockdown defender; engine.js newTraits). THE SWITCH: TRAITS_FROM is the first league in which
   // they count in matches (3 = Spring 2027; 0 = never). Players made by this code have them already (hidden, no effect before);
-  // every older player gets his one chance of them when the league before ends. The same switch turns range into a rare gift
-  // (engine.js RANGE2) for the players made by this code; older players keep the range they were born with.
+  // every older player gets his one chance of them when the league before ends. Range as a rare gift (engine.js RANGE2) is not behind
+  // this switch: it counts for every player made since 13 Dec 2026, as in Winter.
   TRAITS_FROM:3,
   RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='73a813c2';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='73df0e1f';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1295,7 +1295,7 @@ async function takenNames(store,withPools){
 // players are made changes (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices): every stored pool, fresh-draft
 // pool or free-agent list made under an older generation is then replaced when it is next handed out, so nobody drafts players
 // that do not follow the rules in force. Players carry it as `pg`; those made before it existed count as generation 1.
-const POOL_GEN=4;   // 2 in Winter: the new looks (11 Dec 2026); 3: springs and the lockdown defender (spring branch); 4: range as a rare gift (rg2, 12 Dec 2026)
+const POOL_GEN=4;   // 2 in Winter: the new looks (11 Dec 2026); 3: springs and the lockdown defender (spring branch); 4: range as a rare gift (rg2, 12 Dec 2026; 3 in Winter)
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();

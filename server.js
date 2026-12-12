@@ -50,8 +50,8 @@ const CFG={
   // on top of the usual one.
   // The new hidden traits (springs, lockdown defender; engine.js newTraits). THE SWITCH: TRAITS_FROM is the first league in which
   // they count in matches (3 = Spring 2027; 0 = never). Players made by this code have them already (hidden, no effect before);
-  // every older player gets his one chance of them when the league before ends. The same switch turns range into a rare gift
-  // (engine.js RANGE2) for the players made by this code; older players keep the range they were born with.
+  // every older player gets his one chance of them when the league before ends. Range as a rare gift (engine.js RANGE2) is not behind
+  // this switch: it counts for every player made since 13 Dec 2026, as in Winter.
   TRAITS_FROM:3,
   RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
@@ -178,7 +178,7 @@ async function takenNames(store,withPools){
 // players are made changes (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices): every stored pool, fresh-draft
 // pool or free-agent list made under an older generation is then replaced when it is next handed out, so nobody drafts players
 // that do not follow the rules in force. Players carry it as `pg`; those made before it existed count as generation 1.
-const POOL_GEN=4;   // 2 in Winter: the new looks (11 Dec 2026); 3: springs and the lockdown defender (spring branch); 4: range as a rare gift (rg2, 12 Dec 2026)
+const POOL_GEN=4;   // 2 in Winter: the new looks (11 Dec 2026); 3: springs and the lockdown defender (spring branch); 4: range as a rare gift (rg2, 12 Dec 2026; 3 in Winter)
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();

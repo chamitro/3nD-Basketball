@@ -278,8 +278,8 @@ const tall3=p=>p.ht===undefined?0:TALL3[p.ht];
 const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.03,no:[0,0,0.04,0.08]};
 // Range as a rare gift (Harry, 12 Dec 2026: "many players have range; it should be rare like clutch and big game"). Every player
 // made by this code also gets `rg2`: about 1 in 12 (more often a small one, RANGE2.odds by height), worth RANGE2.yes on long shots.
-// It counts from CFG.TRAITS_FROM (Spring 2027) and only for players who have `rg2`; until then, and for every player made before
-// (who has no `rg2`), the old range stays as it was born. Without range the height part is the same as before: tall -4, very tall -8.
+// It counts at once (also in Winter, for the mid-season free agents: Harry, 12 Dec 2026), only for players who have `rg2`; a player
+// made before (no `rg2`) keeps the range he was born with. Without range the height part is as before: tall -4, very tall -8.
 const RANGE2={odds:[0.14,0.10,0.05,0.025],yes:0.05};
 // Two hidden traits for the Spring League (Harry, 1 and 9 Dec 2026), never sent to the page, found out by playing:
 //  - Springs: a rare tiny or medium player jumps 0.4 of a height higher on close shots (shooting and guarding them) and rebounds.
@@ -292,7 +292,7 @@ const SPRING_ODDS=[1/15,1/20,0,0],SPRING_UP=0.4,LOCK={odds:1/12,shadow:0.05};   
 let TRAITS_LIVE=true;
 function newTraits(p){if(p.t2)return p;p.t2=1;if(p.ht!==undefined&&R()<(SPRING_ODDS[p.ht]||0))p.spr=true;if(R()<LOCK.odds)p.lock=true;return p;}
 const jh=p=>TRAITS_LIVE&&p.spr&&p.ht<3?p.h+SPRING_UP*(HT_H[p.ht+1]-HT_H[p.ht]):p.h;   // how high he plays near the hoop: 0.4 of a height up (0.5 measured +6 points, 9 Dec 2026)
-const range3=p=>p.ht===undefined?-tall3(p):TRAITS_LIVE&&p.rg2!==undefined?(p.rg2?RANGE2.yes:-RANGE.no[p.ht]):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot (from Spring the rare range of the players who have rg2)
+const range3=p=>p.ht===undefined?-tall3(p):p.rg2!==undefined?(p.rg2?RANGE2.yes:-RANGE.no[p.ht]):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot (the rare range for players who have rg2)
 // ───────────────────────── the wage cap ─────────────────────────
 // Every team has the same cap (Harry, 12 Nov 2026). A player's value comes from the dots they were drafted with (attack
 // most, then defence, then speed), their height and build, and a little from character; never from mood or form. The
