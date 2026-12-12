@@ -276,7 +276,12 @@ const tall3=p=>p.ht===undefined?0:TALL3[p.ht];
 // rare and a real find. With range a long shot is a little better whatever the height; without it the tall shoot worse
 // and the very tall much worse. It does not change a player's value. Players from before it (no `rg`) keep TALL3.
 const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.03,no:[0,0,0.04,0.08]};
-const range3=p=>p.ht===undefined?-tall3(p):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot
+// Range as a rare gift (Harry, 12 Dec 2026: "many players have range; it should be rare like clutch and big game"; also in Winter,
+// for the mid-season free agents). Every player made by this code gets `rg2`: about 1 in 12 (more often a small one, RANGE2.odds
+// by height), worth RANGE2.yes on long shots (+5.0 points of win chance on the star, the limit for a hidden trait). A player made
+// before (no `rg2`) keeps the range he was born with. Without range the height part is as before: tall -4, very tall -8.
+const RANGE2={odds:[0.14,0.10,0.05,0.025],yes:0.05};
+const range3=p=>p.ht===undefined?-tall3(p):p.rg2!==undefined?(p.rg2?RANGE2.yes:-RANGE.no[p.ht]):p.rg===undefined?-tall3(p):p.rg?RANGE.yes:-RANGE.no[p.ht];   // what height and range add to a long shot (the rare range for players who have rg2)
 // ───────────────────────── the wage cap ─────────────────────────
 // Every team has the same cap (Harry, 12 Nov 2026). A player's value comes from the dots they were drafted with (attack
 // most, then defence, then speed), their height and build, and a little from character; never from mood or form. The
@@ -324,7 +329,7 @@ function newLooks(p){const f=makePlayer0();usedNames.delete(f.n);for(const k of 
 // about one in twelve a big-game player (shoots better in the play-offs); never shown, found out from the reports and the box
 // scores. With range or a tough body on top, a real talent.
 const GIFT={odds:0.083,clutch:0.10,big:0.06};
-function makePlayer(){const q=makePlayer0();quirks(q);if(q.ht===3&&q.bd===2&&R()<INJ.toughOdds)q.tough=true;else if(R()<INJ.frailOdds)q.frail=true;
+function makePlayer(){const q=makePlayer0();quirks(q);q.rg2=R()<RANGE2.odds[q.ht];if(q.ht===3&&q.bd===2&&R()<INJ.toughOdds)q.tough=true;else if(R()<INJ.frailOdds)q.frail=true;
   if(R()<GIFT.odds)q.clutch=true;if(R()<GIFT.odds)q.biggame=true;return q;}   // a rare very tall, fat body that seldom breaks; one player in ten whose body breaks easily (both hidden; never both)
 // Age (Harry, 23 Nov 2026): every new player is born with one, mostly 21-29, a few young ones and veterans. One year is a whole
 // season of four leagues (Winter, Spring, Summer, Autumn): everybody turns a year older at the start of each Winter League.
