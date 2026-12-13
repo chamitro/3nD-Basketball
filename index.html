@@ -388,7 +388,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.13-2017"></script>
+<script src="engine.js?v=2026.12.13-2031"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -662,7 +662,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.13-2017';   // stamped by build.py
+const APP_VERSION='2026.12.13-2031';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2014,7 +2014,7 @@ function leagueSoFarHtml(sc){
 // every team's titles: how many leagues it has won, of how many it finished (the server counts when a league ends)
 // the final table of the league that ended last (4 Dec 2026): every team, and while its matches are kept (a week) a tap opens that team's season
 function endedTableHtml(){
-  if(!ONLINE||!V||!V.league)return '';const lf=V.league.final;if(!lf||!lf.table||!lf.table.length||lf.no!==V.league.no-1||V.league.match_no>3)return '';   // until the new league's third match day, about when the old matches go
+  if(!ONLINE||!V||!V.league)return '';const lf=V.league.final;if(!lf||!lf.table||!lf.table.length||lf.no!==V.league.no-1||V.league.match_no>2)return '';   // until the new league's second match day (until 13 Dec 2026 the third; Harry: League 1's matches were already gone, so it was time it went)
   const pm=x=>Number.isFinite(x.pf)&&Number.isFinite(x.pa)?(x.pf-x.pa>0?'+':'')+(x.pf-x.pa):'';
   let h=`<div class="card" style="margin-bottom:16px"><h3>${esc(lf.name||'The last league')}: final table</h3><table><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th><th class="n">+/−</th><th class="n">Pts</th></tr>`;
   lf.table.forEach((x,i)=>{h+=`<tr class="${S.me&&(x.id===S.me.id||(!x.id&&x.name===S.me.name))?'me':''}"><td>${i+1}</td><td>${x.id?`<span class="tlink" data-team="${x.id}" data-lg="${lf.no}">${esc(x.name)}</span>`:esc(x.name)}${x.name===lf.champion?' 🏆':''}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${pm(x)}</td><td class="n"><b>${x.pts}</b></td></tr>`;});
