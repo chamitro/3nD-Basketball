@@ -391,7 +391,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.13-2031"></script>
+<script src="engine.js?v=2026.12.13-2116"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -667,7 +667,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.13-2031';   // stamped by build.py
+const APP_VERSION='2026.12.13-2116';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1313,7 +1313,7 @@ function renderCard(){
   $('tones').innerHTML=TONES.map(t=>`<button data-t="${t}" ${p.talked?'disabled':''}>${TONE_LABEL[t]}${mk(t)}</button>`).join('');
   $('talkres').innerHTML=p.talked&&p.lastRes?p.lastRes:'';
   SAYDEF=`You have tried ${Object.keys(p.notes).length} of 9 talks with ${p.n}. ✓ worked, ✗ backfired, ~ nothing much.`;$('sayhint').textContent=SAYDEF;
-  $('teamh').textContent=S.me.teamTalked?'You have talked to the whole team':'Talk to the whole team';
+  $('teamh').innerHTML=S.me.teamTalked?'You have talked to the whole team'+(typeof S.me.room==='number'?`<div class="small" style="margin:4px 0 0">${roomLine(S.me.room)}</div>`:''):'Talk to the whole team';   // the room stays in view until the match (13 Dec 2026)
   $('teamtones').innerHTML=TONES.map(t=>`<button data-t="${t}" ${S.me.teamTalked?'disabled':''}>${TONE_LABEL[t]}</button>`).join('');
 }
 function oppView(op){
@@ -1735,7 +1735,7 @@ function renderHelp(){
   <li>Saying the same thing to the same player two matches in a row falls flat.</li>
   <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they start sulking (proud and hot-tempered players fuming), now and then trust you a little less, and play worse until you talk to them again. That is the rule for most characters; <b>old hands and fighters last three matches, easy-going players four, and loners never mind</b> (the character table in section 1 gives each one). A talk to the whole team counts as half a talk: a player who hears only team talks lasts twice as long, four matches instead of two.</li>
   <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
-  <li>A talk to the whole team reaches everybody, but more weakly. Some will like it and some will not.</li>
+  <li><b>The team talk: reading the room.</b> A talk to the whole team reaches all seven, more weakly than a private talk: some will like the tone and some will not, each by his own taste, the same taste he shows you in private. Moods move at half strength. And the room matters: <b>the more of your seven like the tone, the better the whole team plays the next match</b>; if more dislike it than like it, the team plays a little worse. After the talk you see who liked it and who did not. No team talk, no change. A well-chosen team talk is worth about as much as a sensible tempo; a careless one can cost you.</li>
   <li>There are two more moments to talk: the <b>half-time talk</b> (section 8) and the <b>trash talk</b> to the other team (section 9).</li></ul>
   <h4><i>5</i>Moods, trust and form</h4>
   <p>The mood decides how a player performs and which tactics suit them today.</p>
