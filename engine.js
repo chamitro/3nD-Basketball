@@ -366,12 +366,13 @@ const rating=p=>p.sh*1.2+p.df+p.sp*0.6+p.h*1.5;
 const energyOf=p=>p.en===undefined?4:p.en;
 // The table in the season leagues (Harry, 26 Nov 2026), as in the NBA: wins, losses, winning percentage (PCT) and games behind
 // (GB), ranked by PCT. A team that has played fewer than half the regular season (13 of 26 in the Winter League) is ranked after
-// the teams that have, so a hot late start cannot take a play-off place; while nobody has played that many, the bar is the most
-// matches anyone has played, so nobody is held back while all are level. Ties: head-to-head (when the results are given), wins,
+// the teams that have, so a hot late start cannot take a play-off place; while nobody has played that many, nobody is held back
+// and all are ranked by PCT alone (until 13 Dec 2026 the bar was then the most matches anyone had played, so a team one match
+// behind, e.g. Sicarias del cierzo at 1-0 after match 2, was put below even teams without a win). Ties: head-to-head (when the results are given), wins,
 // +/-, points scored. League 1 keeps its points table to the end.
 const PO_MIN_SHARE=0.5;
 const pctOf=t=>((t.w||0)+(t.l||0))?(t.w||0)/((t.w||0)+(t.l||0)):0;
-function tableNeed(ts,reg){const most=Math.max(0,...ts.map(t=>(t.w||0)+(t.l||0)));return Math.min(Math.ceil((reg||0)*PO_MIN_SHARE)||most,most);}
+function tableNeed(ts,reg){const most=Math.max(0,...ts.map(t=>(t.w||0)+(t.l||0))),half=Math.ceil((reg||0)*PO_MIN_SHARE);return half&&most>=half?half:0;}
 function rankTeams(ts,reg,results){
   const need=tableNeed(ts,reg),short=t=>((t.w||0)+(t.l||0))<need?1:0;
   const s=[...ts].sort((a,b)=>short(a)-short(b)||pctOf(b)-pctOf(a));const out=[];
