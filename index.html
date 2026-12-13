@@ -388,7 +388,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.13-2116"></script>
+<script src="engine.js?v=2026.12.13-2214"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -662,7 +662,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.13-2116';   // stamped by build.py
+const APP_VERSION='2026.12.13-2214';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1693,7 +1693,7 @@ function renderHelp(){
   <h4><i>2</i>Players: gifts, age, height and build</h4>
   <p><b>Hidden gifts.</b> About one player in twelve is <b>clutch</b>: in <b>crunch time</b> (the last fifth of a match, about the last four minutes, with the teams 8 points or less apart) he shoots clearly better and never freezes, not even when anxious. About one in twelve is a <b>big-game player</b>: he shoots better in the play-offs. Nobody can see a gift, not even in the draft; the match report tells who made shots in crunch time, so over a few close games you find out who is clutch, and a big-game player shows it in the play-offs' box scores. A gifted player who also has a touch from outside, or a body that hardly ever breaks, is a real talent.</p>
   <p><b>Age.</b> Every player has an age, shown on the card and in the draft: most are between 21 and 29, a few are young (18 to 20) and a few are veterans (30 to 34). Old hands have been around: most of them are over 30. One year is four leagues, Winter, Spring, Summer and Autumn: everybody turns a year older at the start of each Winter League. Age matters in three ways:</p>
-  <ul><li><b>Young players are easier to move.</b> Your talks, team talks, half-time talks and the other side's trash talk all reach them more often, and a good talk lifts them a little more: an 18-year-old reacts about a quarter more than a 25-year-old. Older players have heard it all: a 30-year-old reacts about a fifth less, a 34-year-old about a third less, and a talk sometimes just gets a nod, for better and for worse.</li>
+  <ul><li><b>Young players are easier to move.</b> Your talks, half-time talks and the other side's trash talk all reach them more often, and a good talk lifts them a little more: an 18-year-old reacts about a quarter more than a 25-year-old. Older players have heard it all: a 30-year-old reacts about a fifth less, a 34-year-old about a third less, and a talk sometimes just gets a nod, for better and for worse.</li>
   <li><b>Young players get their energy back faster</b> between matches: each year under 25 adds 2% to what they get back (an 18-year-old about 14% more), each year over 25 takes 2%, down to 10% less from 30 on.</li>
   <li><b>Speed goes with the years.</b> Players over 28 are more often slow, and every Winter, when everybody turns a year older, a player over 28 may lose a speed dot: the chance is 8% for each year over 28 (a 31-year-old 24%).</li></ul>
   <p>No age is better than another: a young squad is livelier and easier to lift (or to rattle), an older one steadier.</p>
@@ -1722,7 +1722,7 @@ function renderHelp(){
   <li>Saying the same thing to the same player two matches in a row falls flat.</li>
   <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they start sulking (proud and hot-tempered players fuming), now and then trust you a little less, and play worse until you talk to them again. That is the rule for most characters; <b>old hands and fighters last three matches, easy-going players four, and loners never mind</b> (the character table in section 1 gives each one). A talk to the whole team counts as half a talk: a player who hears only team talks lasts twice as long, four matches instead of two.</li>
   <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
-  <li><b>The team talk: reading the room.</b> A talk to the whole team reaches all seven, more weakly than a private talk: some will like the tone and some will not, each by his own taste, the same taste he shows you in private. Moods move at half strength. And the room matters: <b>the more of your seven like the tone, the better the whole team plays the next match</b>; if more dislike it than like it, the team plays a little worse. After the talk you see who liked it and who did not. No team talk, no change. A well-chosen team talk is worth about as much as a sensible tempo; a careless one can cost you.</li>
+  <li><b>The team talk: reading the room.</b> Each of your seven likes the tone, dislikes it or does not care, by his own taste, the same taste he shows you in private. <b>If more like it than dislike it, the whole team plays a little better the next match; if more dislike it, a little worse; if it is level, nothing changes.</b> That is all it does: it moves no mood and no player's dots, which only private talks do. After the talk you see who liked it and who did not. No team talk, no change.</li>
   <li>There are two more moments to talk: the <b>half-time talk</b> (section 8) and the <b>trash talk</b> to the other team (section 9).</li></ul>
   <h4><i>5</i>Moods, trust and form</h4>
   <p>The mood decides how a player performs and which tactics suit them today.</p>
