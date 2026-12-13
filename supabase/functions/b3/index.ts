@@ -304,7 +304,7 @@ const range3=p=>p.ht===undefined?-tall3(p):p.rg2!==undefined?(p.rg2?RANGE2.yes:-
 const CAP=125,CAP_WINDOW=125,CAP_BONUS=8;   // the same line at the windows (Harry, 13 Nov 2026: "make the market cap 125M");   // measured 12 Nov 2026: at 125 the free best seven of a pool fit in 3% of pools and a drafter gives up about one good player's worth to fit; at 130 it was 11% and little sacrifice (Harry: too easy);   // seven average players are worth about 122: the draft cap leaves room for one dear player, not for seven; at the two windows (between leagues, mid-season) the cap is tighter, so a change is a trade (Harry, 12 Nov 2026)
 const CHAR_VALUE={veteran:1,easygoing:0.5,hothead:-1,worrier:-0.5};
 // the balance knobs: see the comment above `DOT` further down
-const BAL={room:0.06,mood:0.45,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.5,tempoFit:0.2,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
+const BAL={room:0.08,mood:0.45,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.5,tempoFit:0.2,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
 // speed is priced closer to the other dots (Harry, 24 Nov 2026: at 0.6 a slow squad bought more attack and defence for the same
 // money and slow squads playing slow were the strongest teams in 1000 simulated leagues); x1.98 keeps the average price as it was
 function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(b.sp||p.sp)*BAL.spPrice;
@@ -948,21 +948,21 @@ function talkTo(p,tone){
   if(!repeat){const bad=r[1]==='sad'||r[1]==='nervous'||(r[1]==='angry'&&p.temp!=='fighter')||r[2]<0;const good=!bad&&(r[1]==='happy'||r[1]==='cool'||r[1]==='angry'||r[2]>0);p.notes[tone]=bad?'bad':good?'good':'meh';}
   return r;
 }
-// one talk to the whole team, at half strength.
-// Reading the room (Harry, 13 Dec 2026: the team talk offered nothing a private talk did not, so most managers skipped it):
-// every player of the seven either likes the tone, dislikes it or does not care, by his own taste (the reply he would give
-// to that tone, not whether his mood happens to move). room = (liked - disliked) / players, from -1 to +1, and for the
-// whole next match the team's shots are better by room x BAL.room (worse when negative). Moods move as before, at half strength.
+// one talk to the whole team: reading the room (Harry, 13 Dec 2026: the team talk offered nothing a private talk did not, so most
+// managers skipped it). Every player of the seven likes the tone, dislikes it or does not care, by his own taste (the reply he
+// would give to that tone in private). More like it than dislike it: the whole team's shots are better by BAL.room for the next
+// match; more dislike it: worse by as much; level: nothing. ONE effect only: the team talk moves no mood, trust or stat (Harry:
+// a player's dots go up or down only from private talks). Until the second change of 13 Dec it also moved moods at half strength
+// and the lift grew with the share who liked it.
 const likesTone=(p,tone)=>{const r=replyTo(p,tone),m=r[1];
   if(m==='happy'||m==='cool'||(m==='angry'&&p.temp==='fighter'))return 1;
   if(m==='sad'||m==='nervous'||m==='angry')return -1;
   return Math.sign(r[2]);};
-const roomLine=r=>r>=0.3?'The room is with you: the team will play a little better next match.':r<=-0.3?'The room is against you: the team will play a little worse next match.':r>0?'Mostly with you: a small lift next match.':r<0?'Mostly against you: a small drag next match.':'They shuffle their feet. Nothing changes.';
+const roomLine=r=>r>0?'The room is with you: the team will play a little better next match.':r<0?'The room is against you: the team will play a little worse next match.':'The room is split: nothing changes.';
 function teamTalkTo(team,tone){
   const liked=[],hated=[],changed=[];let sum=0;
-  for(const p of team.players){const v=likesTone(p,tone);sum+=v;if(v>0)liked.push(p.n);if(v<0)hated.push(p.n);
-    const before=p.mood;react(p,tone,0.5);if(p.mood!==before)changed.push(p.id);}
-  team.teamTalked=true;team.room=team.players.length?sum/team.players.length:0;
+  for(const p of team.players){const v=likesTone(p,tone);sum+=v;if(v>0)liked.push(p.n);if(v<0)hated.push(p.n);}
+  team.teamTalked=true;team.room=Math.sign(sum);   // one effect only (Harry, 13 Dec 2026): more like it +1, more dislike it -1, level 0; no mood, trust or stat moves
   return {liked,hated,changed,room:team.room,msg:`${liked.length?liked.join(', ')+' liked that. ':''}${hated.length?hated.join(', ')+' did not. ':''}${roomLine(team.room)}`};
 }
 // What a match costs in energy and what a match off gives back. X is the team's side of playMatch's result.
@@ -1187,7 +1187,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='639edf95';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='1c9efc1b';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
