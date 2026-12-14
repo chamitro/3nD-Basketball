@@ -389,7 +389,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.14-0908"></script>
+<script src="engine.js?v=2026.12.14-0935"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -663,7 +663,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.14-0908';   // stamped by build.py
+const APP_VERSION='2026.12.14-0935';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1591,8 +1591,10 @@ function renderTrash(){
   if(back)back.onclick=()=>{if(netBusy)return;netBusy++;api('trash',{i:null}).then(v=>{applyView(v);toast('Taken back.');render();}).catch(e=>toast(e.message)).finally(()=>netBusy--);};
 }
 // playing time: minutes of 40 for each of the five named players, 120 in all. A whole plan is sent; the coach decides when nothing is set.
+// the playing-time plan holds only today's five (14 Dec 2026: after a line-up change, players no longer named were still counted in the total, and the plan of the new five was never sent: the coach decided)
+function trimMins(me){if(!me.mins)return;const ids=[...me.starters,...me.subs];me.mins=Object.fromEntries(ids.map(id=>[id,Number.isInteger(me.mins[id])?me.mins[id]:0]));}
 const minsSum=m=>Object.values(m||{}).reduce((a,b)=>a+b,0);
-function validMins(me){if(!me.mins||me.starters.length!==3||me.subs.length!==2)return false;const ids=[...me.starters,...me.subs];return ids.every(id=>Number.isInteger(me.mins[id]))&&minsSum(me.mins)===MINS.total;}
+function validMins(me){if(!me.mins||me.starters.length!==3||me.subs.length!==2)return false;trimMins(me);const ids=[...me.starters,...me.subs];return ids.every(id=>Number.isInteger(me.mins[id]))&&minsSum(me.mins)===MINS.total;}
 // the rule the next match is played under: in the play-offs a series game has its own (drawn at random)
 const nextRuleKey=()=>{const mp=ONLINE&&V&&V.me&&V.me.po;return mp&&mp.role==='series'&&mp.rule?mp.rule:S.rule;};
 // under "First to eleven" and "Iron legs" a playing-time plan is not used: say so in the box (26 Nov 2026: a manager set his
@@ -1602,7 +1604,7 @@ const minsRuleNote=()=>{const r=nextRuleKey();if(r!=='first11'&&r!=='iron')retur
 function minsHtml(){const me=S.me;const five=[...me.starters,...me.subs].map(id=>byId(me,id)).filter(Boolean);
   if(five.length!==5)return `<div class="mins"><b>Playing time.</b> <span class="small" style="margin:0">Name three starters and two substitutes, and you can share out the minutes yourself.</span></div>`;
   if(!me.mins)return `<div class="mins">${minsRuleNote()}<b>Playing time: the coach decides.</b> <span class="small" style="margin:0">A substitute comes on when a starter tires and is worth more on the court.</span> <button id="minsOn" style="margin-top:6px;font-size:14px;padding:6px 12px">Share out the minutes myself</button></div>`;
-  const sum=minsSum(me.mins),okSum=sum===MINS.total;
+  trimMins(me);const sum=minsSum(me.mins),okSum=sum===MINS.total;
   const Q=['none','¼','½','¾','all'];
   const row=p=>`<tr><td>${esc(p.n)}<span class="tag" style="background:${me.starters.includes(p.id)?'#6bcb77':'#74c0fc'}">${me.starters.includes(p.id)?'STARTS':'SUB'}</span></td><td class="q"><span class="qs">${Q.map((l,i)=>`<button data-m="${p.id}" data-q="${i}" class="${(me.mins[p.id]||0)===i*10?'on':''}">${l}</button>`).join('')}</span></td></tr>`;
   return `<div class="mins">${minsRuleNote()}<b>Playing time</b> <span class="small" style="margin:0">how much of the match each plays: none, a quarter, a half, three quarters or all of it. The coach rotates to these; when each player goes in and out is the coach's.</span><table>${five.map(row).join('')}</table>
