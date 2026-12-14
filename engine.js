@@ -588,6 +588,10 @@ function playMatch(A,B,ruleKey){
     const named=[...(T.starters||[]),...(T.subs||[])],five=[...court,...bench],gone=named.filter(id=>!five.some(p=>p.id===id)),fresh=five.filter(p=>!named.includes(p.id));
     const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&bench.length===2&&fresh.length===gone.length&&cleanMins(T))?Object.fromEntries(five.map(p=>[p.id,T.mins[named.includes(p.id)?p.id:gone[fresh.indexOf(p)]]/MINS.game])):null;
     const head=rule==='underdog'?(T.head||0):0;   // Underdog week: the lower team starts with points (set by the caller from the table)
+    // tip-off with a playing-time plan (14 Dec 2026): the three with the most time start, a named starter first when level, so a
+    // starter set to none never plays and a substitute set to the whole match plays all of it (until then one swap a possession)
+    if(plan){const five=[...court,...bench].sort((p,q)=>plan[q.id]-plan[p.id]||(court.includes(q)?1:0)-(court.includes(p)?1:0));court.splice(0,3,...five.slice(0,3));bench.splice(0,bench.length,...five.slice(3));
+      for(const p of five)st[p.id].bench=!court.includes(p);}
     // a star who cannot play (14 Dec 2026): the player who stepped into the starting three is the star (until then star ball quietly became sharing)
     const ball=T.ball&&!avail.some(p=>p.id===T.ball)?((court.find(p=>!(T.starters||[]).includes(p.id))||{}).id||null):T.ball;
     return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
@@ -730,11 +734,11 @@ function playMatch(A,B,ruleKey){
     if(tired&&fresh&&X.st[fresh.id].f<X.st[tired.id].f-0.07&&worth(X,fresh)>worth(X,tired)+0.1){X.court[X.court.indexOf(tired)]=fresh;X.bench[X.bench.indexOf(fresh)]=tired;}}
   // the playing-time plan: after every possession the three most owed minutes are on the court (one change at a time,
   // and only for a whole possession's difference, so nobody yo-yos); a bench player's legs recover meanwhile
-  function rotate(X,i){if(!X.plan||X.planOff)return;
-    for(const p of X.bench)X.st[p.id].f=Math.max(0,X.st[p.id].f-0.04*POSS_SCALE);
+  function rotate(X,i,sw=0){if(!X.plan||X.planOff)return;
+    if(!sw)for(const p of X.bench)X.st[p.id].f=Math.max(0,X.st[p.id].f-0.04*POSS_SCALE);
     const owed=p=>(X.plan[p.id]||0)*(i+1)-X.st[p.id].min;
     const c=[...X.court].filter(p=>p.id!==X.keep).sort((p,q)=>owed(p)-owed(q))[0],b=[...X.bench].filter(p=>X.plan[p.id]!==undefined).sort((p,q)=>owed(q)-owed(p))[0];
-    if(c&&b&&owed(b)-owed(c)>=1){X.court[X.court.indexOf(c)]=b;X.bench[X.bench.indexOf(b)]=c;}}
+    if(c&&b&&owed(b)-owed(c)>=1){X.court[X.court.indexOf(c)]=b;X.bench[X.bench.indexOf(b)]=c;if(sw<2)rotate(X,i,sw+1);}}   // up to three changes at once (14 Dec 2026)
   // half-time: each side reads the score and follows the order left for that case
   const bringOn=(X,p)=>{   // a bench player comes on for the most tired player on the court
     if(!X.bench.includes(p))return false;const tired=[...X.court].sort((u,v)=>X.st[v.id].f-X.st[u.id].f)[0];
