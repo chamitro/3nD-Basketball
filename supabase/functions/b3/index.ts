@@ -355,7 +355,7 @@ function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(
   return Math.max(6,Math.round(dots*BAL.priceK+2+(p.h-0.5)*BAL.hPrice+(p.bd===2?1:0)+(CHAR_VALUE[p.temp]||0)));}   // height: h*4 ($0-4M) until 3 Dec 2026; then 2+(h-0.5)*10 (Harry, 3 Dec 2026: tall squads won 4.5 matches more than short ones in 1000 Winter Leagues; now 1.7), the same average price
 const squadValue=ps=>(ps||[]).reduce((s,p)=>s+valueOf(p),0);
 const money=v=>'$'+v+'M';
-const capOf=(d,window)=>((d&&d.capBase)||(window?CAP_WINDOW:CAP))+((d&&d.capBonus)||0);   // capBase: the budget of a team's division (divisions, from the Summer League 2027)   // a fat player: weight in who takes a rebound, the side's chance of a second shot per fat player more on the court, and what a close shot loses against them
+const capOf=(d,window)=>(d&&d.capBase)||(window?CAP_WINDOW:CAP);   // no extra between leagues: the $8M for the lower half is for the mid-season window only (Harry, 14 Dec 2026)   // capBase: the budget of a team's division (divisions, from the Summer League 2027)   // a fat player: weight in who takes a rebound, the side's chance of a second shot per fat player more on the court, and what a close shot loses against them
 const bodyOf=p=>p.ht===undefined||p.bd===undefined?null:{ht:p.ht,bd:p.bd};
 const tireOf=p=>{const b=bodyOf(p);return b?TIRE_HT[b.ht]*TIRE_BD[b.bd]:1;};
 const isFat=p=>p.bd===2&&p.ht!==undefined;
@@ -1246,7 +1246,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='8c67ba9c';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='b1ce8eb1';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1709,7 +1709,7 @@ async function lateSwitch(store,now){
     t.w=t.l=t.pf=t.pa=t.pts=0;
     d.agents=[];d.redraft={after:ended,pool:fresh()};
     for(const p of d.players||[]){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}
-    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};d.capBonus=d.final.place>Math.ceil(d.final.of/2)?CAP_BONUS:0;}
+    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};delete d.capBonus;}
   }
   const full=await fullTable(store,ended,teams);   // every team of League 1 in the final table, not only the top ten
   lg.final={...lg.final,top:lg.final.top||champ,fresh:true};
@@ -2050,8 +2050,8 @@ async function runMatchday(store,lg,now){
       if(!map.has(t.id)){rows.push(t);map.set(t.id,t);}
       t.data.redraft={after:lg.no,pool:fresh(14)};
     }
-    // the wage cap: the lower half of the table gets a little extra room for the next league, the rest none
-    for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(((gOf(t.id)||{}).cnt||0)/2)?CAP_BONUS:0;}   // the lower half of its own division
+    // the wage cap: no extra between leagues (Harry, 14 Dec 2026): the $8M for the lower half is for the mid-season window only
+    for(const t of [...humans,...away])delete t.data.capBonus;
     // budgets by division: a team that will be over its cap must be able to fit with FIT_SWAPS changes, so its free agents are
     // drawn again (up to 40 times) until its dearest players for the cheapest of them save enough
     // Retirement too: a team whose player retires now must be able to replace him (and fit), so the same redraw applies

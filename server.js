@@ -521,7 +521,7 @@ async function lateSwitch(store,now){
     t.w=t.l=t.pf=t.pa=t.pts=0;
     d.agents=[];d.redraft={after:ended,pool:fresh()};
     for(const p of d.players||[]){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}
-    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};d.capBonus=d.final.place>Math.ceil(d.final.of/2)?CAP_BONUS:0;}
+    if(d.final&&d.final.league===ended){d.final={...d.final,top:d.final.top||champ,seen:false};delete d.capBonus;}
   }
   const full=await fullTable(store,ended,teams);   // every team of League 1 in the final table, not only the top ten
   lg.final={...lg.final,top:lg.final.top||champ,fresh:true};
@@ -862,8 +862,8 @@ async function runMatchday(store,lg,now){
       if(!map.has(t.id)){rows.push(t);map.set(t.id,t);}
       t.data.redraft={after:lg.no,pool:fresh(14)};
     }
-    // the wage cap: the lower half of the table gets a little extra room for the next league, the rest none
-    for(const t of [...humans,...away]){const place=placeOf(t.id);t.data.capBonus=place>Math.ceil(((gOf(t.id)||{}).cnt||0)/2)?CAP_BONUS:0;}   // the lower half of its own division
+    // the wage cap: no extra between leagues (Harry, 14 Dec 2026): the $8M for the lower half is for the mid-season window only
+    for(const t of [...humans,...away])delete t.data.capBonus;
     // budgets by division: a team that will be over its cap must be able to fit with FIT_SWAPS changes, so its free agents are
     // drawn again (up to 40 times) until its dearest players for the cheapest of them save enough
     // Retirement too: a team whose player retires now must be able to replace him (and fit), so the same redraw applies
