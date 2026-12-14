@@ -766,7 +766,7 @@ async function runMatchday(store,lg,now){
     matches.push(rec);
   }
   // a rest day: a bye, or a series already decided this week; the players get back what a match off gives
-  for(const t of rows)if(t._rest){delete t._rest;for(const p of t.data.players){p.en=clamp(energyOf(p)+(ENERGY.REST+ENERGY.NIGHT)*ageRec(p),1,4);delete p.hurt;delete p.hurtWhen;if(p.inj>0){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}}weekReset(t.data,false);t.data.rested={league:lg.no,match:lg.match_no};}
+  for(const t of rows)if(t._rest){delete t._rest;for(const p of t.data.players){p.en=clamp(energyOf(p)+(ENERGY.REST+ENERGY.NIGHT)*ageRec(p),1,4);delete p.hurt;delete p.hurtWhen;if(p.inj>0){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}}{const room=t.data.room;weekReset(t.data,false);t.data.room=room;}t.data.rested={league:lg.no,match:lg.match_no};}   // the team talk waits for the next match (14 Dec 2026: a rest day wiped it)
   const poAfter=()=>poState(rows.filter(r=>!r.is_house),[...poRes,...matches.map(m=>({match_no:m.match_no,a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b,rule:m.rule,po:m.detail.po||null}))],lg.no);
   const humans=rows.filter(r=>!r.is_house);
   // the vote: managers chose the rule for the match after the one just played
@@ -908,6 +908,14 @@ async function runMatchday(store,lg,now){
 
 // a match's half-time as others may see it: never the orders set for the other cases (records before 14 Dec 2026 still hold them)
 const halfOut=h=>h?{...h,left:h.left?1:null}:null;
+// a player let go for a new one (mid-season window, or the change between leagues; 14 Dec 2026): the newcomer takes his place in the
+// line-up, his playing time, the star's role and a half-time star order (until then the window wiped the playing time and could name a
+// star nobody chose, and the change between leagues left the line-up short)
+function handOver(d,outs,ins){outs.forEach((o,i)=>{const n=ins[i];if(n==null)return;
+  d.starters=(d.starters||[]).map(id=>id===o?n:id);d.subs=(d.subs||[]).map(id=>id===o?n:id);
+  if(d.mins&&d.mins[o]!==undefined){d.mins={...d.mins,[n]:d.mins[o]};delete d.mins[o];}
+  if(d.ball===o)d.ball=n;
+  if(d.orders)for(const w of ORDER_KEYS){const x=d.orders[w];if(x&&x.k==='star'&&x.pid===o)d.orders[w]={...x,pid:n};}});}
 function checkPlan(data,req,rule){
   const ids=new Set(data.players.map(p=>p.id));
   const out=rule==='tall_out'?tallestId(data):null;
@@ -1208,11 +1216,8 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     const after=d.players.filter(p=>!outs.includes(p.id)).concat(d.mid.agents.filter(p=>ins.includes(p.id)));
     {const e=overCap(after,midCap(d));if(e)return {error:e};}
     d.players=after;d.mid.agents=d.mid.agents.filter(p=>!ins.includes(p.id));d.mid.used+=outs.length;
-    // the line-up: whoever left is replaced by the best of the rest, so the team is never short
-    enforceRule(d,lg.rule);const avail=rule=>d.players.filter(p=>!(rule==='tall_out'&&tallestId(d)===p.id));
-    for(const p of [...avail(lg.rule)].sort((a,b)=>rating(b)-rating(a))){if(d.starters.length>=3)break;if(!d.starters.includes(p.id)&&!d.subs.includes(p.id))d.starters.push(p.id);}
-    for(const p of [...avail(lg.rule)].sort((a,b)=>rating(b)-rating(a))){if(d.subs.length>=2)break;if(!d.starters.includes(p.id)&&!d.subs.includes(p.id))d.subs.push(p.id);}
-    if(!d.ball||!d.starters.includes(d.ball))d.ball=d.starters.slice().map(id=>byId(d,id)).sort((a,b)=>b.sh-a.sh)[0].id;
+    // the line-up: the free agent takes the place of the one let go (his spot, playing time, star role, star order)
+    handOver(d,outs,ins);enforceRule(d,lg.rule);
     cleanMins(d);row.pub={...row.pub,sv:squadValue(d.players)};dirty=true;
   }else if(a==='kit'){   // the team's two colours and its badge; may be changed at any time, it changes nothing in a match
     const k=cleanKit(req.kit);if(!k)return {error:'Pick two different colours and a badge (up to three letters or digits for your own).'};if(!badgeFit(k.t))return {error:'Those letters are not allowed on a badge.'};
@@ -1249,6 +1254,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
       if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!agents.some(p=>p.id===id)))return {error:'bad swap'};
       {const after=d.players.filter(p=>!outs.includes(p.id)).concat(agents.filter(p=>ins.includes(p.id)));const e=overCap(after,capOf(d,true));if(e)return {error:e};}   // the window cap
       d.players=d.players.filter(p=>!outs.includes(p.id)).concat(agents.filter(p=>ins.includes(p.id)));
+      handOver(d,outs,ins);   // the newcomer takes the place of the one let go, as at the mid-season window
     }
     d.agents=[];if(d.final)d.final.seen=true;row.pub={...row.pub,sv:squadValue(d.players)};
     if(out)d.vote=null;
