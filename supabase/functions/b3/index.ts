@@ -1246,7 +1246,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='9474b322';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='8c67ba9c';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1315,13 +1315,23 @@ const inDiv=(rows,no,d)=>rows.filter(t=>divOf(t,no)===d).length;
 // the ladder for the next league from the final tables, division by division (each in its final order): a list of team ids
 const movesBetween=(upper,lower)=>Math.min(CFG.DIV_MOVE,Math.floor(upper/2),Math.floor(lower/2));
 // `counts`: how many managers count in each division (inSeason)
-function ladderOf(tables,counts){const ts=tables.map(t=>[...t]),out=[];
+// Who goes up (Harry, 14 Dec 2026): the play-offs' final four of a lower division, the champion first, then the other finalist,
+// then the two beaten semi-finalists by their regular-season place; fewer only in a very small division (the champion first).
+// While the play-offs run, `upIds` gives the teams known to go up so far (for the ▲ in the table).
+function upIds(cup,ids,cnt){if(!cup||!cnt)return [];const S=cup.series,at=id=>{const i=ids.indexOf(id);return i<0?1e9:i;};
+  if(S.f&&S.f.win)return [S.f.win,S.f.lose,...[S.s1,S.s2].filter(Boolean).map(s=>s.lose).filter(Boolean).sort((a,b)=>at(a)-at(b))].filter(Boolean).slice(0,cnt);
+  if(cnt<4)return [];const four=new Set();for(const k of ['s1','s2','f'])if(S[k]){if(S[k].hi)four.add(S[k].hi);if(S[k].lo)four.add(S[k].lo);}return [...four];}
+// at the end of a league: the final four, filled up from the table only if there were no play-offs to speak of
+function upFinal(cup,tbl,cnt){const ids=tbl.map(t=>t.id),u=upIds(cup,ids,cnt);for(const id of ids){if(u.length>=cnt)break;if(!u.includes(id))u.push(id);}return u.slice(0,cnt);}
+// `ups[k]`: the ids that go up from division k (in order); without it, the first of the table (the rule until 14 Dec 2026)
+function ladderOf(tables,counts,ups){const ts=tables.map(t=>[...t]),out=[];
   // how many swap between division k and k+1: DIV_MOVE, fewer only in a very small division
   const sw=k=>movesBetween(counts[k],counts[k+1]);
-  for(let k=0;k<ts.length;k++){const up=k>0?sw(k-1):0,down=k<ts.length-1?sw(k):0,t=ts[k];
-    const stay=t.slice(up,t.length-down);
+  const upOf=k=>k>0?(ups&&ups[k]?ups[k]:ts[k].slice(0,sw(k-1)).map(t=>t.id)):[];
+  for(let k=0;k<ts.length;k++){const down=k<ts.length-1?sw(k):0,t=ts[k],goUp=new Set(upOf(k));
+    const rest=t.filter(x=>!goUp.has(x.id)),stay=rest.slice(0,rest.length-down);   // going up comes first: a team in the final four never goes down
     out.push(...stay);
-    if(down){out.push(...ts[k+1].slice(0,down));out.push(...t.slice(t.length-down));}}   // the promoted first, then the relegated
+    if(down){out.push(...upOf(k+1).map(id=>ts[k+1].find(x=>x.id===id)).filter(Boolean));out.push(...rest.slice(rest.length-down));}}   // the promoted first, then the relegated
   return out.map(t=>t.id);}
 // the divisions as they stand in league `no`: [{d, rows}] for the given rows (one group, d = 1, when divisions are off or nobody is placed)
 function divGroups(no,rows){
@@ -1990,8 +2000,10 @@ async function runMatchday(store,lg,now){
     const g1=groups[0],champId=g1.champId,champ=g1.champ,top=g1.top;
     // promotion and relegation: the first DIV_MOVE of a division go up, the last DIV_MOVE go down (fewer in a very small division)
     const sw=k=>k>=0&&k<groups.length-1?movesBetween(groups[k].cnt,groups[k+1].cnt):0;
-    const moveOf=id=>{if(!divsNow)return null;const k=groups.findIndex(g=>g.tbl.some(t=>t.id===id));if(k<0)return null;const p=placeOf(id),n=groups[k].tbl.length;
-      return k>0&&p<=sw(k-1)?'up':p>n-sw(k)?'down':null;};
+    // up: the final four of a lower division's play-offs (14 Dec 2026); down: the last of the regular-season table, the final four left out
+    const ups=groups.map((g,k)=>k>0?upFinal(fin&&fin[divsNow?cupOf(g.d):'t'],g.tbl,sw(k-1)):[]);
+    const moveOf=id=>{if(!divsNow)return null;const k=groups.findIndex(g=>g.tbl.some(t=>t.id===id));if(k<0)return null;if(ups[k].includes(id))return 'up';
+      const rest=groups[k].tbl.filter(t=>!ups[k].includes(t.id)),j=rest.findIndex(t=>t.id===id);return sw(k)&&j>=rest.length-sw(k)?'down':null;};
     // managers who played part of this league and then went away get their place recorded too
     const all=(await store.allTeams()).map(t=>map.get(t.id)||t);
     const away=all.filter(t=>!map.has(t.id)&&t.league_no===lg.no&&t.w+t.l>0);
@@ -2016,7 +2028,7 @@ async function runMatchday(store,lg,now){
     const taken=await takenNames(store,true);const fresh=(n,avoid)=>{const ps=n===14?fairPool([...taken,...(avoid||[])],CAP):newPlayers(n,[...taken,...(avoid||[])]);for(const p of ps)taken.add(p.n);return ps;};   // new players never repeat a name in the league; a pool of fourteen is always draftable under the cap
     // the ladder for the next league's divisions (from the end of the Winter League on: Winter is the qualifier). A team whose
     // manager has not been seen for DIV_IDLE_DAYS goes after everyone, with the newcomers.
-    const ladder=divOn(lg.no+1)?new Map(ladderOf(groups.map(g=>g.tbl),groups.map(g=>g.cnt)).map((id,i)=>[id,i])):null;
+    const ladder=divOn(lg.no+1)?new Map(ladderOf(groups.map(g=>g.tbl),groups.map(g=>g.cnt),divsNow?ups:null).map((id,i)=>[id,i])):null;
     const idleBefore=now-CFG.DIV_IDLE_DAYS*DAY_MS-(P?Math.ceil(CFG.PO_DAYS/3)*7*DAY_MS:0);   // the play-off weeks do not count
     for(const t of [...humans,...away]){
       const place=placeOf(t.id),g=gOf(t.id)||g1,of=g.tbl.length,dv=divsNow?g.d:null;
@@ -2161,6 +2173,8 @@ async function makeView(store,row,lg,now,extra){
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no))),myDiv=divsNow?divOf(row,lg.no):0;
   let tbl=(groups.find(g=>g.d===myDiv)||groups[0]).tbl;
   const pv=await poView(store,lg,tbl,row);
+  // during the play-offs: every division's brackets, for who is known to go up (14 Dec 2026)
+  const cupsAll=divsNow&&pv.info&&pv.info.day>0?poState(groups.flatMap(g=>g.tbl),await store.leagueResults(lg.no),lg.no):null;
   if(pv.info&&pv.info.cups)tbl=[...tbl].sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));   // after the regular season: the final order, head-to-head included
   let opp=null;
   if(row.next_opp){const o=await store.teamById(row.next_opp);
@@ -2175,7 +2189,7 @@ async function makeView(store,row,lg,now,extra){
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
-    div:divsNow?(myDiv||null):null,divs:divsNow?groups.map(g=>({d:g.d,n:g.tbl.length,cnt:inSeason(lg,g.tbl),table:g.d===(myDiv||groups[0].d)?null:g.tbl.slice(0,300).map(tRow)})):null,   // divisions: every division's table, mine is `table`
+    div:divsNow?(myDiv||null):null,divs:divsNow?groups.map((g,k)=>({d:g.d,n:g.tbl.length,cnt:inSeason(lg,g.tbl),up:k>0&&cupsAll?upIds(cupsAll[cupOf(g.d)],g.tbl.map(t=>t.id),movesBetween(inSeason(lg,groups[k-1].tbl),inSeason(lg,g.tbl))):[],table:g.d===(myDiv||groups[0].d)?null:g.tbl.slice(0,300).map(tRow)})):null,   // divisions: every division's table, mine is `table`
     ...(extra||{})};
 }
 
