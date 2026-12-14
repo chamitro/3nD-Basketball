@@ -511,7 +511,8 @@ function boxOf(X){
   const T=X.T,first=(X.start||[]).map(id=>byId(T,id)).filter(Boolean);
   const named=[...(T.starters||[]),...(T.subs||[])].map(id=>byId(T,id)).filter(p=>p&&!first.includes(p));
   const extra=T.players.filter(p=>!first.includes(p)&&!named.includes(p)&&X.st[p.id]&&X.st[p.id].min>0);
-  return [...first,...named,...extra].map(p=>{const s=X.st[p.id];return s?[p.id,p.n,s.min,s.pts,s.fgm,s.fga,s.m3,s.a3,s.reb,s.stl,s.to,s.dg,s.da]:null;}).filter(Boolean);
+  // box rows: [13], [14] = shots made and taken in crunch time (since 14 Dec 2026)
+  return [...first,...named,...extra].map(p=>{const s=X.st[p.id];return s?[p.id,p.n,s.min,s.pts,s.fgm,s.fga,s.m3,s.a3,s.reb,s.stl,s.to,s.dg,s.da,s.lateM||0,s.lateA||0]:null;}).filter(Boolean);
 }   // an average ball handler: height, speed (as -1..1) and tiredness
 function playMatch(A,B,ruleKey){
   const rule=ruleKey;
@@ -619,7 +620,7 @@ function playMatch(A,B,ruleKey){
     if(shooter.temp==='fighter'&&shooter.mood==='angry')pm+=0.08;   // a fighter shoots better when angry (0.11 until 14 Nov 2026: challenging a fighter was worth more than any other talk, and trash talk at fighters cost the sender 11 points; Harry: unfair)
     if(late){if(shooter.mood==='happy'||shooter.mood==='cool')pm+=0.04;if(shooter.mood==='nervous'&&!shooter.clutch)pm-=0.08;if(shooter.temp==='showoff')pm+=0.04;if(shooter.clutch)pm+=GIFT.clutch;}   // a clutch player rises in crunch time and never freezes
     if(O.poGame&&shooter.biggame)pm+=GIFT.big;   // a big-game player in a play-off game   // a proud player rises to the big moment (narcissism and performance under pressure)
-    sst.fga++;if(three)sst.a3++;const dst=D.st[def.id];dst.dg++;
+    sst.fga++;if(three)sst.a3++;if(late)sst.lateA=(sst.lateA||0)+1;const dst=D.st[def.id];dst.dg++;   // lateA: shots taken in crunch time (14 Dec 2026, shown under the box score)
     if(R()<clamp(pm,0.05,0.9)){dst.da++;
       let pts=three?(rule==='three5'?5:rule==='paint'?2:3):(rule==='paint'?3:2);
       if(rule==='three5'&&three)O.rb+=2;if(rule==='paint'&&!three)O.rb+=1;
@@ -1145,7 +1146,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='cb477701';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='cce9d588';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match

@@ -389,7 +389,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.13-2319"></script>
+<script src="engine.js?v=2026.12.14-0908"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -663,7 +663,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.13-2319';   // stamped by build.py
+const APP_VERSION='2026.12.14-0908';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1698,7 +1698,7 @@ function renderHelp(){
   <tr><td>Joker</td><td>Joke, Praise, Comfort</td><td>fun; 2 quiet matches</td><td>Demand more, Shout, Give space</td></tr></table>
   <p class="small">Which trash-talk line rattles or fires up each character: section 9. It follows these same reactions.</p>
   <h4><i>2</i>Players: gifts, age, height and build</h4>
-  <p><b>Hidden gifts.</b> About one player in twelve is <b>clutch</b>: in <b>crunch time</b> (the last fifth of a match, about the last four minutes, with the teams 8 points or less apart) he shoots clearly better and never freezes, not even when anxious. About one in twelve is a <b>big-game player</b>: he shoots better in the play-offs. Nobody can see a gift, not even in the draft; the match report tells who made shots in crunch time, so over a few close games you find out who is clutch, and a big-game player shows it in the play-offs' box scores. A gifted player who also has a touch from outside, or a body that hardly ever breaks, is a real talent.</p>
+  <p><b>Hidden gifts.</b> About one player in twelve is <b>clutch</b>: in <b>crunch time</b> (the last fifth of a match, about the last four minutes, with the teams 8 points or less apart) he shoots clearly better and never freezes, not even when anxious. About one in twelve is a <b>big-game player</b>: he shoots better in the play-offs. Nobody can see a gift, not even in the draft; under the box score a line shows everyone who made two or more shots in crunch time, and of how many, so over a few close games you find out who is clutch, and a big-game player shows it in the play-offs' box scores. A gifted player who also has a touch from outside, or a body that hardly ever breaks, is a real talent.</p>
   <p><b>Age.</b> Every player has an age, shown on the card and in the draft: most are between 21 and 29, a few are young (18 to 20) and a few are veterans (30 to 34). Old hands have been around: most of them are over 30. One year is four leagues, Winter, Spring, Summer and Autumn: everybody turns a year older at the start of each Winter League. Age matters in three ways:</p>
   <ul><li><b>Young players are easier to move.</b> Your talks, half-time talks and the other side's trash talk all reach them more often, and a good talk lifts them a little more: an 18-year-old reacts about a quarter more than a 25-year-old. Older players have heard it all: a 30-year-old reacts about a fifth less, a 34-year-old about a third less, and a talk sometimes just gets a nod, for better and for worse.</li>
   <li><b>Young players get their energy back faster</b> between matches: each year under 25 adds 2% to what they get back (an 18-year-old about 14% more), each year over 25 takes 2%, down to 10% less from 30 on.</li>
@@ -1981,7 +1981,9 @@ function boxHtml(box,label,fold){
   const row=r=>r[2]?`<tr><td>${esc(r[1])}</td><td>${Math.round(100*r[2]/tot)}%</td><td><b>${r[3]}</b></td><td>${r[4]}/${r[5]}</td><td>${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[11]?(r[11]-r[12])+'/'+r[11]:'–'}</td></tr>`
     :`<tr><td>${esc(r[1])}</td><td class="dnp" colspan="8">did not play</td></tr>`;
   const t=`<div style="overflow-x:auto"><table class="box"><thead><tr><th>${label}</th><th title="share of the match on the court">On</th><th>Pts</th><th title="shots made of taken">Shots</th><th title="threes made of taken">3s</th><th title="rebounds">Reb</th><th title="steals">Stl</th><th title="ball losses">Lost</th><th title="shots they guarded that missed, of shots guarded">Stops</th></tr></thead><tbody>${box.map(row).join('')}</tbody></table></div>`;
-  return fold?`<details class="boxd"><summary>${label}: the numbers</summary>${t}</details>`:t;
+  const cr=box.filter(r=>(r[13]||0)>=2).sort((a,b)=>b[13]-a[13]);   // crunch time (14 Dec 2026): everyone who made two or more, and of how many
+  const c=cr.length?`<div class="small" style="margin:4px 0 0"><b>Crunch time</b> (the last minutes, 8 points or less apart): ${cr.map(r=>`${esc(r[1])} ${r[13]} of ${r[14]}`).join(', ')}.</div>`:'';
+  return fold?`<details class="boxd"><summary>${label}: the numbers</summary>${t}${c}</details>`:t+c;
 }
 function repLines(r){return (r.pros||[]).map(x=>`<div class="chk g"><i>+</i><span>${esc(x)}</span></div>`).join('')+(r.cons||[]).map(x=>`<div class="chk b"><i>−</i><span>${esc(x)}</span></div>`).join('');}
 async function loadRound(pos){
