@@ -745,12 +745,12 @@ async function runMatchday(store,lg,now){
       // trash talk, as the manager hears of it (the sender's ban starts now, a ban served this match ends)
       const sent=trash[X===A?'a':'b'],got=trash[X===A?'b':'a'],who=a=>a.length?a.join(', ')+(a.length>1?' were':' was'):'';
       if(got)lines.unshift(`Before the match ${got.by} trash-talked you: "${got.line}" ${got.rattled.length?who(got.rattled)+' rattled. ':''}${got.fired.length?who(got.fired)+' fired up. ':''}${!got.rattled.length&&!got.fired.length?'Nobody cared.':''}`.trim());
-      if(sent)lines.unshift(`Your trash talk: "${sent.line}" ${sent.rattled.length?who(sent.rattled)+' rattled. ':''}${sent.fired.length?who(sent.fired)+' fired up. ':''}${!sent.rattled.length&&!sent.fired.length?'Nobody cared. ':''}You are banned for the next match: no talks with your players, no half-time talk.`);
+      if(sent)lines.unshift(`Your trash talk: "${sent.line}" ${sent.rattled.length?who(sent.rattled)+' rattled. ':''}${sent.fired.length?who(sent.fired)+' fired up. ':''}${!sent.rattled.length&&!sent.fired.length?'Nobody cared. ':''}${CFG.TRASH_BAN||!isSeasonal(lg.no)?'You are banned for the next match: no talks with your players, no half-time talk.':''}`.trim());   // 14 Dec 2026: no ban in a season league, so no word of one
       if(!X.is_house){if(wasBanned[X===A?'a':'b']){X.data.ban=0;X.data.banFor=null;}if(sent&&(CFG.TRASH_BAN||!isSeasonal(lg.no))){X.data.ban=1;X.data.banFor=Y.name;}if(sent)X.data.trashUsed={lg:lg.no,key:ps?'p'+ps.c+ps.s:weekKey(playedAt)};}   // the sender is banned for the next match (Harry, 22 Nov 2026: the ban stays)
       // the half-time as everybody may read it: score, the order that fired (with the player's name), what was left for the other cases
       const leftWords=o=>{if(!o)return null;const a=[orderWords(o,X.data),o.talk?'talk: '+TONE_LABEL[o.talk].toLowerCase():''].filter(Boolean);return a.length?a.join(' + '):null;};
       const half=xs.half?{us:xs.half.us,them:xs.half.them,cond:xs.half.cond,order:xs.half.order,who:xs.half.pid?(byId(X.data,xs.half.pid)||{}).n||null:null,talk:xs.half.talk||null,
-        left:mine.orders?Object.fromEntries(ORDER_KEYS.map(w=>[w,leftWords(mine.orders[w])])):null}:null;
+        left:mine.orders?1:null}:null;   // 14 Dec 2026: only whether orders were set; until then all three orders went into the public record (a rival could read them)
       let moves=[];
       if(X.is_house)energyAfter(X.data,xs);   // the computer team tires like everyone else
       if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score);weekReset(X.data,false);
@@ -906,6 +906,8 @@ async function runMatchday(store,lg,now){
   return lg;
 }
 
+// a match's half-time as others may see it: never the orders set for the other cases (records before 14 Dec 2026 still hold them)
+const halfOut=h=>h?{...h,left:h.left?1:null}:null;
 function checkPlan(data,req,rule){
   const ids=new Set(data.players.map(p=>p.id));
   const out=rule==='tall_out'?tallestId(data):null;
@@ -969,7 +971,7 @@ async function makeView(store,row,lg,now,extra){
     if(o){const top=[...o.data.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3).map(p=>p.id);
       const st=(o.pub.st||[]).filter(id=>o.data.players.some(p=>p.id===id));
       opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),
-        starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep||null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
+        starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep?{...o.pub.rep,half:halfOut(o.pub.rep.half)}:null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final,po:pv.info},
@@ -993,7 +995,7 @@ async function teamView(store,lg,req){
   const L=Number.isInteger(req.league)&&req.league>0&&req.league<lg.no?req.league:lg.no;   // an ended league: its season while its matches are kept (a week, SQL 6)
   const t=await store.teamById(id);if(!t||(L===lg.no&&t.league_no!==lg.no&&!t.is_house))return {error:'No such team in this league.'};
   const fin=L<lg.no&&lg.final&&lg.final.no===L&&(lg.final.table||[]).find(x=>x.id===t.id);if(L<lg.no&&!fin)return {error:'That league\'s season is no longer kept.'};
-  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
+  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:halfOut(d&&d.half),trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
   const rows=await store.teamMatches(L,t.id);
   if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
@@ -1010,7 +1012,7 @@ async function roundView(store,req){
   const rows=(await store.roundMatches(L,M,ROUND_MAX+1)).filter(m=>!(m.detail&&m.detail.hh));   // not the matches between two computer teams
   if(!rows.length)return {none:true,league:L,match:M};
   const pos=x=>x?{league:x.league_no,match:x.match_no}:null;
-  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:(d&&d.half)||null,trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
+  const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:halfOut(d&&d.half),trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
   const d0=rows[0].detail||{};
   const plain=rows.find(m=>!(m.detail&&m.detail.po))||rows[0];   // on a play-off day the series have their own rules: the day's rule is the friendlies'
   return {league:L,match:M,name:d0.lname||'League '+L,rule:plain.rule,at:d0.at||null,more:rows.length>ROUND_MAX,
