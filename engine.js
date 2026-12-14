@@ -16,13 +16,34 @@ const usedNames=new Set();
 const FIRST=['Biff','Noodle','Gus','Pickles','Dorian','Waldo','Tibbs','Moxie','Sully','Ziggy','Bubba','Fergus','Mabel','Otis','Pip',
   'Rufus','Bertie','Clem','Doris','Fifi','Gertie','Hank','Iggy','Lulu','Mungo','Nell','Ozzie','Percy','Rocco','Stan',
   'Vinnie','Wanda','Chuck','Dudley','Edna','Floyd','Gladys','Hector','Jasper','Lenny','Nigel','Olive','Reggie','Sid','Trudy',
-  'Wilbur','Crumpet','Muffin','Taco','Pudding','Biscuit','Sprout','Waffles','Nugget','Bean','Dotty','Fizz','Gumbo','Tater','Yolanda'];
+  'Wilbur','Crumpet','Muffin','Taco','Pudding','Biscuit','Sprout','Waffles','Nugget','Bean','Dotty','Fizz','Gumbo','Tater','Yolanda',
+  // 14 Dec 2026 (Harry): 100 more, from cartoons, films and music
+  'Elvis','Ringo','Fonzie','Scooby','Shaggy','Velma','Daphne','Garfield','Odie','Linus','Popeye','Bluto',
+  'Elmer','Porky','Daffy','Tweety','Sylvester','Taz','Yogi','Fozzie','Kermit','Gonzo','Beaker','Grover',
+  'Elmo','Ernie','Oscar','Homer','Marge','Bart','Ned','Milhouse','Krusty','Patrick','Squidward','Plankton',
+  'Stewie','Cartman','Kenny','Butters','Beavis','Leela','Zoidberg','Ralph','Doug','Arnold','Tommy','Chuckie',
+  'Angelica','Dexter','Courage','Eddy','Bubbles','Buttercup','Mojo','Marvin','Pepe','Speedy','Foghorn','Droopy',
+  'Woody','Jessie','Hamm','Slinky','Mater','Donkey','Fiona','Gizmo','Elliott','Dude','Bluey','Bingo',
+  'Ferdinand','Paddington','Gromit','Wallace','Barnaby','Fester','Gomez','Lurch','Herman','Grandpa','Bongo','Boomer',
+  'Rizzo','Animal','Snuffy','Grumpy','Dopey','Sneezy','Bashful','Sleepy','Pongo','Bolt','Mushu','Abu',
+  'Rajah','Meeko','Flounder','Sebastian'];
 const LAST=['Snodgrass','Wobbles','Puddlefoot','Bumblesby','Noodleman','Picklesby','Waddleton','Wigglesby','Butterfoot','Pumpkinson',
   'McWobble','Fizzwick','Gobbleton','Snorkel','Puddingham','Muddlesby','Grumbleton','Bottomley','Sniffles','Wonkers',
   'Doodle','Fumbleton','Twiddle','Crumbsby','Jellybean','Pillowfort','Moonsock','Wafflesby','Toadley','Bogsworth',
   'Plopsby','Squishy','Burpington','Snoozle','Tumbleweed','Gigglesby','Hiccupson','Sockless','Bananas','Fiddlewick',
   'Honkwell','Quackers','Mumbles','Scramble','Bumbleford','Parsnip','Turnipseed','Spudsworth','Cabbage','Noodlehead',
-  'Fuzzbucket','Lollipop','Kerfuffle','Hullabaloo','Brouhaha','Malarkey','Shenanigan','Rigmarole','Gobbledy','Dumpling'];
+  'Fuzzbucket','Lollipop','Kerfuffle','Hullabaloo','Brouhaha','Malarkey','Shenanigan','Rigmarole','Gobbledy','Dumpling',
+  // 14 Dec 2026 (Harry): 100 more
+  'Swishbottom','Dunkerdoo','Hoopsalot','Bricksby','Airballson','Reboundski','Jumpshottle','Layupski','Crossover','Buzzerbeater',
+  'Alleyoopsy','Dribbleton','Slamwich','Backboardly','Rimrattle','Hookshotte','Fadeaway','Boxout','Bankshotte','Rockenroll',
+  'Discoball','Moonwalker','Stardust','Funkytown','Boogaloo','Bebop','Hootenanny','Kazoo','Banjo','Ukulele',
+  'Tambourine','Jukebox','Popcorn','Blockbuster','Cliffhanger','Sequel','Montage','Wafflecone','Jellyroll','Meatball',
+  'Marshmallow','Cupcake','Bubblegum','Pancake','Sausage','Pickleback','Noodlesoup','Spaghetti','Meatloaf','Custard',
+  'Crumble','Gravyboat','Biscotti','Fondue','Pretzel','Strudel','Burrito','Nachos','Guacamole','Doughnut',
+  'Popover','Snickerdoodle','Gingersnap','Butterscotch','Fudgeworth','Toffeenose','Jellyfish','Wombat','Platypus','Narwhal',
+  'Flamingo','Kangaroo','Walrus','Hedgehog','Pelican','Llama','Gerbil','Hamsterdam','Moosejaw','Goosebump',
+  'Wigwam','Zigzag','Yo-Yo','Hokeypokey','Fiddlesticks','Hodgepodge','Whirligig','Thingamabob','Doohickey','Gizmondo',
+  'Whatchamacallit','Lickety','Flapjack','Bamboozle','Skedaddle','Lollygag','Gobsmack','Hullabaloon','Razzmatazz','Dillydally'];
 const LEGENDS=[['Donnie Darkio','Darkio'],['Donnie Dunko','Dunko'],['Dunk Skywalker','Skywalker'],['Hoop Solo','Solo'],['Darth Dribbler','Darth'],
   ['Forrest Dunk','Forrest'],['Rocky Rebound','Rocky'],['Indiana Hoops','Indiana'],['Marty McDunk','McDunk'],['Jack Sparrowball','Sparrowball'],
   ['Ferris Brickler','Ferris'],['Obi-Wan Swishobi','Obi-Wan'],['Hoopy Gilmore','Gilmore'],['Napoleon Dunkamite','Napoleon'],['Edward Swishorhands','Edward'],
@@ -41,7 +62,28 @@ const LEGENDS=[['Donnie Darkio','Darkio'],['Donnie Dunko','Dunko'],['Dunk Skywal
   ['Willy Wonkashot','Wonkashot'],['Mary Hoppins','Hoppins'],['Jack Dunkson','Dunkson'],['William Wallball','Wallball'],['Count Dunkula','Dunkula'],
   ['Captain Kirkshot','Kirkshot'],['Mister Spockball','Spockball'],['Kung Fu Pandunk','Pandunk'],['Katniss Everdunk','Everdunk'],['Mrs Doubtswish','Doubtswish'],
   ['Frankendunk','Frankendunk'],['Jaws Rebound','Jaws'],['Smeagol Swish','Smeagol'],['Goose Bounce','Goose'],['Daniel Layusso','Layusso'],
-  ['Ron Weaslam','Weaslam'],['The Ghostblocker','Ghostblock']];
+  ['Ron Weaslam','Weaslam'],['The Ghostblocker','Ghostblock'],
+  // 14 Dec 2026 (Harry): 100 more legends
+  ['Boba Fettball','Fettball'],['R2 Dunk2','R2'],['Mace Swindu','Swindu'],['Padme Amidunk','Amidunk'],['Qui-Gon Jinkshot','Qui-Gon'],
+  ['General Grievhoops','Grievhoops'],['Emperor Palpadunk','Palpadunk'],['Saruman the Swish','Saruman'],['Draco Malfloy','Malfloy'],['Sirius Blackboard','Sirius'],
+  ['Luna Lovedunk','Lovedunk'],['Neville Longshot','Neville'],['Dobby Dribbles','Dobby'],['Voldedunk','Voldedunk'],['Bruce Bankner','Bankner'],
+  ['Natasha Romadunk','Romadunk'],['Steve Rimgers','Rimgers'],['Wanda Maxidunk','Maxidunk'],['Groot Shot','Groot'],['Rocket Rebounder','Rocket'],
+  ['Drax the Dunker','Drax'],['Star-Lord Layup','Star-Lord'],['Black Panthoop','Panthoop'],['Doctor Strangeshot','Strange'],['Ant-Man Alleyoop','Ant-Man'],
+  ['Wade Wilsonball','Wilsonball'],['Joker Jumpshot','Joker'],['Harley Hoopinn','Hoopinn'],['Alfred Pennydunk','Pennydunk'],['Wonder Hooper','Wonder'],
+  ['Aquadunk','Aquadunk'],['Lex Luthoop','Luthoop'],['Nemo Netfinder','Nemo'],['Dory Dribblefin','Dory'],['Lightning McQueenshot','McQueen'],
+  ['Rapunzunk','Rapunzunk'],['Moana Waveshot','Moana'],['Maui Megadunk','Maui'],['Stitch Swish','Stitch'],['Baloo Bounce','Baloo'],
+  ['Mowgli Hoops','Mowgli'],['Scar Swipe','Scar'],['Pumbaa Pivot','Pumbaa'],['Timon Tipoff','Timon'],['Ursula Undunk','Ursula'],
+  ['Cruella de Swish','Cruella'],['Hercudunk','Hercudunk'],['Mike Wazadunk','Wazadunk'],['Wall-E Ballie','Wall-E'],['Mr Incredunk','Incredunk'],
+  ['Ellen Ripdunk','Ripdunk'],['Sarah Connorshot','Connorshot'],['Tyler Durdunk','Durdunk'],['The Dunk Abides','Abides'],['Gozer the Goaltender','Gozer'],
+  ['Slimer Swish','Slimer'],['Stay Puft Rebound','Puft'],['Beetledunk','Beetledunk'],['Freddy Kruegdunk','Kruegdunk'],['Wolverhoop','Wolverhoop'],
+  ['Professor X-Over','X-Over'],['Magneto Swish','Magneto'],['Mothra Rebound','Mothra'],['Homer Slampson','Slampson'],['Bart Swishson','Swishson'],
+  ['Scooby Dunk','Scooby Dunk'],['Fred Flintshot','Flintshot'],['Barney Rubbleball','Rubbleball'],['George Jetsonball','Jetsonball'],['SpongeBob Squareshot','SpongeBob'],
+  ['Patrick Starshot','Starshot'],['Bugs Bunnyhop','Bunnyhop'],['Road Runner Rebound','Road Runner'],['Wile E Coyshot','Coyshot'],['Tom Catshot','Catshot'],
+  ['Jerry Mousedunk','Mousedunk'],['Popeye Powerdunk','Powerdunk'],['Garfield Lasagnashot','Lasagna'],['Charlie Brownball','Brownball'],['Kermit the Swish','Kermit'],
+  ['Miss Piggyback','Piggyback'],['Big Bird Rebound','Big Bird'],['Megadunktron','Megadunk'],['He-Man Hoops','He-Man'],['Skeledunk','Skeledunk'],
+  ['Johnny Bravoball','Bravo'],['Dexter Labshot','Labshot'],['Rick Slamchez','Slamchez'],['Morty Smithshot','Morty'],['Bender Bendunk','Bender'],
+  ['Peter Griffinball','Griffinball'],['Pinky Brainball','Brainball'],['Ziggy Stardunk','Stardunk'],['Major Tomshot','Major Tom'],['Sgt Pepperdunk','Pepper'],
+  ['Eleanor Rigbounce','Rigbounce'],['Johnny B Dunk','B Dunk'],['Bohemian Rhapsodunk','Rhapsodunk'],['Tiny Dancer Dunk','Tiny Dancer'],['Roxanne Rebound','Roxanne']];
 const LEGEND_ODDS=0.2,RECENT_LAST=[];
 function makeName(){
   if(R()<LEGEND_ODDS){const free=LEGENDS.filter(l=>!usedNames.has(l[0]));if(free.length){const n=pick(free)[0];usedNames.add(n);return n;}}
