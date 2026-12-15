@@ -392,7 +392,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.14-1509"></script>
+<script src="engine.js?v=2026.12.15-0941"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -668,7 +668,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.14-1509';   // stamped by build.py
+const APP_VERSION='2026.12.15-0941';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -937,7 +937,7 @@ function toon(c,p,x,y,s,t,o){
   if(hairy)hairBack(c,p,Q,s,t,lw,KA,KB,HC);
   // arms
   const armY=top+H*sq*0.55;const L=24*s;
-  const arm=(d,ang,len)=>{const ax=bx+d*W*0.47,ay=armY;const ex=ax+Math.cos(ang)*len*d,ey=ay+Math.sin(ang)*len;c.beginPath();c.moveTo(ax,ay);c.quadraticCurveTo(ax+d*len*0.6,ay+len*0.1,ex,ey);c.stroke();if(p.acc===2||p.acc===3){const wx=lerp(ax,ex,0.72)+d*len*0.07,wy=lerp(ay,ey,0.72);c.fillStyle=KB;c.beginPath();c.arc(wx,wy,3.6*s,0,Math.PI*2);c.fill();c.lineWidth=lw*0.6;c.stroke();c.lineWidth=lw;}c.fillStyle=p.col;c.beginPath();c.arc(ex,ey,5.5*s,0,Math.PI*2);c.fill();c.stroke();return [ex,ey];};
+  const arm=(d,ang,len)=>{const ax=bx+d*W*0.47,ay=armY;const ex=ax+Math.cos(ang)*len*d,ey=ay+Math.sin(ang)*len;c.beginPath();c.moveTo(ax,ay);c.quadraticCurveTo(ax+d*len*0.6,ay+len*0.1,ex,ey);c.stroke();armInk(c,p,d,ax,ay,ax+d*len*0.6,ay+len*0.1,ex,ey,lw,s);if(p.acc===2||p.acc===3){const wx=lerp(ax,ex,0.72)+d*len*0.07,wy=lerp(ay,ey,0.72);c.fillStyle=KB;c.beginPath();c.arc(wx,wy,3.6*s,0,Math.PI*2);c.fill();c.lineWidth=lw*0.6;c.stroke();c.lineWidth=lw;}c.fillStyle=p.col;c.beginPath();c.arc(ex,ey,5.5*s,0,Math.PI*2);c.fill();c.stroke();return [ex,ey];};
   const hasBall=o.ball&&mood!=='happy'&&mood!=='angry'&&mood!=='sad';
   if(mood==='happy'){arm(-1,-1.1+Math.sin(t*10)*0.2,L);arm(1,-1.1-Math.sin(t*10)*0.2,L);}
   else if(mood==='angry'){arm(-1,0.9,L*0.7);arm(1,0.9,L*0.7);}
@@ -974,6 +974,7 @@ function toon(c,p,x,y,s,t,o){
   if(hairy){hairFront(c,p,Q,s,t,lw,KA,KB,HC);if(p.acc===1||p.acc===3){c.save();bodyPath(c,bx,top,W,H*sq,p.shape);c.clip();if(p.acc===1||p.acc===3){c.fillStyle=KB;c.fillRect(bx-W,top+fw*0.1,W*2,6.5*s);c.lineWidth=lw*0.6;c.strokeRect(bx-W,top+fw*0.1,W*2,6.5*s);c.lineWidth=lw;}c.restore();bodyPath(c,bx,top,W,H*sq,p.shape);c.stroke();}}
   else newHats(c,p,Q,s,t,lw,KA,KB);
   wear(c,p,Q,s,t,lw,KA,KB);
+  neckInk(c,p,Q,s,lw);
   if(o.poke<0.7){c.fillStyle='#ffd23f';c.font=`900 ${Math.round(22*s)}px system-ui`;c.textAlign='center';c.lineWidth=lw*0.8;c.strokeText('!',bx+tw*0.55,top-14*s);c.fillText('!',bx+tw*0.55,top-14*s);c.lineWidth=lw;}
   if(tired&&mood!=='nervous'){const k=(t*0.3+p.ph)%1;if(k<0.3){const kk=k/0.3,dx=bx-tw*0.46,dy=top+tw*0.28+kk*22*s;c.fillStyle='#6ec6ff';c.beginPath();c.moveTo(dx,dy-6*s);c.quadraticCurveTo(dx+5*s,dy+3*s,dx,dy+5*s);c.quadraticCurveTo(dx-5*s,dy+3*s,dx,dy-6*s);c.globalAlpha=1-kk*0.7;c.fill();c.stroke();c.globalAlpha=1;}}
   // googly eyes
@@ -1003,6 +1004,7 @@ function toon(c,p,x,y,s,t,o){
     else if(p.cheek===6){c.fillStyle='#ffd43b';c.lineWidth=lw*0.5;c.beginPath();for(let k=0;k<10;k++){const rr=(k%2?0.28:0.62)*erB,a=k*Math.PI/5-Math.PI/2;c.lineTo(bx+cx+Math.cos(a)*rr,cy+erB*0.1+Math.sin(a)*rr);}c.closePath();c.fill();c.stroke();c.lineWidth=lw;}
     else if(p.cheek===7){const x=bx+cx,y=cy+erB*0.1,k=erB*0.55;c.fillStyle='#e03131';c.lineWidth=lw*0.5;c.beginPath();c.moveTo(x,y+k);c.bezierCurveTo(x-k*1.8,y-k*0.2,x-k*0.8,y-k*1.4,x,y-k*0.4);c.bezierCurveTo(x+k*0.8,y-k*1.4,x+k*1.8,y-k*0.2,x,y+k);c.closePath();c.fill();c.stroke();c.lineWidth=lw;}
     else if(p.cheek===8){c.lineWidth=lw*0.7;c.beginPath();c.moveTo(bx-cx-erB*0.35,cy-erB*0.4);c.lineTo(bx-cx+erB*0.35,cy+erB*0.6);for(const k of [0.25,0.55,0.85]){const x=bx-cx-erB*0.35+k*erB*0.7,y=cy-erB*0.4+k*erB;c.moveTo(x-erB*0.2,y+erB*0.12);c.lineTo(x+erB*0.2,y-erB*0.12);}c.stroke();c.lineWidth=lw;}}
+  faceMarks(c,p,Q,lw,s);   // scars, piercings, a tattoo by the eye (15 Dec 2026)
   // glasses, shades, goggles
   if(p.specs>3)newSpecs(c,p,Q,s,lw);
   else if(p.specs){c.lineWidth=lw*0.8;
@@ -1014,7 +1016,7 @@ function toon(c,p,x,y,s,t,o){
     c.beginPath();c.moveTo(bx-ex+erB*1.3,fy);c.lineTo(bx+ex-erB*1.3,fy);c.stroke();c.lineWidth=lw;}
   // a full beard goes under the mouth
   if(p.beard>=5&&p.beard<=7)longBeard(c,p,Q,s,t,lw,KB,HC);
-  if(p.beard===3){c.fillStyle=HC||INK;c.save();bodyPath(c,bx,top,W,H*sq,p.shape);c.clip();c.beginPath();c.ellipse(bx,fy+erB*1.5,fw*0.5,erB*1.9,0,0,Math.PI);c.closePath();c.fill();c.lineWidth=lw*0.6;c.stroke();c.restore();c.lineWidth=lw;}
+  if(p.beard===3){c.fillStyle=HC||INK;c.save();bodyPath(c,bx,top,W,H*sq,p.shape);c.clip();c.beginPath();c.ellipse(bx,fy+erB*1.5,fw*0.5,erB*1.9,0,0,Math.PI);c.closePath();c.moveTo(bx+erB*1.35,fy+erB*1.95);c.ellipse(bx,fy+erB*1.95,erB*1.35,erB*0.85,0,0,Math.PI*2);c.fill('evenodd');c.lineWidth=lw*0.6;c.stroke();c.restore();c.lineWidth=lw;}   // an opening for the mouth (Harry, 15 Dec 2026: a dark beard hid it)
   // mouth
   const er=erB,my=fy+er*1.9;
   c.beginPath();
@@ -1115,6 +1117,7 @@ function smallBeard(c,p,q,s,lw,HC){
 }
 function newSpecs(c,p,q,s,lw){
   const {bx,fw,fy,er,ex}=q,r=er*1.3;c.lineWidth=lw*0.8;
+  if(p.specs>=10){mask(c,p,q,lw);c.lineWidth=lw;return;}
   const arms=ds=>{for(const d of ds){c.beginPath();c.moveTo(bx+d*(ex+r),fy);c.lineTo(bx+d*fw*0.5,fy-er*0.3);c.stroke();}};const bridge=()=>{c.beginPath();c.moveTo(bx-ex+r,fy);c.lineTo(bx+ex-r,fy);c.stroke();};
   if(p.specs===4){for(const d of [-1,1]){c.beginPath();c.rect(bx+d*ex-r,fy-r*0.85,r*2,r*1.7);c.stroke();}arms([-1,1]);}
   if(p.specs===5||p.specs===6){const back=c.globalAlpha;for(const d of [-1,1]){const x=bx+d*ex,k=r*1.12;c.beginPath();if(p.specs===5){c.moveTo(x,fy+k);c.bezierCurveTo(x-k*1.7,fy-k*0.1,x-k*0.8,fy-k*1.35,x,fy-k*0.45);c.bezierCurveTo(x+k*0.8,fy-k*1.35,x+k*1.7,fy-k*0.1,x,fy+k);}else for(let m=0;m<10;m++){const rr=(m%2?0.62:1.28)*r,a=m*Math.PI/5-Math.PI/2;c.lineTo(x+Math.cos(a)*rr,fy+Math.sin(a)*rr);}c.closePath();c.globalAlpha=back*0.45;c.fillStyle=p.specs===5?'#ff6fb5':'#ffd43b';c.fill();c.globalAlpha=back;c.strokeStyle=p.specs===5?'#d6336c':'#e67700';c.lineWidth=lw*1.1;c.stroke();c.strokeStyle=INK;c.lineWidth=lw*0.8;}}
@@ -1123,6 +1126,41 @@ function newSpecs(c,p,q,s,lw){
   if(p.specs===9){for(const d of [-1,1]){c.beginPath();c.rect(bx+d*ex-r,fy-r*0.8,r*2,r*1.6);c.save();c.globalAlpha*=0.5;c.fillStyle=d<0?'#fa5252':'#22b8cf';c.fill();c.restore();c.lineWidth=lw*1.5;c.strokeStyle=INK;c.stroke();c.strokeStyle='#fff';c.lineWidth=lw*0.6;c.stroke();c.strokeStyle=INK;c.lineWidth=lw*0.8;}arms([-1,1]);}
   c.lineWidth=lw;
 }
+// ── scars, masks, piercings, tattoos (Harry, 15 Dec 2026): looks only
+const INKT='#2f5d9b',METAL='#e9ecef';   // tattoo ink, a piercing's metal
+const ring=(c,x,y,r,a0,a1,ccw,lw)=>{for(const [col,w] of [[INK,lw*1.5],[METAL,lw*0.7]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,r,a0,a1,ccw);c.stroke();}};   // a ring: dark edge, light metal
+function mask(c,p,q,lw){const {bx,fw,fy,er,ex}=q,w=fw*0.5,hole=er*1.12;
+  const shape=()=>{c.beginPath();if(p.specs===12){c.moveTo(bx-w*1.02,fy-er*1.1);c.quadraticCurveTo(bx,fy-er*1.6,bx+w*1.02,fy-er*1.1);c.quadraticCurveTo(bx+w*1.05,fy+er*1.3,bx+er*0.6,fy+er*1.15);
+      c.quadraticCurveTo(bx,fy+er*0.7,bx-er*0.6,fy+er*1.15);c.quadraticCurveTo(bx-w*1.05,fy+er*1.3,bx-w*1.02,fy-er*1.1);}
+    else{c.moveTo(bx-w*0.98,fy-er*1.9);c.quadraticCurveTo(bx,fy-er*2.4,bx+w*0.98,fy-er*1.9);c.lineTo(bx+w*0.95,fy+er*0.6);c.quadraticCurveTo(bx+w*0.6,fy+er*1.4,bx+er*0.5,fy+er*1.55);
+      c.lineTo(bx,fy+er*1.75);c.lineTo(bx-er*0.5,fy+er*1.55);c.quadraticCurveTo(bx-w*0.6,fy+er*1.4,bx-w*0.95,fy+er*0.6);c.closePath();}
+    for(const d of [-1,1]){c.moveTo(bx+d*ex+hole,fy);c.arc(bx+d*ex,fy,hole,0,Math.PI*2);}};
+  c.save();shape();
+  if(p.specs===10){c.fillStyle='rgba(255,255,255,.38)';c.fill('evenodd');}else{c.fillStyle=p.specs===11?'#1d1b22':'#e03131';c.fill('evenodd');}
+  c.lineWidth=lw*0.7;c.strokeStyle=INK;c.stroke();
+  if(p.specs===10){c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=lw*0.5;c.beginPath();c.moveTo(bx-w*0.7,fy-er*1.5);c.lineTo(bx-w*0.45,fy-er*1.7);c.stroke();}
+  if(p.specs===12){c.strokeStyle=INK;c.lineWidth=lw*0.7;for(const d of [-1,1]){c.beginPath();c.moveTo(bx+d*w*1.0,fy-er*0.6);c.quadraticCurveTo(bx+d*w*1.3,fy-er*0.2,bx+d*w*1.25,fy+er*0.7);c.stroke();}}   // the knot's tails
+  c.restore();}
+function faceMarks(c,p,q,lw,s){const {bx,fw,fy,er,ex}=q,my=fy+er*1.9,line=(pts,col,wd)=>{c.strokeStyle=col;c.lineWidth=wd;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+  const SC='#9c3650',ticks=(x0,y0,x1,y1,n)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),nx=-dy/L*er*0.22,ny=dx/L*er*0.22;for(let k=1;k<=n;k++){const u=k/(n+1),x=x0+dx*u,y=y0+dy*u;line([[x-nx,y-ny],[x+nx,y+ny]],SC,lw*0.5);}};
+  if(p.scar===1){const a=[bx+ex-er*0.2,fy-er*1.95],b=[bx+ex+er*0.55,fy-er*0.95];line([a,b],SC,lw*0.75);}
+  else if(p.scar===2){const a=[bx-er*0.75,fy+er*1.0],b=[bx+er*0.75,fy+er*0.8];line([a,b],SC,lw*0.7);ticks(...a,...b,3);}
+  else if(p.scar===3){const a=[bx-er*1.1,fy-er*2.35],b=[bx+er*0.9,fy-er*2.15];line([a,b],SC,lw*0.65);ticks(...a,...b,4);}
+  if(p.tat===4){const x=bx-ex-er*0.35,y=fy+er*1.25,k=er*0.32;c.strokeStyle=INKT;c.lineWidth=lw*0.55;c.beginPath();c.moveTo(x,y-k);c.quadraticCurveTo(x+k*0.9,y+k*0.4,x,y+k*0.8);c.quadraticCurveTo(x-k*0.9,y+k*0.4,x,y-k);c.stroke();}   // teardrop
+  if(p.pierce===1)ring(c,bx,fy+er*1.0,er*0.4,0.02*Math.PI,0.98*Math.PI,false,lw);   // nose ring
+  else if(p.pierce===2){c.fillStyle=METAL;c.lineWidth=lw*0.55;c.strokeStyle=INK;c.beginPath();c.arc(bx+er*0.45,fy+er*1.0,er*0.24,0,Math.PI*2);c.fill();c.stroke();}   // nose stud
+  else if(p.pierce===3)ring(c,bx-ex-er*0.95,fy-er*1.3,er*0.4,-0.15*Math.PI,1.15*Math.PI,true,lw);   // eyebrow ring
+  c.strokeStyle=INK;c.lineWidth=lw;}
+function armInk(c,p,d,x0,y0,cx,cy,x1,y1,lw,s){if(!(p.tat>=1&&p.tat<=3))return;if(p.tat!==3&&d<0)return;   // one arm: the right one
+  const at=u=>[(1-u)*(1-u)*x0+2*(1-u)*u*cx+u*u*x1,(1-u)*(1-u)*y0+2*(1-u)*u*cy+u*u*y1];
+  const seg=(u0,u1,col,wd)=>{c.strokeStyle=col;c.lineWidth=wd;c.beginPath();for(let k=0;k<=8;k++){const [x,y]=at(u0+(u1-u0)*k/8);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();};
+  if(p.tat===1){seg(0.24,0.42,INK,lw*2.6);seg(0.25,0.41,INKT,lw*1.6);}
+  else{seg(0.04,0.7,INK,lw*2.6);seg(0.05,0.69,INKT,lw*1.6);c.fillStyle='#fff';for(const u of [0.15,0.35,0.55]){const [x,y]=at(u);c.beginPath();c.arc(x,y,lw*0.35,0,Math.PI*2);c.fill();}}
+  c.strokeStyle=INK;c.lineWidth=lw;}
+function neckInk(c,p,q,s,lw){if(!(p.tat===5||p.tat===6))return;const {bx,W,fw,jy}=q,y=jy-5.5*s;
+  if(p.tat===5){const x=bx-W*0.42,r=4.2*s;c.strokeStyle=INKT;c.lineWidth=lw*0.55;c.beginPath();for(let k=0;k<10;k++){const rr=k%2?r*0.45:r,a=k*Math.PI/5-Math.PI/2;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}c.closePath();c.stroke();}
+  else{c.fillStyle=INKT;c.textAlign='center';c.font=`italic 900 ${(7.5*s).toFixed(1)}px Georgia,serif`;c.fillText('MVP',bx-W*0.38,y+2.5*s);}
+  c.strokeStyle=INK;c.lineWidth=lw;}
 // worn on the body: 4 gold chain, 5 scarf, 6 bow tie, 7 earrings, 8 medal. In front of the shirt, never over the number
 function wear(c,p,q,s,t,lw,KA,KB){
   const {bx,top,W,H,fw,hw,fy,er,jy}=q;if(!(p.acc>3))return;
@@ -1886,6 +1924,7 @@ function renderHelp(){
   <li><b>Injuries:</b> tired players get hurt during a match and miss one to three matches. A rare very tall, fat player hardly ever breaks, and about one player in ten breaks easily: nobody can tell in the draft, the card counts the injuries (section 6).</li>
   <li><b>Play-offs only:</b> once the regular season ends, only play-off games are played. No friendlies and no vote: teams outside the top eight, or knocked out, rest until the next league (section 14).</li>
   <li><b>Shirt patterns</b> (14 December): plain, vertical stripes, hoops or a sash, in your two colours; change them any time in the Table tab. Looks only.</li>
+  <li><b>New looks</b> (15 December): scars, masks, piercings and tattoos, on new players only (your players keep their faces). Looks only.</li>
   <li><b>Your own badge:</b> an emoji, or up to three letters or digits (your initials), on one of ${BADGE_SHAPES.length} shapes in your team's colours. Letters can have one of ${BADGE_SYMS.length} symbols over them (a crown, a paw, an anchor, a rocket and more). You see it in the table, the reports and on the shirts (section 1).</li>
   <li><b>No more fresh drafts after League 1:</b> your seven stay with you (new managers still pick seven of fourteen when they join). To start over, "Start a new team" on the Table tab: the old team retires (section 13).</li>
   <li><b>A new name every league if you like:</b> when you enter the next league, like a club with a new sponsor; your record stays (section 13).</li>
