@@ -291,11 +291,17 @@ const SHAPES=['pill','pill','pear','bean'];
 // these lists are kept with the player; the page draws them (toon in index.html).
 const HAIRS=['#2b2233','#5c3a21','#a0522d','#e8b04a','#d9480f','#f1f3f5','#ff6fb5','#3bc9db','#f7e3a1','#e03131','#51cf66','#9775fa','#868e96','#f08c00'];
 const BEARDS=['none','moustache','goatee','beard','stubble','long beard','braided beard','forked beard','handlebar moustache','walrus moustache','sideburns','thin moustache'];
-const SPECS=['none','glasses','shades','goggles','square glasses','heart glasses','star glasses','monocle','eye patch','3D glasses'];
+const SPECS=['none','glasses','shades','goggles','square glasses','heart glasses','star glasses','monocle','eye patch','3D glasses',
+  'clear mask','black mask','hero mask'];   // 15 Dec 2026: masks (a mask takes the glasses' place)
 const ACCS=['none','headband','wristbands','both','gold chain','scarf','bow tie','earrings','medal'];
 const SOCKS=['none','short','high','striped','rainbow','odd pair'];
 const SHOES=['#ffffff','#2b2233','#ff6b6b','#ffd43b','#4dabf7','#69db7c','#b197fc','#ff922b','#f783ac','#e0b000'];
 const CHEEKS=['none','freckles','blush','plaster','mole','war paint','star','heart','scar'];
+// 15 Dec 2026 (Harry): scars, piercings and tattoos, each its own slot (a player may have a scar, a piercing, a tattoo and glasses);
+// looks only. Players made before have none of them (only new players get them)
+const SCARS=['none','eyebrow scar','nose scar','lip scar','long scar','stitches'];
+const PIERCES=['none','nose ring','nose stud','eyebrow ring','lip ring'];
+const TATS=['none','arm band','sleeve','two sleeves','teardrop','neck star','neck letters'];
 // Body types (Harry, 12 Nov 2026): four heights by three builds, drawn so that they can be seen, and they matter.
 //   height (`ht`): tall players tire faster and tend to be slow, tiny ones tire slower and tend to be quick
 //   build (`bd`): fat players tire faster but rebound better and are tougher to score on close to the hoop; slim ones tire slower
@@ -373,7 +379,7 @@ function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codeP
 const kitOf=(kit,name)=>cleanKit(kit)||nameKit(name);
 const randomKit=()=>{const a=Math.floor(R()*KIT_COLS.length);let b=Math.floor(R()*KIT_COLS.length);if(b===a)b=(b+1)%KIT_COLS.length;return {a,b,g:Math.floor(R()*BADGES.length)};};
 let NEXT_ID=1;
-const LOOKS=['col','top','shape','hair','beard','specs','acc','socks','shoe','cheek','num','ph','eye','teeth'];
+const LOOKS=['col','top','shape','hair','beard','specs','acc','socks','shoe','cheek','num','ph','eye','teeth','scar','pierce','tat'];
 function newLooks(p){const f=makePlayer0();usedNames.delete(f.n);for(const k of LOOKS)p[k]=f[k];}   // a fresh face and outfit, nothing else changes
 // hidden gifts (Harry, 28 Nov 2026): about one player in twelve is clutch (shoots better in crunch time and never freezes),
 // about one in twelve a big-game player (shoots better in the play-offs); never shown, found out from the reports and the box
@@ -407,8 +413,9 @@ function makePlayer0(){
   if(R()<SP_SHIFT[ht])sp=clamp(sp+(ht===0?1:-1),1,4);if(R()<BD_SP[bd])sp=clamp(sp+(bd===0?1:-1),1,4);
   const age=newAge(temp);if(age>AGE_FX.spFrom&&R()<AGE_FX.spBirth*(age-AGE_FX.spFrom))sp=clamp(sp-1,1,4);   // the years take the speed first
   return {id:NEXT_ID++,n:makeName(),age,temp,ht,bd,h,bulk:clamp(BD_BULK[bd]+(R()-0.5)*0.12,0,1),col:pick(COLS),top:pick(TOPS),shape:pick(SHAPES),num:1+Math.floor(R()*98),
-    hair:Math.floor(R()*HAIRS.length),beard:R()<0.62?0:1+Math.floor(R()*(BEARDS.length-1)),specs:R()<0.72?0:1+Math.floor(R()*(SPECS.length-1)),acc:R()<0.5?0:1+Math.floor(R()*(ACCS.length-1)),
+    hair:Math.floor(R()*HAIRS.length),beard:R()<0.62?0:1+Math.floor(R()*(BEARDS.length-1)),specs:R()<0.04?10+Math.floor(R()*3):R()<0.72?0:1+Math.floor(R()*9),acc:R()<0.5?0:1+Math.floor(R()*(ACCS.length-1)),
     socks:Math.floor(R()*SOCKS.length),shoe:Math.floor(R()*SHOES.length),cheek:R()<0.55?0:1+Math.floor(R()*(CHEEKS.length-1)),
+    scar:R()<0.08?1+Math.floor(R()*(SCARS.length-1)):0,pierce:R()<0.1?1+Math.floor(R()*(PIERCES.length-1)):0,tat:R()<0.22?1+Math.floor(R()*(TATS.length-1)):0,
     sh,df,sp,rg:R()<RANGE_ODDS[ht],base:{sh,df,sp},tk:{sh:0,df:0,sp:0},fm:{sh:0,df:0,sp:0},mood:'ok',trust:0,talked:false,ph:R()*10,eye:R()*0.3-0.15,teeth:R()<0.35,x:null,tr:{sh:0,df:0,sp:0},idle:0,notes:{},en:4};
 }
 const rating=p=>p.sh*1.2+p.df+p.sp*0.6+p.h*1.5;
@@ -1199,7 +1206,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='d972d861';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='438b429d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1253,7 +1260,7 @@ async function takenNames(store,withPools){
 // players are made changes (engine.js makePlayer/makePlayer0, quirks, ages, bodies, traits, prices): every stored pool, fresh-draft
 // pool or free-agent list made under an older generation is then replaced when it is next handed out, so nobody drafts players
 // that do not follow the rules in force. Players carry it as `pg`; those made before it existed count as generation 1.
-const POOL_GEN=3;   // 2: the new looks of 11 Dec 2026 (long hair, long beards…); 3: range as a rare gift (rg2, 12 Dec 2026)
+const POOL_GEN=4;   // 4: scars, masks, piercings, tattoos (15 Dec 2026); 2: the new looks of 11 Dec 2026 (long hair, long beards…); 3: range as a rare gift (rg2, 12 Dec 2026)
 function newPlayers(n,avoid){
   usedNames.clear();for(const x of avoid||[])usedNames.add(x);
   const out=[],ids=new Set();
@@ -1275,7 +1282,7 @@ const overCap=(ps,cap)=>squadValue(ps)>cap?'Over the cap: this squad is worth '+
 // what a manager may see of their own player: everything except the secret soft spot and sore spot
 function ownPlayer(p){const q={...p};delete q.love;delete q.hate;delete q.rg;delete q.rg2;delete q.tough;delete q.frail;delete q.clutch;delete q.biggame;q.en=energyOf(p);return q;}   // energy is always sent, also for players from before it existed
 // what everybody may see of somebody else's player: looks, character and dots, never mood or trust
-function pubPlayer(p){return {id:p.id,n:p.n,age:p.age,h:p.h,bulk:p.bulk,ht:p.ht,bd:p.bd,col:p.col,top:p.top,shape:p.shape,num:p.num,hair:p.hair,beard:p.beard,specs:p.specs,acc:p.acc,socks:p.socks,shoe:p.shoe,cheek:p.cheek,inj:p.inj>0?p.inj:0,sh:p.sh,df:p.df,sp:p.sp,ph:p.ph,eye:p.eye,teeth:p.teeth,mood:'ok',trust:0,tr:{sh:0,df:0,sp:0}};}   // no character (Harry, 22 Nov 2026: another team's characters are not shown; trash talk is a risk)
+function pubPlayer(p){return {id:p.id,n:p.n,age:p.age,h:p.h,bulk:p.bulk,ht:p.ht,bd:p.bd,col:p.col,top:p.top,shape:p.shape,num:p.num,hair:p.hair,beard:p.beard,specs:p.specs,acc:p.acc,socks:p.socks,shoe:p.shoe,cheek:p.cheek,scar:p.scar||0,pierce:p.pierce||0,tat:p.tat||0,inj:p.inj>0?p.inj:0,sh:p.sh,df:p.df,sp:p.sp,ph:p.ph,eye:p.eye,teeth:p.teeth,mood:'ok',trust:0,tr:{sh:0,df:0,sp:0}};}   // no character (Harry, 22 Nov 2026: another team's characters are not shown; trash talk is a risk)
 // a line-up for a squad nobody has set up yet: the three best start, the next two sit on the bench, the best shooter is the star
 function firstLineup(d,rule){const avail=rule==='tall_out'?d.players.filter(p=>p.id!==tallestId(d)):d.players;const top=[...avail].sort((a,b)=>rating(b)-rating(a));/* under "tall player out" the tallest sits out, so three others start */d.starters=top.slice(0,3).map(p=>p.id);d.subs=top.slice(3,5).map(p=>p.id);d.ball=top.slice(0,3).sort((a,b)=>b.sh-a.sh)[0].id;}
 function cleanName(s){s=String(s||'').replace(/[^\p{L}\p{N} _.\-']/gu,'').replace(/\s+/g,' ').trim().slice(0,22);return s;}
