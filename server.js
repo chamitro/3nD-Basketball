@@ -53,6 +53,10 @@ const CFG={
   // every older player gets his one chance of them when the league before ends. Range as a rare gift (engine.js RANGE2) is not behind
   // this switch: it counts for every player made since 13 Dec 2026, as in Winter.
   TRAITS_FROM:3,
+  TRADE_FROM:3,          // trades between managers at the mid-season window, from the Spring League (Harry, 15 Dec 2026); 0 = off
+  TRADE_GAP:3,           // the two players' values may differ by at most this ($M)
+  WISH_FROM:3,           // a player asks for something, from the Spring League (Harry, 15 Dec 2026); 0 = off
+  WISH_P:0.17,           // the chance after a match that one player of a team has a wish for the next one (about every 2-3 weeks)
   RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
@@ -260,6 +264,59 @@ const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 // the window cap at the mid-season window: the lower half of the table as it stands when the window opens gets CAP_BONUS (Harry, 17 Nov 2026)
 const midCap=d=>((d.mid&&d.mid.base)||CAP_WINDOW)+((d.mid&&d.mid.bonus)||0);   // base: the budget of the division played in (divisions)
 const midOpen=(d,lg)=>!!(d.mid&&d.mid.league===lg.no&&lg.match_no<=d.mid.until&&d.mid.agents);
+// ── trades (Harry, 15 Dec 2026): one player for one between two managers, only while both windows are open. The offer is kept in
+// the offering team's pub (tro), so the other side sees it; an accepted offer in the accepting team's pub (trYes), a declined one
+// in trNo. The players change hands at the next match day, before its matches (all teams are written there in one go).
+const tradeOn=lg=>CFG.TRADE_FROM>0&&lg.no>=CFG.TRADE_FROM;
+// the trade this team is part of that will go through at the next match: {pid (the player it gives), other} or null
+async function heldTrade(store,row,lg){if(!tradeOn(lg))return null;const y=row.pub&&row.pub.trYes;
+  if(y&&y.lg===lg.no){const o=await store.teamById(y.from);if(o&&o.pub.tro&&o.pub.tro.at===y.at&&o.pub.tro.to===row.id)return {pid:o.pub.tro.get,other:o};}
+  const t=row.pub&&row.pub.tro;if(t&&t.lg===lg.no){const o=await store.teamById(t.to);const oy=o&&o.pub.trYes;if(oy&&oy.from===row.id&&oy.at===t.at)return {pid:t.give,other:o};}
+  return null;}
+const tradeLeft=d=>CFG.MID_SWAPS-((d.mid&&d.mid.used)||0);
+// is a trade still possible? returns the reason it is not, or null. A gives `give`, B gives `get`
+function tradeBlock(A,B,give,get,lg){
+  if(!A||!B||A.is_house||B.is_house||A.id===B.id)return 'No trade with that team.';
+  if(A.league_no!==lg.no||B.league_no!==lg.no)return 'That team is not in this league.';
+  if(!midOpen(A.data,lg)||!midOpen(B.data,lg))return 'Trades are made while the mid-season window is open.';
+  if(tradeLeft(A.data)<1||tradeLeft(B.data)<1)return 'A trade uses one of the window\'s changes, and one of you has none left.';
+  const g=A.data.players.find(p=>p.id===give),h=B.data.players.find(p=>p.id===get);
+  if(!g||!h)return 'One of the two players is no longer in his team.';
+  if(A.data.players.some(p=>p.id===get)||B.data.players.some(p=>p.id===give))return 'No trade with that team.';
+  if(Math.abs(valueOf(g)-valueOf(h))>CFG.TRADE_GAP+1e-9)return 'The two players\' values are more than '+money(CFG.TRADE_GAP)+' apart.';
+  const aAfter=A.data.players.map(p=>p.id===give?h:p),bAfter=B.data.players.map(p=>p.id===get?g:p);
+  if(squadValue(aAfter)>midCap(A.data)+1e-9)return A.name+' would be over the window cap.';
+  if(squadValue(bAfter)>midCap(B.data)+1e-9)return B.name+' would be over the window cap.';
+  return null;}
+// a traded player starts again with his new manager: no trust yet, no talk, nothing remembered
+function newClub(p){p.trust=0;p.talked=false;p.lastRes='';p.notes={};p.quiet=0;p.ignored=false;p.mood='ok';return p;}
+// the trade itself (both rows are in hand)
+function doTrade(A,B,give,get,lg){const g=A.data.players.find(p=>p.id===give),h=B.data.players.find(p=>p.id===get);
+  A.data.players=A.data.players.map(p=>p.id===give?newClub(h):p);B.data.players=B.data.players.map(p=>p.id===get?newClub(g):p);
+  handOver(A.data,[give],[get]);handOver(B.data,[get],[give]);
+  for(const X of [A,B]){X.data.mid.used=(X.data.mid.used||0)+1;enforceRule(X.data,lg.rule);cleanMins(X.data);X.pub={...X.pub,sv:squadValue(X.data.players)};}
+  return {g:g.n,h:h.n};}
+// ── a player asks for something (Harry, 15 Dec 2026): after a match, now and then one player wants something for the next one.
+// The manager grants it with the usual settings (or not); granted: trust +1; ignored: his mood drops (no trust lost).
+const wishOn=lg=>CFG.WISH_FROM>0&&lg.no>=CFG.WISH_FROM;
+const WISHES={more:'more playing time next match (at least three quarters)',star:'to be the star next match',rest:'a rest next match (a quarter at most)',start:'to start the next match'};
+const WISH_SAY={more:'Coach, I can give you more. Let me play more next match.',star:'Give me the ball next match. Make me the star.',rest:'I am running on empty, coach. Let me rest next match.',start:'Put me in the starting three next match. I am ready.'};
+const planOk=d=>!!(d.mins&&cleanMins({...d,mins:d.mins}));
+function wishGranted(d,w){const pid=w.pid,five=[...(d.starters||[]),...(d.subs||[])],plan=planOk(d)?d.mins:null,st=(d.starters||[]).includes(pid);
+  if(w.k==='more')return plan?five.includes(pid)&&plan[pid]>=30:st;
+  if(w.k==='star')return d.ball===pid;
+  if(w.k==='rest')return !five.includes(pid)||(plan?plan[pid]<=10:false);
+  if(w.k==='start')return st;
+  return false;}
+function makeWish(d){const plan=planOk(d)?d.mins:null,five=[...(d.starters||[]),...(d.subs||[])],fit=p=>!(p.inj>0);
+  const star=byId(d,d.ball),out=[];
+  for(const p of d.players){if(!fit(p))continue;const en=energyOf(p),st=(d.starters||[]).includes(p.id),sub=(d.subs||[]).includes(p.id);
+    if(en>=3&&(sub||(plan&&five.includes(p.id)&&plan[p.id]<=20)))out.push({pid:p.id,k:'more'});
+    if(d.ball!==p.id&&p.sh>=3&&(!star||p.sh>=star.sh))out.push({pid:p.id,k:'star'});
+    if(en<=2&&five.includes(p.id)&&(plan?plan[p.id]>=30:st))out.push({pid:p.id,k:'rest'});
+    if(en>=3&&sub)out.push({pid:p.id,k:'start'});}
+  if(!out.length)return null;const ks=[...new Set(out.map(w=>w.k))],k=pick(ks);return pick(out.filter(w=>w.k===k));}   // the kind first, so a common one (tired legs) does not crowd out the others
+function wishMood(p){return p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'?'nervous':'sad';}
 function newTeamRow(hash,name,players,leagueNo,now,kit){
   const top=[...players].sort((a,b)=>rating(b)-rating(a));
   const data={name,players,starters:top.slice(0,3).map(p=>p.id),subs:top.slice(3,5).map(p=>p.id),
@@ -712,6 +769,22 @@ async function runMatchday(store,lg,now){
   for(const d of [...new Set(orphans.map(dOf))]){const os=orphans.filter(t=>dOf(t)===d),hd=housesIn(houses,d).find(h=>!done.has(h.id));   // within their division
     while(os.length>=2){const A=os.shift(),B=os.shift();done.add(A.id);done.add(B.id);pairs.push([A,B]);}
     if(os.length&&hd){const A=os.shift();done.add(A.id);done.add(hd.id);pairs.push([A,hd]);}}
+  // trades accepted since the last match day go through now, before the matches (Harry, 15 Dec 2026)
+  const tradeNews=[],tradeOwn=new Map();const own=(t,l)=>{if(!tradeOwn.has(t.id))tradeOwn.set(t.id,[]);tradeOwn.get(t.id).push(l);};
+  if(tradeOn(lg))for(const B of rows.filter(r=>!r.is_house)){const y=B.pub&&B.pub.trYes;if(!y)continue;const p={...B.pub};delete p.trYes;B.pub=p;
+    if(y.lg!==lg.no)continue;const A=map.get(y.from),t=A&&A.pub.tro;
+    if(!A||!t||t.at!==y.at||t.to!==B.id){own(B,'The trade you accepted fell through: the other team took the offer back or left.');continue;}
+    const e=tradeBlock(A,B,t.give,t.get,lg);const q={...A.pub};delete q.tro;A.pub=q;
+    if(e){for(const X of [A,B])own(X,`Your trade with ${X===A?B.name:A.name} fell through: ${e}`);continue;}
+    const r=doTrade(A,B,t.give,t.get,lg);tradeNews.push(`${A.name} traded ${r.g} to ${B.name} for ${r.h}.`);}
+  // a wish for this match: granted or not, as the manager has set things now; his mood or trust moves before tip-off
+  const wishLine=new Map();
+  if(wishOn(lg))for(const T of rows.filter(r=>!r.is_house&&done.has(r.id))){const w=T.data.wish;if(!w)continue;
+    if(w.lg!==lg.no){delete T.data.wish;continue;}if(lg.match_no<w.m)continue;delete T.data.wish;
+    const p=byId(T.data,w.pid);if(!p)continue;
+    if(p.inj>0){wishLine.set(T.id,`${p.n} is injured, so his wish (${WISHES[w.k]}) is forgotten.`);continue;}
+    if(wishGranted(T.data,w)){p.trust=clamp((p.trust||0)+1,-2,2);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you listened: he trusts you more.`);}
+    else{p.mood=wishMood(p);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you did not listen: he is ${p.mood==='angry'?'fuming':p.mood==='nervous'?'anxious':'sulking'}.`);}}
   for(const [A,B] of pairs){
     // a play-off game is played under its own rule, drawn at random
     const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
@@ -772,6 +845,8 @@ async function runMatchday(store,lg,now){
       X.pub={...X.pub,ls:mine.sheet,lw:won,st:mine.st,ball:mine.ball,sc:seasonCard(X.pub.sc,lg.no,xs,ys,won),ld:X.is_house||pday>0?X.pub.ld:leadCard(X.pub.ld,lg.no,xs,X.data.players,{won,us:xs.score,them:ys.score,opp:Y.name,m:lg.match_no}),rep:{league:lg.no,match:lg.match_no,opp:Y.name,us:xs.score,them:ys.score,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,half,trash:sent?sent.line:null}};
       rec.detail[X===A?'a':'b']={kit:kitOf(X.pub.kit,X.name),sheet:mine.sheet,half,trash:sent?{line:sent.line,rattled:sent.rattled,fired:sent.fired}:null,lines,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs)};
     }
+    for(const X of [A,B])if(!X.is_house&&X.data.last&&X.data.last.match===lg.match_no&&X.data.last.league===lg.no){
+      const add=[...(wishLine.has(X.id)?[wishLine.get(X.id)]:[]),...(tradeOwn.get(X.id)||[])];if(add.length)X.data.last.lines=[...add,...X.data.last.lines];}
     if(A.is_house&&B.is_house){rec.detail.hh=true;delete rec.detail.a;delete rec.detail.b;}   // two computer teams: kept only so the draw knows who has met whom, shown nowhere
     matches.push(rec);
   }
@@ -790,6 +865,11 @@ async function runMatchday(store,lg,now){
   const tbl=groups.flatMap(g=>g.tbl),gOf=id=>groups.find(g=>g.tbl.some(t=>t.id===id))||null;
   const placeOf=id=>{const g=gOf(id);return g?g.tbl.findIndex(t=>t.id===id)+1:0;},sizeOf=id=>{const g=gOf(id);return g?g.tbl.length:0;};
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no)));   // the divisions are drawn
+  for(const t of humans){const mine=t.data.last&&t.data.last.match===lg.match_no&&t.data.last.league===lg.no;
+    if(mine&&tradeNews.length&&t.league_no===lg.no)t.data.last.lines=[...t.data.last.lines,'Trades: '+tradeNews.join(' ')];
+    if(t.pub&&(t.pub.tro||t.pub.trNo)&&!midOpen(t.data,{...lg,match_no:lg.match_no+1})){const p={...t.pub};delete p.tro;delete p.trNo;delete p.trYes;t.pub=p;}   // the window has closed
+    const endM=P?P.len:leagueLength(lg);
+    if(wishOn(lg)&&mine&&!t.data.wish&&lg.match_no<endM&&R()<CFG.WISH_P){const w=makeWish(t.data);if(w)t.data.wish={...w,lg:lg.no,m:lg.match_no+1};}}
   for(const t of humans)if(t.data.last&&t.data.last.match===lg.match_no&&t.data.last.league===lg.no){t.data.last.place=placeOf(t.id);t.data.last.of=sizeOf(t.id);if(divsNow)t.data.last.div=dOf(t);}
   // the regular season is over: the seeds, from the final order with head-to-head for teams level on points
   if(seedDay)for(const g of groups){const today=matches.map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}));   // every division its own play-offs
@@ -985,6 +1065,18 @@ async function makeView(store,row,lg,now,extra){
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no))),myDiv=divsNow?divOf(row,lg.no):0;
   let tbl=(groups.find(g=>g.d===myDiv)||groups[0]).tbl;
   const pv=await poView(store,lg,tbl,row);
+  // trades while the window is open: my open offer and how it stands, offers made to me (with the offered player's dots)
+  let trade=null;const d0=row.data;
+  if(tradeOn(lg)&&midOpen(d0,lg)){const mine=row.pub||{},t=mine.tro;let out=null;
+    if(t&&t.lg===lg.no){const o=await store.teamById(t.to);if(o){const gp=d0.players.find(p=>p.id===t.give),hp=o.data.players.find(p=>p.id===t.get),y=o.pub.trYes,nos=o.pub.trNo||[];
+      out={to:o.id,toName:o.name,give:t.give,giveName:gp?gp.n:'?',get:t.get,getName:hp?hp.n:'?',status:y&&y.from===row.id&&y.at===t.at?'accepted':nos.some(x=>x.from===row.id&&x.at===t.at)?'declined':'waiting'};}}
+    const ins=[];
+    for(const r of await store.tableRows(lg.no)){const x=r.pub&&r.pub.tro;if(!x||x.to!==row.id||x.lg!==lg.no||r.id===row.id)continue;if((mine.trNo||[]).some(n=>n.from===r.id&&n.at===x.at))continue;
+      const o=await store.teamById(r.id);const gp=o&&o.data.players.find(p=>p.id===x.give);if(!gp)continue;
+      ins.push({from:o.id,fromName:o.name,at:x.at,give:{...pubPlayer(gp),sh:gp.sh,df:gp.df,sp:gp.sp,v:valueOf(gp)},get:x.get,accepted:!!(mine.trYes&&mine.trYes.from===o.id&&mine.trYes.at===x.at)});}
+    trade={gap:CFG.TRADE_GAP,out,ins,held:!!(await heldTrade(store,row,lg))};}
+  const w0=wishOn(lg)&&d0.wish&&d0.wish.lg===lg.no?d0.wish:null,wp=w0&&byId(d0,w0.pid);
+  const wish=wp?{pid:wp.id,n:wp.n,k:w0.k,say:WISH_SAY[w0.k],what:WISHES[w0.k]}:null;
   // during the play-offs: every division's brackets, for who is known to go up (14 Dec 2026)
   const cupsAll=divsNow&&pv.info&&pv.info.day>0?poState(groups.flatMap(g=>g.tbl),await store.leagueResults(lg.no),lg.no):null;
   if(pv.info&&pv.info.cups)tbl=[...tbl].sort((a,b)=>((poOf(a,lg.no)||{}).pos||999)-((poOf(b,lg.no)||{}).pos||999));   // after the regular season: the final order, head-to-head included
@@ -997,7 +1089,7 @@ async function makeView(store,row,lg,now,extra){
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final,po:pv.info},
-    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used,agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===lg.match_no&&d.trash.opp===row.next_opp?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
@@ -1012,7 +1104,7 @@ const ROUND_MAX=60;   // matches sent for one match day
 // one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
 // did this team win that league? The play-offs decide, not the place in the table (10 Dec 2026); before them the first of the table
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);
-async function teamView(store,lg,req){
+async function teamView(store,lg,req,me){
   const id=req.id;if(typeof id!=='string'&&typeof id!=='number')return {error:'bad team'};
   const L=Number.isInteger(req.league)&&req.league>0&&req.league<lg.no?req.league:lg.no;   // an ended league: its season while its matches are kept (a week, SQL 6)
   const t=await store.teamById(id);if(!t||(L===lg.no&&t.league_no!==lg.no&&!t.is_house))return {error:'No such team in this league.'};
@@ -1021,10 +1113,12 @@ async function teamView(store,lg,req){
   const rows=await store.teamMatches(L,t.id);
   if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
-  const S0=fin||t;return {id:t.id,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
+  // trades (15 Dec 2026): while both windows are open, a rival's players show their price (never their dots), so an offer can be made
+  const canBuy=!fin&&!!me&&me.id!==t.id&&!t.is_house&&tradeOn(lg)&&midOpen(me.data,lg)&&midOpen(t.data,lg);
+  const S0=fin||t;return {id:t.id,trade:canBuy,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
     // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, injury. Not the dots, so that a team is read from its matches (his friends, later that day); no character, gift, mood or energy (pubPlayer). In the
     // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
-    squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
+    squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;if(canBuy)q.v=valueOf(p);return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
     cups:(t.data.history||[]).filter(x=>wonIt(x,t.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null})),
     sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }
@@ -1225,7 +1319,9 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     if(!midOpen(d,lg))return {error:'The mid-season window is not open.'};
     const outs=Array.isArray(req.outs)?[...new Set(req.outs)]:[],ins=Array.isArray(req.ins)?[...new Set(req.ins)]:[];
     if(!outs.length||outs.length!==ins.length)return {error:'One free agent in for each player out.'};
-    const left=CFG.MID_SWAPS-d.mid.used;if(outs.length>left)return {error:left>0?'You may change '+left+' more player'+(left===1?'':'s')+' in this window.':'You have made your two changes in this window.'};
+    const held=await heldTrade(store,row,lg);   // a trade that will go through at the next match keeps one change and its player
+    if(held&&outs.includes(held.pid))return {error:'That player is in a trade that goes through before the next match.'};
+    const left=CFG.MID_SWAPS-d.mid.used-(held?1:0);if(outs.length>left)return {error:left>0?'You may change '+left+' more player'+(left===1?'':'s')+' in this window.':'You have made your two changes in this window.'};
     if(outs.some(id=>!d.players.some(p=>p.id===id))||ins.some(id=>!d.mid.agents.some(p=>p.id===id)))return {error:'bad swap'};
     const after=d.players.filter(p=>!outs.includes(p.id)).concat(d.mid.agents.filter(p=>ins.includes(p.id)));
     {const e=overCap(after,midCap(d));if(e)return {error:e};}
@@ -1233,6 +1329,25 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     // the line-up: the free agent takes the place of the one let go (his spot, playing time, star role, star order)
     handOver(d,outs,ins);enforceRule(d,lg.rule);
     cleanMins(d);row.pub={...row.pub,sv:squadValue(d.players)};dirty=true;
+  }else if(a==='troffer'){   // offer a trade: one of mine for one of theirs (replaces an open offer that has not been accepted)
+    if(!tradeOn(lg))return {error:'Trades start with the Spring League.'};
+    if(await heldTrade(store,row,lg))return {error:'You already have a trade that goes through before the next match.'};
+    if(typeof req.to!=="string"&&typeof req.to!=="number")return {error:"No trade with that team."};const o=await store.teamById(req.to);const give=req.give,get=req.get;
+    const e=tradeBlock(row,o,give,get,lg);if(e)return {error:e};
+    row.pub={...row.pub,tro:{lg:lg.no,to:o.id,give,get,at:now}};dirty=true;
+  }else if(a==='trcancel'){   // take an open offer back (not once it is accepted)
+    const t=row.pub&&row.pub.tro;if(!t)return {error:'You have no open offer.'};
+    if(await heldTrade(store,row,lg))return {error:'It was accepted: the trade goes through before the next match.'};
+    const p={...row.pub};delete p.tro;row.pub=p;dirty=true;
+  }else if(a==='trreply'){   // accept or decline an offer made to me
+    if(!tradeOn(lg))return {error:'Trades start with the Spring League.'};
+    const o=(typeof req.from==="string"||typeof req.from==="number")?await store.teamById(req.from):null,t=o&&o.pub.tro;
+    if(!t||t.to!==row.id||t.lg!==lg.no||t.at!==+req.at)return {error:'That offer is no longer open.'};
+    if(req.yes){if(await heldTrade(store,row,lg))return {error:'You already have a trade that goes through before the next match.'};
+      const e=tradeBlock(o,row,t.give,t.get,lg);if(e)return {error:e};
+      row.pub={...row.pub,trYes:{lg:lg.no,from:o.id,at:t.at}};}
+    else row.pub={...row.pub,trNo:[...((row.pub.trNo||[]).filter(x=>x.lg===lg.no)),{lg:lg.no,from:o.id,at:t.at}].slice(-20)};
+    dirty=true;
   }else if(a==='kit'){   // the team's two colours and its badge; may be changed at any time, it changes nothing in a match
     const k=cleanKit(req.kit);if(!k)return {error:'Pick two different colours and a badge (up to three letters or digits for your own).'};if(!badgeFit(k.t))return {error:'Those letters are not allowed on a badge.'};
     row.pub={...row.pub,kit:k};dirty=true;
@@ -1280,7 +1395,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   }else if(a==='round'){           // the match reports of one match day (the latest one if none is named)
     extra={round:await roundView(store,req)};
   }else if(a==='team'){            // one team's season: all its matches of this league
-    extra={team:await teamView(store,lg,req)};
+    extra={team:await teamView(store,lg,req,row)};
   }else if(a==='push'){            // this device wants result notifications
     const s=req.sub||{},k=s.keys||{};
     if(typeof s.endpoint!=='string'||s.endpoint.length>600||!pushHostOk(s.endpoint)||typeof k.p256dh!=='string'||typeof k.auth!=='string'||k.p256dh.length>120||k.auth.length>60)return {error:'This browser cannot receive notifications from the game.'};

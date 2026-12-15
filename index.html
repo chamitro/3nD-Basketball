@@ -192,11 +192,12 @@
   @media(hover:hover){.cand:hover{transform:translateY(-4px)}}
   .sqd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:10px}
   @media(max-width:1000px){.sqd{grid-template-columns:repeat(4,minmax(0,1fr))}} 
+  .trb,.trg,.trYes,.trNo{font-size:13px;padding:5px 10px;margin-top:4px} .trl{display:flex;flex-wrap:wrap;gap:6px} .trc{border:3px solid var(--ink);border-radius:12px;padding:8px 10px;margin:8px 0;background:#fffbe8}
   .sqp{border:3px solid var(--ink);border-radius:14px;background:#eef8ff;text-align:center;padding:4px 4px 8px;min-width:0}
   .sqp canvas{width:100%;max-width:130px;height:auto;display:block;margin:0 auto} .sqp .nm{font-size:14px;font-weight:900;line-height:1.15} .sqp .bdy{font-size:12px;font-weight:700;color:var(--soft);margin:2px 0 3px}
   @media(max-width:560px){.sqd{grid-template-columns:1fr;gap:6px}   /* a phone: one short row a player, the picture on the left */
     .sqp{display:grid;grid-template-columns:74px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:2px 8px 2px 4px}
-    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start}}
+    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start} .sqp .trb{grid-column:2;grid-row:4;align-self:start;justify-self:start;margin:2px 0 4px}.sqp .inj+.trb{grid-row:5}}
   .sqp .inj{font-size:12px;font-weight:900;color:#e03131;margin-top:3px}
   .cups{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px} .cups span{background:var(--yellow);border:3px solid var(--ink);border-radius:12px;padding:3px 9px;font-size:13px;font-weight:900}
   .cand.in{background:var(--yellow)} .cand.out{background:#ffc9c9}
@@ -376,6 +377,7 @@
         <div class="small" id="oppNote" style="font-size:15px;color:var(--ink);margin-top:12px"></div>
         <div class="clip" id="check"></div>
         <div class="small" id="subNote" style="font-size:15px;color:var(--ink)"></div>
+        <div id="wishUI"></div>
         <div id="minsUI"></div>
       </div>
       <div id="midUI"></div>
@@ -1666,11 +1668,24 @@ function midHtml(){const m=ONLINE&&S.me&&S.me.mid;if(!m||S.phase!=='week')return
   <div class="capline ${over?'over':''}">Squad value after the change ${money(pv)} of your ${money(myW)} window cap${over?': over, let a dearer player go':''}</div>
   <div class="pool">${S.me.players.map((p,i)=>candHtml(p,S.midOut.includes(p.id)?'in':'',i)).join('')}</div>
   <h3 style="margin-top:16px">Free agents</h3><div class="pool">${m.agents.map((p,i)=>candHtml(p,S.midIn.includes(p.id)?'in':'',i)).join('')}</div>
+  ${tradeHtml()}
   <button class="go" id="midGo" ${ready?'':'disabled'}>${over?'Over the cap by '+money(pv-myW):ready?'Make the change':S.midOut.length||S.midIn.length?'Match the outs and ins':'Pick who goes and who comes'}</button></div>`;}
+function tradeHtml(){const t=S.me&&S.me.trade;if(!t)return '';const o=t.out;
+  const st=o?{waiting:'waiting for their answer',accepted:'ACCEPTED: the players change teams before the next match',declined:'declined'}[o.status]:'';
+  return `<h3 style="margin-top:16px">Trades</h3><div class="small" style="margin:0 0 8px">One of yours for one of another manager's, values within ${money(t.gap)}, each team under its window cap; it uses one change on each side. To offer one, open a team from the table and tap "Offer a trade" under a player.</div>
+  ${o?`<div class="trc"><b>Your offer:</b> ${esc(o.giveName)} to ${esc(o.toName)} for ${esc(o.getName)}: ${st}.${o.status!=='accepted'?' <button id="trCancel" style="font-size:13px;padding:4px 10px">Take it back</button>':''}</div>`:''}
+  ${t.ins.map((x,i)=>`<div class="trc"><b>${esc(x.fromName)}</b> offer ${esc(x.give.n)} (${money(x.give.v)}) for your ${esc((S.me.players.find(p=>p.id===x.get)||{}).n||'?')}${x.accepted?': <b>ACCEPTED</b>, the players change teams before the next match.':''}
+    <div class="pool" style="margin-top:6px"><div class="cand"><canvas width="150" height="170" data-pid="${x.give.id}"></canvas><div class="nm">${esc(x.give.n)}</div>${x.give.age?'<div class="bdy">Age '+x.give.age+'</div>':''}<div class="val">${money(x.give.v)}</div><div class="pips">${pips(x.give.sh,'attack')}${pips(x.give.df,'defend')}${pips(x.give.sp,'speed')}</div></div></div>${x.accepted?'':`<button class="trYes" data-ti="${i}">Accept</button> <button class="trNo" data-ti="${i}">Decline</button>`}</div>`).join('')}`;}
+// a player asks for something (Spring, 15 Dec 2026): granted or not with the usual settings, judged at tip-off
+function wishHtml(){const w=ONLINE&&S.me&&S.me.wish;if(!w||S.phase!=='week')return '';
+  return `<div class="card wish" style="margin-top:12px;background:#fff0f6"><b>${esc(w.n)} asks:</b> "${esc(w.say)}"<div class="small" style="margin:4px 0 0">He wants ${esc(w.what)}. Set it with the usual line-up and playing time, or don't: he will remember either way.</div></div>`;}
 function wireMid(){const m=ONLINE&&S.me&&S.me.mid;if(!m||!$('midUI').firstChild)return;const pools=$('midUI').querySelectorAll('.pool');
   pools[0].querySelectorAll('.cand').forEach(d=>d.onclick=()=>{const id=S.me.players[+d.dataset.i].id;if(S.midOut.includes(id))S.midOut=S.midOut.filter(x=>x!==id);else if(S.midOut.length<m.left)S.midOut.push(id);renderPlan();});
   pools[1].querySelectorAll('.cand').forEach(d=>d.onclick=()=>{const id=m.agents[+d.dataset.i].id;if(S.midIn.includes(id))S.midIn=S.midIn.filter(x=>x!==id);else if(S.midIn.length<m.left)S.midIn.push(id);renderPlan();});
   drawList=[...S.me.players,...m.agents];
+  if(S.me.trade){drawList=[...drawList,...S.me.trade.ins.map(x=>x.give)];
+    if($('trCancel'))$('trCancel').onclick=()=>goOnline('trcancel',{});
+    document.querySelectorAll('.trYes,.trNo').forEach(b=>b.onclick=()=>{const x=S.me.trade.ins[+b.dataset.ti];goOnline('trreply',{from:x.from,at:x.at,yes:b.classList.contains('trYes')});});}
   $('midGo').onclick=()=>{const outs=S.midOut.slice(),ins=S.midIn.slice();S.midOut=[];S.midIn=[];goOnline('mid',{outs,ins});};}
 // the vote for the rule after the next match, also here: decide it after a look at your players
 function voteRoomHtml(){if(!S.vote||!S.vote.opts||!S.vote.opts.length||S.phase!=='week'||(ONLINE&&S.out))return '';
@@ -1685,7 +1700,7 @@ function renderPlan(){
   document.querySelectorAll('.dial .d').forEach(d=>{d.textContent=DESC[d.dataset.d][sh[d.dataset.d]];});
   const sn=S.me.subs.map(id=>byId(S.me,id)).filter(Boolean).map(q=>q.n);
   const idle=S.me.players.filter(q=>!S.me.starters.includes(q.id)&&!S.me.subs.includes(q.id)).map(q=>q.n);
-  $('minsUI').innerHTML=minsHtml();wireMins();$('midUI').innerHTML=midHtml();wireMid();$('voteRoom').innerHTML=voteRoomHtml();wireVoteRoom();
+  $('wishUI').innerHTML=wishHtml();$('minsUI').innerHTML=minsHtml();wireMins();$('midUI').innerHTML=midHtml();wireMid();$('voteRoom').innerHTML=voteRoomHtml();wireVoteRoom();
   {const myW=(ONLINE&&V&&V.me&&V.me.capW)||CAP_WINDOW,sv=squadValue(S.me.players);$('capNote').innerHTML=`Squad value <b>${money(sv)}</b>. Window cap <b>${money(myW)}</b>${BASEW()<CAP_WINDOW?' (your division\'s budget '+money(BASEW())+(myW>BASEW()?', plus '+money(myW-BASEW())+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):')'):myW>CAP_WINDOW?' ('+money(myW-CAP_WINDOW)+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):''}: ${sv>myW?'over it by '+money(sv-myW)+', so your next change must shed value':'room for '+money(myW-sv)+' at the next change'}.`;}
   $('subNote').innerHTML=(sn.length?`Substitutes: <b>${sn.join('</b> and <b>')}</b>. They come on when a starter tires, if they are worth more on the court than the tired starter.`:'No substitutes. Your starters play the whole game and will tire. Pick up to two.')+(idle.length?` <span style="color:var(--soft)">Not playing: ${idle.join(', ')}.</span>`:'');
   const op=nextOpp();if(!op)$('oppNote').innerHTML='';if(op){const ov=oppView(op);
@@ -1780,6 +1795,7 @@ function renderHelp(){
   <li>Every player also has a secret <b>soft spot</b> (one talk that almost always works; an older player may still just nod) and a <b>sore spot</b> (one that always backfires). They count before the character's usual reaction, and you find them only by trying.</li>
   <li>The player's card remembers what you tried: ✓ worked, ✗ backfired, ~ nothing much.</li>
   <li>Saying the same thing to the same player two matches in a row falls flat.</li>
+  <li><b>A player asks (from the Spring League 2027).</b> Now and then, about once every two or three weeks, one of your players asks for something for the next match: more playing time (start him; if you set the playing time, at least three quarters), to be the star, a rest (leave him out of the five; if you set the playing time, a quarter at most is enough), or to start. It shows in the locker room above the playing time. There is no button: you grant it or not with the usual line-up, star and playing time, as they stand at tip-off. Grant it and he trusts you more. Ignore it and his mood drops before the match. Granting is not always right: it can break the plan you made for this opponent or this week's rule. If he is injured by then, the wish is forgotten.</li>
   <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they start sulking (proud and hot-tempered players fuming), now and then trust you a little less, and play worse until you talk to them again. That is the rule for most characters; <b>old hands and fighters last three matches, easy-going players four, and loners never mind</b> (the character table in section 1 gives each one). A talk to the whole team counts as half a talk: a player who hears only team talks lasts twice as long, four matches instead of two.</li>
   <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
   <li><b>The team talk: reading the room.</b> Each of your seven likes the tone, dislikes it or does not care, by his own taste, the same taste he shows you in private. <b>If more like it than dislike it, the whole team plays a little better the next match; if more dislike it, a little worse; if it is level, nothing changes.</b> That is all it does: it moves no mood and no player's dots, which only private talks do. After the talk you see who liked it and who did not. No team talk, no change.</li>
@@ -1880,6 +1896,7 @@ function renderHelp(){
   <li><b>The fresh draft, once.</b> When League 1 ends, every team starts afresh for the Winter League: it may take a new name, new colours and a new badge, and drafts seven new players from fourteen, the players with heights and builds, so everyone starts the Winter League on equal terms. It happens only that once: from then on the seven stay together from league to league, with one change between leagues (more only if a player retires or your budget goes down) and two at the mid-season window.</li>
   <li><b>One change.</b> Before you enter you may change <b>${SWAP_WORDS}</b> of your seven players for a free agent, as long as the squad stays under the wage cap: to sign a more expensive player you let a good one go.</li>
   <li><b>The mid-season window.</b> In a season league, once about half of the league's matches are played (in the Winter League, after match 18 of 35, that is the 18th of the 26 regular-season matches, open for matches 19 and 20), every team gets <b>its own</b> seven free agents for two match days and may change <b>up to two players</b>, one free agent in for each player out, under the cap (${money(CAP)}, from the Summer League on the budget of your division, and ${money(CAP_BONUS)} more for the teams in the lower half of the table when the window opens). A yellow banner at the top of the locker room says while the window is open, with a button that takes you to it. The window is in the locker room under the game plan; the free agent you bring in takes the place of the one you let go: his spot in the line-up, his playing time, the star's role if he was your star, and a half-time star order (the same at the change between leagues). The free agents leave two match days later.</li>
+  <li><b>Trades (from the Spring League 2027).</b> While the mid-season window is open, you may also swap one of your players for one of another manager's. Open their team from the table: during the window their players show their value (never their dots), with an <b>Offer a trade</b> button. Pick one of yours whose value is within ${money(3)} of his. The other manager sees the offer in the window, <b>with your player's dots</b>, and accepts or declines. You have one open offer at a time (a new one replaces it; you may take it back until it is accepted). An accepted trade goes through just before the next match: each player takes the other's place in the line-up, both squads must still be under their window cap, and it uses one of the two window changes of <b>each</b> team. Hidden gifts go with the player; his trust and mood start afresh with his new manager. Every manager reads in the match report who traded whom. Computer teams do not trade. Offers left when the window closes are gone.</li>
   <li><b>The wage cap is not money you spend.</b> Nothing is ever paid. Every player has a value, from about $9M to $26M, and the cap is a line that the <b>sum of your seven</b> may not pass: ${money(CAP)}, at a draft, between leagues and at the mid-season window alike (from the Summer League on, less in the lower divisions: see below; at the mid-season window ${money(CAP_BONUS)} more for the lower half of the table). The average player is worth about $17.5M, so seven average players come to about $123M: a squad sits right at the line, and a star fits only next to cheap players.</li>
   <li><details class="more"><summary>What a change means under the cap</summary>Say your seven are worth $118M and you want a $25M free agent at a window. Let a $14M player go and the squad becomes $129M: over the line, refused. Let a $18M player go instead and it becomes $125M: allowed, a good player traded for a better one. Each change is one player out for one in, so the only question is which of your own must go to make room, and whether that trade is worth it. There is no saving up for later.</details></li>
   <li><b>The lower half</b>: at the <b>mid-season window</b> the teams in the lower half of the table (at the moment the window opens) get ${money(CAP_BONUS)} extra room, so the league stays close. Between leagues there is no extra: everyone has the same cap (with divisions, the budget of their division). The locker room shows your squad value and your room under the game plan.</li>
@@ -1988,12 +2005,22 @@ const backWords=()=>TVBACK.tab==='room'?'‹ Back to the game plan':'‹ Back to
 async function scoutOpp(op){
   if(TV_BUSY)return;TVBACK={y:window.scrollY,tab:S.tab};TV={wait:op.name};S.tab='league';render();window.scrollTo(0,0);
   await loadTeam(op.id);}
-function closeTeam(){const b=TVBACK;TV=null;TVBACK=null;if(b){S.tab=b.tab;render();window.scrollTo(0,b.y);}else renderLeague();}
+function closeTeam(){TRPICK=null;const b=TVBACK;TV=null;TVBACK=null;if(b){S.tab=b.tab;render();window.scrollTo(0,b.y);}else renderLeague();}
 async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{const v=await api('team',league?{id,league}:{id});TV=v.team&&!v.team.error?v.team:{error:(v.team&&v.team.error)||'could not load'};}catch(e){TV={error:e.message};}TV_BUSY=false;if(SCREEN==='game'&&S.tab==='league')renderLeague();}
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
   if(!tv.squad||!tv.squad.length)return '';
-  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?`<br>${HEIGHTS[q.ht]} · ${q.bd===1?'normal weight':BUILDS[q.bd]}`:''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}</div>`).join('')}</div>`;}
+  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?`<br>${HEIGHTS[q.ht]} · ${q.bd===1?'normal weight':BUILDS[q.bd]}`:''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}${tv.trade&&q.v!=null?`<button class="trb" data-tq="${q.id}">${money(q.v)} · Offer a trade</button>`:''}</div>`).join('')}</div>${tv.trade?tradePickHtml(tv):''}`;}
+// trades (Spring, 15 Dec 2026): pick a rival's player, then one of yours within the value gap; the other manager accepts or declines
+let TRPICK=null;
+function tradePickHtml(tv){const q=TRPICK&&TRPICK.team===tv.id&&tv.squad.find(x=>x.id===TRPICK.get);if(!q||!S.me)return '';const gap=(S.me.trade&&S.me.trade.gap)||3;
+  const mine=S.me.players.map(p=>({p,v:valueOf(p)})).filter(x=>Math.abs(x.v-q.v)<=gap);
+  return `<div class="card" id="trPick" style="margin-top:10px;background:#fff6d6"><h3>Trade for ${esc(q.n)} (${money(q.v)})</h3><div class="small" style="margin:0 0 8px">Pick one of yours to offer: values within ${money(gap)}. ${esc(tv.name)} see your player's dots and accept or decline. If they accept, the players change teams before the next match; it uses one of your window's changes${S.me.trade&&S.me.trade.out?'. Your open offer to '+esc(S.me.trade.out.toName)+' is replaced':''}.</div>
+  ${mine.length?`<div class="trl">${mine.map(x=>`<button class="trg" data-tg="${x.p.id}">${esc(x.p.n)} · ${money(x.v)}</button>`).join('')}</div>`:'<div class="small">None of your players is within '+money(gap)+' of him.</div>'}
+  <button id="trPickNo" style="margin-top:8px;font-size:14px;padding:6px 12px">Cancel</button></div>`;}
+function wireTradePick(){if(!TV||!TV.trade)return;document.querySelectorAll('.trb[data-tq]').forEach(b=>b.onclick=()=>{TRPICK={team:TV.id,get:+b.dataset.tq};renderLeague();const c=$('trPick');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});});
+  if($('trPickNo'))$('trPickNo').onclick=()=>{TRPICK=null;renderLeague();};
+  document.querySelectorAll('.trg[data-tg]').forEach(b=>b.onclick=async()=>{const body={to:TV.id,give:+b.dataset.tg,get:TRPICK.get},nm=TV.name;TRPICK=null;await goOnline('troffer',body);if(S.me&&S.me.trade&&S.me.trade.out)toast('Offer sent to '+nm+'.');});}
 function drawSquad(t){if(!TV||!TV.squad)return;const kit=kitOf(TV.kit,TV.name);document.querySelectorAll('canvas[data-sq]').forEach(cv=>{if(cv.dataset.done)return;const q=TV.squad.find(x=>x.id==cv.dataset.sq);if(!q)return;cv.dataset.done='1';const k=cv.getContext('2d');k.clearRect(0,0,150,170);toon(k,{...q,en:4},75,158,0.85,0,{kit,still:true});});}
 // the leagues a team has won: flags on its gym wall, and a line on its page (Harry, 10 Dec 2026)
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);   // as on the server: the play-offs decide, not the place in the table
@@ -2167,7 +2194,7 @@ function renderLeague(){
   $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>{TVBACK=null;loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0);});
   $('league').querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{S.poCup=b.dataset.cup;renderLeague();});
   $('league').querySelectorAll('[data-div]').forEach(b=>b.onclick=()=>{S.divSee=+b.dataset.div;renderLeague();});
-  $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));for(const id of ['tvClose','tvBack'])if($(id))$(id).onclick=closeTeam;
+  $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));for(const id of ['tvClose','tvBack'])if($(id))$(id).onclick=closeTeam;wireTradePick();
   wireKitPicker($('league'),KIT,k=>{if(ONLINE)goOnline('kit',{kit:k});else{S.me.kit=k;save();renderLeague();}});
   if($('wipe'))$('wipe').onclick=()=>{if(confirm('Start over? Your team and league will be lost.')){localStorage.removeItem('sundayleague2');S.tab='room';newGame();}};
   if($('toPractice'))$('toPractice').onclick=()=>setMode('practice');
