@@ -299,8 +299,8 @@ const SHOES=['#ffffff','#2b2233','#ff6b6b','#ffd43b','#4dabf7','#69db7c','#b197f
 const CHEEKS=['none','freckles','blush','plaster','mole','war paint','star','heart','scar'];
 // 15 Dec 2026 (Harry): scars, piercings and tattoos, each its own slot (a player may have a scar, a piercing, a tattoo and glasses);
 // looks only. Players made before have none of them (only new players get them)
-const SCARS=['none','eyebrow scar','nose scar','lip scar','long scar','stitches'];
-const PIERCES=['none','nose ring','nose stud','eyebrow ring','lip ring'];
+const SCARS=['none','eyebrow scar','nose scar','stitches'];   // lip scar, long scar and lip ring dropped before release (Harry: they cover other parts)
+const PIERCES=['none','nose ring','nose stud','eyebrow ring'];
 const TATS=['none','arm band','sleeve','two sleeves','teardrop','neck star','neck letters'];
 // Body types (Harry, 12 Nov 2026): four heights by three builds, drawn so that they can be seen, and they matter.
 //   height (`ht`): tall players tire faster and tend to be slow, tiny ones tire slower and tend to be quick
@@ -1206,7 +1206,7 @@ const CFG={
   PO_FROM:2,PO_DAYS:9,PO_MIN:18,   // play-offs from the Winter League on (Harry, 17 Nov 2026): the last nine match days, three weeks of best-of-three series; only in a league of 18 match days or more
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='438b429d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='4f15b436';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
