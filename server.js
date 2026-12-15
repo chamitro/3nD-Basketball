@@ -1064,7 +1064,7 @@ async function makeView(store,row,lg,now,extra){
   const groups=divGroups(lg.no,await store.tableRows(lg.no)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no))),myDiv=divsNow?divOf(row,lg.no):0;
   let tbl=(groups.find(g=>g.d===myDiv)||groups[0]).tbl;
-  const pv=await poView(store,lg,tbl,row);
+  const pv=await poView(store,lg,groups.flatMap(g=>g.tbl),row);   // every division's play-offs (15 Dec 2026: Harry could not see Division 2's bracket)
   // trades while the window is open: my open offer and how it stands, offers made to me (with the offered player's dots)
   let trade=null;const d0=row.data;
   if(tradeOn(lg)&&midOpen(d0,lg)){const mine=row.pub||{},t=mine.tro;let out=null;

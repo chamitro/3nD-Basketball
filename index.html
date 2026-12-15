@@ -1555,8 +1555,9 @@ function poHtml(){
     const when=new Date(po.startAt).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
     return `<div class="card" style="margin-bottom:16px"><h3>The play-offs are coming</h3><div class="small" style="margin:0">After match ${po.reg} the table is final. The top eight play the <b>play-offs</b> from ${when}: quarter-finals 1 v 8, 4 v 5, 3 v 6 and 2 v 7, then the semi-finals and the final, one round a week, every series best of three. The tags in the table show where everyone stands now.</div></div>`;}
   const mine=V.me&&V.me.po&&V.me.po.cup;if(!S.poCup||!po.cups.some(c=>c.c===S.poCup))S.poCup=po.cups.some(c=>c.c===mine)?mine:po.cups[0].c;
+  {const see=V&&V.divs&&V.divs.length>1?(S.divSee||V.div):null,want=see?(see>1?'t'+see:'t'):null;if(want&&po.cups.some(c=>c.c===want))S.poCup=want;}   // the division picked under the table: its play-offs too (15 Dec 2026)
   const cup=po.cups.find(c=>c.c===S.poCup);
-  let h=`<div class="card pocard" style="margin-bottom:16px"><h3>Play-offs</h3>`;
+  let h=`<div class="card pocard" style="margin-bottom:16px"><h3>Play-offs${po.cups.length>1?' · '+esc(cup.name.replace(/^Play-offs, /,'')):''}</h3>${po.cups.length>1?`<div class="rdnav" style="margin:0 0 8px;flex-wrap:wrap">${po.cups.map(c=>`<button type="button" data-pocup="${c.c}" ${c.c===cup.c?'style="background:#ffd23f"':''}>${esc(c.name.replace(/^Play-offs, /,''))}${c.c===mine?' (yours)':''}</button>`).join('')}</div>`:''}`;
   if(cup.size===8)h+=`<div class="bracket b8"><div class="bh h1">Quarter-finals</div><div class="bh h2">Semi-finals</div><div class="bh h3">Final</div>${poBox(cup,'q1','q1')}${poBox(cup,'q2','q2')}<div class="pair p1"></div>${poBox(cup,'s1','s1')}${poBox(cup,'q3','q3')}${poBox(cup,'q4','q4')}<div class="pair p2"></div>${poBox(cup,'s2','s2')}<div class="join"></div><div class="sjoin"></div>${poBox(cup,'f','f final')}</div>`;
   else if(cup.size===6)h+=`<div class="bracket"><div class="bh h1">Round one</div><div class="bh h2">Semi-finals</div><div class="bh h3">Final</div>${poBox(cup,'a','a')}<div class="link la"></div>${poBox(cup,'s1','s1')}${poBox(cup,'b','b')}<div class="link lb"></div>${poBox(cup,'s2','s2')}<div class="join"></div><div class="sjoin"></div>${poBox(cup,'f','f final')}</div>`;
   else if(cup.size===4)h+=`<div class="bracket b4"><div class="bh h2">Semi-finals</div><div class="bh h3">Final</div>${poBox(cup,'s1','s1')}${poBox(cup,'s2','s2')}<div class="join"></div><div class="sjoin"></div>${poBox(cup,'f','f final')}</div>`;
@@ -2194,6 +2195,7 @@ function renderLeague(){
   $('league').querySelectorAll('.tlink').forEach(e=>e.onclick=()=>{TVBACK=null;loadTeam(e.dataset.team,e.dataset.lg?+e.dataset.lg:0);});
   $('league').querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{S.poCup=b.dataset.cup;renderLeague();});
   $('league').querySelectorAll('[data-div]').forEach(b=>b.onclick=()=>{S.divSee=+b.dataset.div;renderLeague();});
+  $('league').querySelectorAll('[data-pocup]').forEach(b=>b.onclick=()=>{const c=b.dataset.pocup;S.divSee=c==='t'?1:+c.slice(1);S.poCup=c;renderLeague();});
   $('league').querySelectorAll('.sb[data-pk]').forEach(b=>b.onclick=()=>poSheet(b.dataset.pc,b.dataset.pk));for(const id of ['tvClose','tvBack'])if($(id))$(id).onclick=closeTeam;wireTradePick();
   wireKitPicker($('league'),KIT,k=>{if(ONLINE)goOnline('kit',{kit:k});else{S.me.kit=k;save();renderLeague();}});
   if($('wipe'))$('wipe').onclick=()=>{if(confirm('Start over? Your team and league will be lost.')){localStorage.removeItem('sundayleague2');S.tab='room';newGame();}};
