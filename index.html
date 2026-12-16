@@ -419,7 +419,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.16-1423"></script>
+<script src="engine.js?v=2026.12.16-1434"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -719,7 +719,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.16-1423';   // stamped by build.py
+const APP_VERSION='2026.12.16-1434';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1790,7 +1790,7 @@ function renderHelp(){
   <p><b>Two screens:</b> the <b>Locker room</b> (your players in the gym, the talks, the game plan, your next match) and the <b>Table</b> (the league table, the fixtures, the match reports, the league leaders and your team's record, your key, and the cup). <b>At the top of the Table you pick the division</b>: fixtures, table, results, leaders and play-offs are then that division's. The two tabs at the top switch between them.</p>
   ${ONLINE&&V&&V.league&&V.league.no===2?`<details class="hs top" open><summary><i>!</i><span><b>This Winter League</b><small>What is different now from the chapters below.</small></span></summary><div class="hb">
   <p>The chapters describe the game from the <b>Spring League 2027</b> on. This Winter League is the same game, with these differences:</p>
-  <ul><li><b>Two divisions since 16 December.</b> Division 1: the 26 teams that had played by then; it takes nobody new. Everyone else and <b>every new team plays in Division 2</b>, up to 16 teams, then Division 3 opens. Each has its own fixtures, table, leaders and play-offs. Computer teams fill a small division up to 8.</li>
+  <ul><li><b>Two divisions since 16 December.</b> Division 1: the 26 teams that had played by then; it takes nobody new. Everyone else and <b>every new team plays in Division 2</b>, up to 32 teams, then Division 3 opens. Each has its own fixtures, table, leaders and play-offs. Computer teams fill a small division up to 8.</li>
   <li><b>Only the winner of Division 1 is the Winter champion.</b> Winning Division 2 gives a flag with a silver medal.</li>
   <li><b>Nobody goes up or down in the play-offs.</b> The table after the regular season decides Spring: <b>the first 16 of Division 1 start Spring in Division 1</b> with $125M, everyone else in Division 2 with $118M (see <a class="hgo" data-h="divisions">Divisions</a>). A light red mark in the table shows who that is today.</li>
   <li><b>35 matches:</b> 26 in the regular season, to Sunday 7 February, then the play-offs from 10 to 28 February. To be ranked with the others you need 13 matches.</li>
@@ -1821,7 +1821,7 @@ function renderHelp(){
 <tr><td>Winter 2026/27</td><td>Fri 11 December</td><td>Sun 28 February</td></tr><tr><td><b>Spring 2027</b></td><td>Wed 10 March</td><td>Sun 6 June</td></tr>
 <tr><td>Summer 2027</td><td>Wed 16 June</td><td>Sun 12 September</td></tr><tr><td>Autumn 2027</td><td>Wed 22 September</td><td>Sun 19 December</td></tr></table>
 <p><b>Who you play.</b> After each Sunday match the next three opponents are drawn for everybody, inside each division. You see your week under the game plan and all fixtures in the Table tab. You meet the teams you have not met yet first, and never the same team twice in a row; the rest is chance. In a Division 1 of 16, everyone plays everyone exactly twice.</p>
-<details class="more"><summary>More detail: the first week, late joiners, the computer team</summary><p>The first week is drawn a day before the first match, for every team that has entered by then; until then managers are paired as they enter. A manager who joins during a week never changes anybody else's week: the first one takes the computer team's place in its fixtures, if it had any; other newcomers play each other, and one left over plays the computer team, until the next Sunday draw puts everyone in. If the number of managers is odd, a computer team fills the gap. Every match counts the same, drawn or not.</p></details><details class="more"><summary>The Winter League 2026/27 is different</summary><p>It has 35 match days (26 in the regular season, then the play-offs), a Division 1 of 26 teams and a Division 2 of up to 16, no ups and downs, no cup, no trades and no player wishes. Its mid-season window is open for matches 19 and 20. Half its regular season is 13 matches. Everything else is as described here. Its final table makes the first divisions (<a class="hgo" data-h="divisions">Divisions</a>).</p></details>
+<details class="more"><summary>More detail: the first week, late joiners, the computer team</summary><p>The first week is drawn a day before the first match, for every team that has entered by then; until then managers are paired as they enter. A manager who joins during a week never changes anybody else's week: the first one takes the computer team's place in its fixtures, if it had any; other newcomers play each other, and one left over plays the computer team, until the next Sunday draw puts everyone in. If the number of managers is odd, a computer team fills the gap. Every match counts the same, drawn or not.</p></details><details class="more"><summary>The Winter League 2026/27 is different</summary><p>It has 35 match days (26 in the regular season, then the play-offs), a Division 1 of 26 teams and a Division 2 of up to 32, no ups and downs, no cup, no trades and no player wishes. Its mid-season window is open for matches 19 and 20. Half its regular season is 13 matches. Everything else is as described here. Its final table makes the first divisions (<a class="hgo" data-h="divisions">Divisions</a>).</p></details>
   </div></details>
   <details class="hs" id="h-table"><summary><i>2</i><span><b>The table</b><small>Ranked by wins out of matches played, as in the NBA.</small></span></summary><div class="hb">
 <ul><li><b>W</b> wins, <b>L</b> losses, <b>PCT</b> wins out of matches played: teams are ranked by PCT. <b>GB</b>: how many games behind the leader. <b>+/−</b>: points scored minus points conceded. There are no draws: a tied match goes on until somebody scores.</li>

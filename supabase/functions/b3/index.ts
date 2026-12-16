@@ -1233,8 +1233,8 @@ const CFG={
   DIV_FROM:2,DIV_SIZES:[16,32,64],DIV_FILL:8,DIV_MOVE:4,
   // The Winter League 2026/27 is split while it runs (Harry, 16 Dec 2026: "all the teams that have already played stay in Division 1, all
   // the others go to Division 2"): once, by winterSplit, after match `after`. Division 1 takes nobody new; Division 2 and the next ones have
-  // up to 16. Nobody goes up or down at the end of Winter (MOVE_FROM): its final table, Division 1 first, makes the Spring divisions.
-  DIV_WINTER:{no:2,after:2,sizes:[26,16,16]},MOVE_FROM:3,
+  // up to 32 (Harry, 16 Dec, evening; 16 for its first hours), then Division 3. Nobody goes up or down at the end of Winter (MOVE_FROM): its final table, Division 1 first, makes the Spring divisions.
+  DIV_WINTER:{no:2,after:2,sizes:[26,32,64]},MOVE_FROM:3,
   // Budgets by division (Harry, 9 Dec 2026, after the budget study: 6% a step, the lower-half bonus kept, one change for everyone).
   // THE SWITCH: null = one cap for all. A team's budget follows the league it has just finished, which it knows before it enters:
   // stayed in or promoted to Division 1 -> DIV_CAPS[0], relegated to or stayed in Division 2 -> DIV_CAPS[1]... The Winter
@@ -1266,7 +1266,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='2f5114fc';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='4266f703';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
