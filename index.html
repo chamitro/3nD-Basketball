@@ -394,7 +394,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.15-1806"></script>
+<script src="engine.js?v=2026.12.16-1110"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -528,23 +528,26 @@ function myKey(){let k=localStorage.getItem('b3key');if(!/^[a-f0-9]{32}$/.test(k
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function api(a,body,tries){
   let v;
-  try{const r=await fetch(NET.url,{method:'POST',headers:{'Content-Type':'application/json',apikey:NET.key,Authorization:'Bearer '+NET.key},body:JSON.stringify({a,key:myKey(),...(body||{})})});v=await r.json();}
+  if(a!=='plan')await flushPlan();   // the manager's last taps first (16 Dec 2026), so that this answer already has them
+  const taps=planTaps;   // a tap made while this is on its way is newer than the answer
+  try{const r=await fetch(NET.url,{method:'POST',headers:{'Content-Type':'application/json',apikey:NET.key,Authorization:'Bearer '+NET.key},body:JSON.stringify({a,key:myKey(),...(body||{})}),keepalive:a==='plan'});v=await r.json();}   // keepalive: a plan still arrives when the page is closed right after the tap
   catch(e){
     if((a==='view'||a==='plan'||a==='vote')&&(tries||0)<2){await sleep(700);return api(a,body,(tries||0)+1);}   // a dropped connection: asking again is harmless for these
     throw new Error('The online league cannot be reached right now.');}
   if(v&&v.busy){if((tries||0)<10){await sleep(1200);return api(a,body,(tries||0)+1);}throw new Error('A match day is being played. Try again in a minute.');}
   if(!v||v.error||v.message||!v.phase)throw new Error((v&&(v.error||v.message))||'The online league gave no answer.');
-  viewAt=Date.now();if(v.now)SKEW=v.now-Date.now();
+  v.taps=taps;viewAt=Date.now();if(v.now)SKEW=v.now-Date.now();
   return v;
 }
 // turn the server's answer into the state the screens draw from
 function applyView(v){
-  V=v;S.rule=(v.me&&v.me.po&&v.me.po.role==='series'&&v.me.po.rule)||v.league.rule;S.cup=v.league.no;S.sunday=v.league.match_no;   // in a play-off series the next game has its own rule, drawn at random
+  const oldV=V;V=v;v.sameDay=!!(oldV&&oldV.league&&oldV.league.no===v.league.no&&oldV.league.match_no===v.league.match_no);S.rule=(v.me&&v.me.po&&v.me.po.role==='series'&&v.me.po.rule)||v.league.rule;S.cup=v.league.no;S.sunday=v.league.match_no;   // in a play-off series the next game has its own rule, drawn at random
   if(v.phase==='draft'){
     const had=new Set((S.pool||[]).filter(p=>p.picked).map(p=>p.id));
     S.phase='draft';S.me=null;S.teams=[];S.opp=null;S.pool=v.pool.map(p=>({...p,picked:had.has(p.id)}));return;
   }
   const me={...v.me,human:true};
+  keepPlan(S.me,me,v);
   if(S.me)for(const p of me.players){const o=S.me.players.find(q=>q.id===p.id);if(o){p.x=o.x;p.y=o.y;p.s=o.s;}}   // keep them where they stand in the gym
   S.me=me;S.pool=[];
   S.teams=v.table.map(t=>t.id===me.id?Object.assign(me,{fm:t.fm||''}):{id:t.id,name:t.name,kit:t.kit,w:t.w,l:t.l,pf:t.pf,pa:t.pa,fm:t.fm||'',players:[],human:false});
@@ -575,18 +578,35 @@ async function goOnline(a,body){
   render();
   if(ONLINE&&SCREEN==='game'){const was=PUSH_STATE;pushRefresh().then(()=>{if(PUSH_STATE!==was&&S.phase==='week'&&S.tab==='room')renderPlan();});}
 }
-// line-up and dials are sent a moment after the last click
-function queuePlan(){
-  clearTimeout(planTimer);
-  planTimer=setTimeout(async()=>{
-    const me=S.me;if(!ONLINE||!me||S.phase!=='week')return;
-    try{const v=await api('plan',{starters:me.starters,subs:me.subs,ball:me.ball,sheet:me.sheet,orders:me.orders||null,mins:me.mins&&validMins(me)?me.mins:null});   // 14 Dec 2026: shares that do not add up leave it to the coach, as the help says (until then the last saved plan was played without a word)
-      if(v.league.match_no!==V.league.match_no||v.league.no!==V.league.no){applyView(v);render();}else V.league=v.league;}
-    catch(e){toast(e.message);goOnline('view');}
-  },500);
+// line-up, dials, half-time orders and playing time are sent a moment after the last click. Until 16 Dec 2026 a change was lost without a
+// word when the manager talked to a player (any answer from the server redrew the old plan) or closed the page within that moment, and
+// shares not yet adding up to twelve were wiped by the next talk. Now: the plan goes first, then the rest; what is not sent yet is kept.
+let planWaits=false,planSends=0,planTaps=0,planChain=Promise.resolve();
+const planUnsaved=()=>planWaits||planSends>0;
+const minsSaved=()=>ONLINE&&planUnsaved()?'. Saving…':'. Saved.';
+function queuePlan(){planWaits=true;planTaps++;clearTimeout(planTimer);planTimer=setTimeout(()=>flushPlan(),500);}
+function flushPlan(leaving){
+  clearTimeout(planTimer);if(planWaits){planWaits=false;const me=S.me;
+    if(ONLINE&&me&&S.phase==='week'){planSends++;
+      const body={starters:me.starters.slice(),subs:me.subs.slice(),ball:me.ball,sheet:{...me.sheet},orders:me.orders||null,mins:me.mins&&validMins(me)?{...me.mins}:null};   // 14 Dec 2026: shares that do not add up leave it to the coach, as the help says (until then the last saved plan was played without a word)
+      const send=async()=>{let v=null,err=null;try{v=await api('plan',body);}catch(e){err=e;}
+        planSends--;if(!ONLINE||!V||!V.league)return;   // the manager has left the online league meanwhile
+        if(err){toast('Your last change was not saved. '+err.message);setTimeout(()=>goOnline('view'),0);}
+        else if(v.league.match_no!==V.league.match_no||v.league.no!==V.league.no){applyView(v);render();}else V.league=v.league;
+        const el=$('minsState');if(el)el.textContent=minsSaved();};
+      planChain=planSends>1&&!leaving?planChain.then(send):send();}}   // one at a time, in the order of the taps
+  return planChain;
 }
+// the server's answer must not wipe what the manager set and has not been saved yet, or shares still being filled in (same match, same seven)
+function keepPlan(old,me,v){
+  if(!old||old.id!==me.id||!v.sameDay||!old.players||old.players.length!==me.players.length||!old.players.every(p=>me.players.some(q=>q.id===p.id)))return;
+  if(planUnsaved()||v.taps!==planTaps)for(const k of ['starters','subs','ball','sheet','orders','mins'])me[k]=old[k];
+  else if(old.mins&&!me.mins&&!validMins(old)&&JSON.stringify([old.starters,old.subs])===JSON.stringify([me.starters,me.subs]))me.mins=old.mins;
+}
+addEventListener('pagehide',()=>{flushPlan(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPlan();});
 function setMode(m){
-  clearTimeout(planTimer);
+  flushPlan();
   if(m)localStorage.setItem('b3mode',m);else localStorage.removeItem('b3mode');
   ONLINE=m==='online';S.tab='room';S.out=false;RD=null;RD_KEY='';S.me=null;S.teams=[];S.pool=[];S.opp=null;V=null;START_MSG='';
   if(m==='online'){SCREEN='loading';render();goOnline('view');}
@@ -670,7 +690,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.15-1806';   // stamped by build.py
+const APP_VERSION='2026.12.16-1110';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1654,7 +1674,7 @@ function minsHtml(){const me=S.me;const five=[...me.starters,...me.subs].map(id=
   const Q=['none','¼','½','¾','all'];
   const row=p=>`<tr><td>${esc(p.n)}<span class="tag" style="background:${me.starters.includes(p.id)?'#6bcb77':'#74c0fc'}">${me.starters.includes(p.id)?'STARTS':'SUB'}</span></td><td class="q"><span class="qs">${Q.map((l,i)=>`<button data-m="${p.id}" data-q="${i}" class="${(me.mins[p.id]||0)===i*10?'on':''}">${l}</button>`).join('')}</span></td></tr>`;
   return `<div class="mins">${minsRuleNote()}<b>Playing time</b> <span class="small" style="margin:0">how much of the match each plays: none, a quarter, a half, three quarters or all of it. The coach rotates to these; when each player goes in and out is the coach's.</span><table>${five.map(row).join('')}</table>
-  <div class="${okSum?'':'bad'}" style="font-weight:800">${sum/10} of 12 quarters${okSum?'. Saved.':' · give exactly 12: three players on the court for the whole match. Until then the coach decides.'}</div>
+  <div class="${okSum?'':'bad'}" style="font-weight:800">${sum/10} of 12 quarters${okSum?`<span id="minsState">${minsSaved()}</span>`:' · give exactly 12: three players on the court for the whole match. Until then the coach decides.'}</div>
   <button id="minsOff" style="margin-top:8px;font-size:14px;padding:6px 12px">Let the coach decide</button></div>`;}
 function wireMins(){const me=S.me;const on=$('minsOn'),off=$('minsOff');
   if(on)on.onclick=()=>{const m={};me.starters.forEach(id=>m[id]=30);me.subs.forEach((id,i)=>m[id]=i?10:20);me.mins=m;save();renderPlan();};
