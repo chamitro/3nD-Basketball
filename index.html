@@ -411,7 +411,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.16-1254"></script>
+<script src="engine.js?v=2026.12.16-1303"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -711,7 +711,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.16-1254';   // stamped by build.py
+const APP_VERSION='2026.12.16-1303';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2334,7 +2334,10 @@ function renderDraft(){
   $('draft').querySelectorAll('.cand').forEach(d=>d.onclick=()=>{const p=S.pool[+d.dataset.i];S.draftName=$('tname').value;const k=S.pool.filter(x=>x.picked).length;if(p.picked)p.picked=false;else if(k<7)p.picked=true;renderDraft();});
   if($('haveTeam'))$('haveTeam').onclick=useTeamKey;
   wireKitPicker($('draft'),()=>S.draftKit,k=>{S.draftName=$('tname').value;S.draftKit=k;renderDraft();});
-  $('start').onclick=()=>{const nm=($('tname').value||'').trim();if(ONLINE){S.draftName=nm;goOnline('join',{name:nm,picks:S.pool.filter(p=>p.picked).map(p=>p.id),kit:S.draftKit});}else startLeague(nm);};
+  $('start').onclick=()=>{const nm=($('tname').value||'').trim();
+    // no name yet (16 Dec 2026, Harry: "it gets stuck"): the field is far above the button, so the page goes to it and marks it
+    if(ONLINE&&nm.replace(/[^\p{L}\p{N} _.\-']/gu,'').trim().length<2){const f=$('tname');toast('Type a name for your team here.');f.style.background='#ffe3ea';f.style.borderColor='#c92a2a';f.oninput=()=>{f.style.background='';f.style.borderColor='';};f.focus({preventScroll:true});f.scrollIntoView({behavior:'smooth',block:'center'});return;}
+    if(ONLINE){S.draftName=nm;goOnline('join',{name:nm,picks:S.pool.filter(p=>p.picked).map(p=>p.id),kit:S.draftKit});}else startLeague(nm);};
 }
 // divisions: what entering now means for a team's division
 function divEnterHtml(){const dv=V.league.divs;if(!dv)return '';const drawAt=V.league.next_match_at-dv.draw,before=V.league.match_no===1&&Date.now()<drawAt;
