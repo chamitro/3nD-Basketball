@@ -419,7 +419,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.16-1339"></script>
+<script src="engine.js?v=2026.12.16-1345"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -719,7 +719,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.16-1339';   // stamped by build.py
+const APP_VERSION='2026.12.16-1345';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1821,14 +1821,14 @@ function renderHelp(){
 <li><b>The marks:</b> a teal mark is a play-off place, ▼ a place that goes down a division if the regular season ended now, ▲ a team that goes up.</li>
 <li><b>Level on PCT?</b> First the matches between the teams, then wins, then the difference between points scored and conceded, then points scored.</li>
 <li>Only regular-season matches count in it: no cup, no play-offs.</li></ul>
-<details class="more"><summary>League leaders and records</summary><ul><li><b>League leaders</b> (Table tab, under the table): the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li></ul></details>
+<details class="more"><summary>League leaders and records</summary><ul><li><b>Leaders</b> (Table tab, under the table), <b>each division its own</b>: the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li></ul></details>
   </div></details>
   <details class="hs" id="h-divisions"><summary><i>3</i><span><b>Divisions</b><small>Sixteen teams in Division 1. Each league four go up and four go down.</small></span></summary><div class="hb">
 <p>From the Spring League 2027 the league is split into divisions. Each has its own fixtures, table, leaders, play-offs and champion. All play on the same days, under the same rule of the week.</p>
 <table class="ht"><tr><th>Division</th><th>Teams</th><th>Wage cap</th></tr><tr><td><b>1</b></td><td>16</td><td>$125M</td></tr><tr><td><b>2</b></td><td>up to 32</td><td>$118M</td></tr><tr><td><b>3</b></td><td>up to 64</td><td>$111M</td></tr></table>
 <p class="small">The lower caps start with the Summer League: in Spring 2027 everybody has $125M. A division opens only when the one above is full, so the lowest one can have any number of teams.</p>
 <ul><li><b>The champion of Division 1 is the champion of 3nD</b>, the only one counted in the list of leagues won. Winning a lower division gives your gym a flag with a silver medal.</li>
-<li><b>Up: the four teams that reach the semi-finals</b> of a division's play-offs, wherever they finished in the table. So every play-off place is a chance to go up.</li>
+<li><b>Up: the four teams that reach the semi-finals</b> of a division's play-offs, wherever they finished in the table. Finish 1st and lose the quarter-final, and you stay; finish 8th and win it, and you go up.</li>
 <li><b>Down: the last four of the regular-season table</b> of the division above (places 13 to 16 in Division 1). The play-offs save nobody.</li>
 <li><b>Enter in time to keep your place.</b> The divisions are drawn <b>24 hours before the first match</b>, for the teams that have entered by then. Enter later, even as champion, and you start in the lowest division. New teams start there too.</li></ul>
 <details class="more"><summary>How the places are filled at the draw</summary><p>In this order: Division 1's table, then Division 2's, with the ups and downs already made, then the new teams and those that missed the last league, the ones created earliest first. Division 1 takes the first 16, Division 2 the next 32, and so on. If a team above you has not entered, everyone below it moves up one place, also across divisions (the 17th then plays in Division 1). If the lowest division is full when you enter late, the next one opens.</p><p><b>The first split, for Spring 2027,</b> comes from the Winter League's final regular-season table, not its play-offs: places 1 to 16 go to Division 1, everyone else to Division 2 (and to Division 3 once Division 2 has 32). In the Winter table a light red mark shows the teams that would start in Division 2; it appears after the first match.</p></details><details class="more"><summary>Small divisions: computer teams, fewer moves</summary><p>While a division below the first has fewer than 8 managers, computer teams fill it up to 8, so there are always different opponents. A match against one counts for you like any other, but computer teams are not in the table, the leaders, the cup or the play-offs, and they never go up. Each new manager takes the place of one of them. With 8 managers or more there is one computer team only when the number is odd.</p><p>Fewer teams move in a small division, never more than half its managers: with 2 or 3 managers 1 goes up (the champion), with 4 or 5 two (the finalists), with 6 or 7 three (the finalists and the better-placed beaten semi-finalist), with 8 or more four, and just as many come down. A manager who is alone in a division stays there, unless a place above is free at the next draw.</p></details>
@@ -1841,7 +1841,7 @@ function renderHelp(){
 <li><b>It is a match of its own.</b> After the Sunday match your next match is the cup match: opponent, talks, line-up and plan are for Monday, under a rule drawn at random for each cup match. After it you can talk to everybody again, for Wednesday.</li>
 <li><b>It costs legs.</b> Who plays on Monday is tired on Wednesday, and can get hurt. Who does not play stays as he was: a cup match is no extra day of rest. An injured player misses it, and it counts as one of his matches out.</li>
 <li><b>It does not count</b> in the table, the form, the leaders or the records. Moods, trust and form of your players move as after any match.</li>
-<li><b>The prize:</b> a 🏅 flag on your gym wall and on your team's page, for good. No money.</li></ul>
+<li><b>The prize:</b> a 🏅 flag on your gym wall and on your team's page, for good. No money. <b>Cups so far</b>, on the Table tab, keeps how far your team got in every cup.</li></ul>
 <details class="more"><summary>More detail</summary><ul><li><b>Too few managers?</b> If one division has fewer than eight, the other fills its places. With fewer than sixteen in the two together it is a cup of eight (three Mondays); with fewer than eight there is none. Computer teams never play in it.</li><li><b>Trash talk:</b> your one line of the week may be used in the cup; then there is none left for that week's league matches.</li><li><b>A player's wish</b> is about the league match, not the cup.</li><li><b>Away?</b> Your team plays with its last line-up and plan. If a team has left the league (its manager started a new team), its opponent goes through without a match.</li></ul></details>
   </div></details>
   <details class="hs" id="h-playoffs"><summary><i>5</i><span><b>The play-offs</b><small>The first eight of each division, three weeks, best of three.</small></span></summary><div class="hb">
@@ -2111,6 +2111,17 @@ function archiveHtml(){
   for(const x of [...hs].reverse())h+=`<tr class="${x.place===1?'me':''}"><td>${(x.name||'League '+x.league).replace(' League','')}${x.as&&x.as!==S.me.name?` <span class="small" style="margin:0">(as ${esc(x.as)})</span>`:''}</td><td><b>${ord(x.place)}</b> of ${x.of}${x.div?' · Division '+x.div:''}${x.title==='division'?' 🏆':''}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${(x.league||0)>=2?pctText(x):x.pts}</td><td>${x.champion||''}</td></tr>`;
   return h+`</table></div>`;
 }
+// every cup this team has played (Harry, 16 Dec 2026): how far it got, and against whom it ended
+function cupLogHtml(){
+  if(!ONLINE||!S.me||!(cupInfo()||(S.me.cupLog||[]).length))return '';const cs=S.me.cupLog||[];
+  let h=`<div class="card" id="cupLog" style="margin-top:16px"><h3>${esc(S.me.name)}: cups so far</h3>`;
+  if(!cs.length)return h+`<div class="small" style="margin:0">No cup finished yet. When your team wins a cup or goes out of one, it is kept here, cup after cup.</div></div>`;
+  const times=n=>n===1?'once':n===2?'twice':n+' times',lab=x=>x.won?'Winner':cap(CUP_R(x.k)),count={};for(const x of cs)count[lab(x)]=(count[lab(x)]||0)+1;
+  h+=`<div style="font-size:17px;margin-bottom:8px">${['Winner','Final','Semi-final','Quarter-final','Last 16'].filter(k=>count[k]).map(k=>`<b>${k}</b> ${times(count[k])}`).join(' · ')}</div>`;
+  h+=`<table><tr><th>cup</th><th>how far</th><th>last match</th></tr>`;
+  for(const x of [...cs].reverse())h+=`<tr class="${x.won?'me':''}"><td>${esc(x.name)}</td><td><b>${lab(x)}</b>${x.won?' 🏅':''}</td><td>${x.wo||!x.opp?'without a match':`${x.won?'beat':'lost to'} ${esc(x.opp)} ${x.us}–${x.them}`}</td></tr>`;
+  return h+`</table></div>`;
+}
 // ── match reports: one match day as everybody may read it (every score, and three strong and three weak points per team)
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let RD=null,RD_KEY='',RD_BUSY=false;
@@ -2232,9 +2243,11 @@ const mvTag=mv=>mv==='up'?'<span class="ztag mvt mvup" title="goes up a division
 const mvAt=(d,t,tb)=>{if(!V||!V.divs||V.divs.length<2)return null;const m=divMoves(d),up=new Set(((V.divs.find(x=>x.d===d)||{}).up)||[]);if(up.has(t.id))return 'up';   // ▲: the play-offs' final four (14 Dec 2026)
   const rest=tb.filter(x=>!up.has(x.id)),j=rest.indexOf(t);return m.down&&j>=rest.length-m.down?'down':null;};
 // another division's table, as everybody may see it
-function divTableHtml(d){const dv=(V.divs||[]).find(x=>x.d===d);if(!dv||!dv.table)return '';const tb=dv.table;
+function divTableHtml(d){const dv=(V.divs||[]).find(x=>x.d===d);if(!dv||!dv.table)return '';
+  // its play-off places are marked like in my own division's table (Harry, 16 Dec 2026); once the play-offs are drawn: the eight that are in them, in the final order
+  const po=poInfo(),drawn=!!po&&dv.table.some(t=>t.po),tb=drawn?[...dv.table].sort((a,b)=>((a.po||{}).pos||999)-((b.po||{}).pos||999)):dv.table,n=tb.length,ts=n>=8?8:n>=6?6:n>=4?4:n>=2?2:0,inPo=(t,i)=>!!po&&(drawn?!!(t.po&&t.po.cup):i<ts);let was=null;
   let h=`<table class="lgtab"><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th><th class="n">PCT</th><th class="n pm">+/−</th><th class="fcol">form</th></tr>`;
-  tb.forEach((t,i)=>{const mv=mvAt(d,t,tb);h+=`<tr><td>${i+1}</td><td class="tn">${kitChip(kitOf(t.kit,t.name))}<span class="tlink nm" data-team="${t.id}">${esc(t.name)}</span>${mvTag(mv)}</td><td class="n">${t.w}</td><td class="n">${t.l}</td><td class="n"><b>${pctText(t)}</b></td><td class="n pm">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td><td class="form fcol">${formDots(t.fm)}</td></tr>`;});
+  tb.forEach((t,i)=>{const mv=mvAt(d,t,tb),z=inPo(t,i),cut=i>0&&z!==was;was=z;h+=`<tr class="${cut?'zcut':''} ${z?'inz':''}"><td>${i+1}</td><td class="tn">${kitChip(kitOf(t.kit,t.name))}<span class="tlink nm" data-team="${t.id}">${esc(t.name)}</span>${z?'<span class="ztag t">Play-offs</span>':''}${mvTag(mv)}${t.fm?`<span class="form fm2">${formDots(t.fm)}</span>`:''}</td><td class="n">${t.w}</td><td class="n">${t.l}</td><td class="n"><b>${pctText(t)}</b></td><td class="n pm">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td><td class="form fcol">${formDots(t.fm)}</td></tr>`;});
   return h+`</table>`;}
 const divKeyText=()=>'▲ up: the four that reach the semi-finals of a division\'s play-offs (shown once they get there). ▼ down: the last four of the division above, if the regular season ended now. ';
 function divPickHtml(){if(!V||!V.divs||V.divs.length<2)return '';const see=S.divSee||V.div;
@@ -2266,19 +2279,19 @@ function hallHtml(){
 // form (7 Dec 2026): the last five regular-season results, a green dot a win, a red one a loss, newest on the right
 const formDots=f=>f?[...f].map(c=>`<i class="${c==='W'?'fw':'fl'}" title="${c==='W'?'won':'lost'}"></i>`).join(''):'<span class="small" style="margin:0">–</span>';
 // league leaders (7 Dec 2026): the top ten scorers and defenders of the regular season, from every match's box score
-function recordsHtml(R,me){if(!R||!(R.pts||R.stops||R.win))return '';const row=(lab,x,txt)=>x?`<tr class="${x.tid===me?'me':''}"><td>${lab}</td><td><b>${txt}</b></td></tr>`:'';
-  return `<div class="card" style="margin-top:14px"><h3>League records (one match)</h3><table>
+function recordsHtml(R,me,dn){if(!R||!(R.pts||R.stops||R.win))return '';const row=(lab,x,txt)=>x?`<tr class="${x.tid===me?'me':''}"><td>${lab}</td><td><b>${txt}</b></td></tr>`:'';
+  return `<div class="card" style="margin-top:14px"><h3>${dn} records (one match)</h3><table>
     ${row('Most points',R.pts,R.pts&&`${R.pts.v[0]}: ${esc(R.pts.v[1])} (${esc(R.pts.team)}) against ${esc(R.pts.v[2])}, match ${R.pts.v[3]}`)}
     ${row('Most stops',R.stops,R.stops&&`${R.stops.v[0]}: ${esc(R.stops.v[1])} (${esc(R.stops.team)}) against ${esc(R.stops.v[2])}, match ${R.stops.v[3]}`)}
     ${row('Biggest win',R.win,R.win&&`by ${R.win.v[0]}: ${esc(R.win.team)} ${R.win.v[1]}–${R.win.v[2]} ${esc(R.win.v[3])}, match ${R.win.v[4]}`)}
   </table><div class="small">The best single games of the regular season so far. The first to set a record keeps it until someone beats it.</div></div>`;}
-function leadersHtml(){const L=ONLINE&&V&&V.leaders;if(!L||(!L.scorers.length&&!L.defenders.length))return '';const me=S.me?S.me.id:null;
+function leadersHtml(see){const dv=see&&V&&(V.divs||[]).find(x=>x.d===see),L=ONLINE&&V&&(dv?dv.leaders:V.leaders),dn=V&&V.div?'Division '+(see||V.div):'League';if(!L||(!L.scorers.length&&!L.defenders.length))return '';const me=S.me?S.me.id:null;
   const who=x=>`<td><b>${esc(x.n)}</b><div class="small" style="margin:2px 0 0">${kitChip(x.kit)}<span class="tlink" data-team="${x.tid}">${esc(x.team)}</span></div></td>`;
   const sc=L.scorers.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.pts}</td><td class="n"><b>${x.ppg.toFixed(1)}</b></td></tr>`).join('');
   const df=L.defenders.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.stops}</td><td class="n">${x.stl}</td><td class="n"><b>${x.dpg.toFixed(1)}</b></td></tr>`).join('');
-  return `<div class="row"><div class="card"><h3>League leaders: top scorers</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="points">PTS</th><th class="n" title="points a game">PPG</th></tr>${sc}</table><div class="small">Points a game, regular season only.</div></div>
-    <div class="card"><h3>League leaders: top defenders</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="shots they guarded that missed">STOPS</th><th class="n" title="steals">STL</th><th class="n" title="stops and steals a game">/G</th></tr>${df}</table><div class="small">Stops (shots they guarded that missed) plus steals, a game.</div></div></div>
-    ${recordsHtml(L.recs,me)}
+  return `<div class="row"><div class="card"><h3>${dn}: top scorers</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="points">PTS</th><th class="n" title="points a game">PPG</th></tr>${sc}</table><div class="small">Points a game, regular season only.</div></div>
+    <div class="card"><h3>${dn}: top defenders</h3><table><tr><th>#</th><th>player</th><th class="n" title="games">G</th><th class="n" title="shots they guarded that missed">STOPS</th><th class="n" title="steals">STL</th><th class="n" title="stops and steals a game">/G</th></tr>${df}</table><div class="small">Stops (shots they guarded that missed) plus steals, a game.</div></div></div>
+    ${recordsHtml(L.recs,me,dn)}
     <div class="small" style="margin-top:6px">From every regular-season match's box score. A player needs at least ${L.minG} game${L.minG===1?'':'s'} (half of the most anyone has played) to be listed; a player who leaves the squad leaves the list.</div>`;}
 // ───────────────────────── the cup (Harry, 16 Dec 2026) ─────────────────────────
 // The top eight of Division 1 and of Division 2 at the middle of the regular season, one match a round, on Mondays. Its own page in the Table tab.
@@ -2357,7 +2370,7 @@ function renderLeague(){
   h+=`<div class="card"><h3>Everyone's game plan last time</h3>`;
   if(S.lastSheets){h+=`<table><tr><th>team</th><th>plan</th><th class="n">that day</th></tr>`;for(const t of [...S.lastSheets].sort((a,b)=>b.w-a.w))h+=`<tr class="${t.human?'me':''}"><td>${t.name}</td><td>${sheetWords(t.sheet)}</td><td class="n">${t.w}–${t.l}</td></tr>`;h+=`</table><div class="small">Plans become public after the games. See what worked under that rule. Your rivals read yours too, so do not play the same match twice.</div>`;}
   else h+=`<div class="small">Nothing yet. Plans become public after the first match.</div>`;
-  h+=`</div></div>`+leadersHtml()+`<div class="card" style="margin-top:16px"><h3>${kitChip(KIT())} ${S.me.name}: colours and badge</h3><div class="small" style="margin:0 0 8px">Your players wear them in the gym, and the badge stands next to your name in the table and in the match reports. Change them whenever you like: it changes nothing in a match.</div>${kitPickerHtml(KIT())}</div>`+archiveHtml()+hallHtml()+`<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">`+(ONLINE
+  h+=`</div></div>`+leadersHtml(seeDiv)+`<div class="card" style="margin-top:16px"><h3>${kitChip(KIT())} ${S.me.name}: colours and badge</h3><div class="small" style="margin:0 0 8px">Your players wear them in the gym, and the badge stands next to your name in the table and in the match reports. Change them whenever you like: it changes nothing in a match.</div>${kitPickerHtml(KIT())}</div>`+archiveHtml()+cupLogHtml()+hallHtml()+`<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">`+(ONLINE
     ?`<button id="toPractice" style="font-size:13px">Go to practice mode</button><button id="showKey" style="font-size:13px">Play this team on another device</button>${V&&V.league&&V.league.no>=2?'<button id="newTeam" style="font-size:13px;opacity:.75">Start a new team</button>':''}`
     :`<button id="toOnline" style="font-size:13px">Go to the online league</button><button id="wipe" style="font-size:13px;opacity:.7">Start a new practice game (wipes this one)</button>`)+installHtml()+`</div>`;
   $('league').innerHTML=h;wireLgNav();
@@ -2403,6 +2416,9 @@ function renderDraft(){
 function divEnterHtml(){const dv=V.league.divs;if(!dv)return '';const drawAt=V.league.next_match_at-dv.draw,before=V.league.match_no===1&&Date.now()<drawAt;
   const at=new Date(drawAt).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
   return `<div class="small" style="margin-top:8px;color:var(--ink)">${theName(LGS())} is played in <b>divisions</b>: ${dv.sizes.map((n,k)=>(k===dv.sizes.length-1?'and ':'')+`Division ${k+1} has ${k?'up to ':''}${n} teams`).join(', ')}. ${before?`They are drawn on <b>${at}</b> for every team that has entered by then, in the order of the last league's table, with the ups and downs made; new teams come after everyone. <b>Enter before then to keep your place:</b> a team that enters later starts in the lowest division.`:'The divisions are drawn already: a team that enters now starts in the lowest division.'}</div>`;}
+// a team that stays in a lower division reads who went up and why (Harry, 16 Dec 2026: 3rd in the table, out in the quarter-finals)
+function stayedWhy(f,lf){if(!(f.div>1)||f.move||!lf||lf.no!==f.league)return '';const up=(lf.table||[]).filter(x=>x.dv===f.div&&x.mv==='up').map(x=>esc(x.name));if(!up.length)return '';
+  return ` <b>You stay in Division ${f.div}.</b> ${up.length>1?up.slice(0,-1).join(', ')+' and '+up[up.length-1]:up[0]} went up: the play-offs decide who goes up, not the table.`;}
 // Online, a league that ends leaves every team outside the next one. This screen shows how the last league ended
 // (if this team played it), offers the one player change, and has the button that enters the running league.
 function renderEnter(){
@@ -2415,7 +2431,7 @@ function renderEnter(){
   const when=new Date(t).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
   let h='';
   if(fresh){
-    h+=`<div class="card pop" style="margin-top:16px;text-align:center"><h3 style="font-size:28px">${won?('You won '+theName(doneName(f))+'!').toUpperCase():divWon?('You won Division '+f.div+'!').toUpperCase():cap(theName(doneName(f)))+' is over'}</h3><div>${won?'Somebody find a bigger shelf. That is '+(S.won||1)+' of '+(S.played||1)+' leagues won.':divWon?'The champions of Division '+f.div+'. '+(f.champ1?esc(f.champ1)+' won Division 1 and is the champion of 3nD.':''):'You finished '+ord(f.place)+' of '+f.of+(f.div?' in Division '+f.div:' in the table')+'. '+(f.champion||'Nobody')+(f.div?' won Division '+f.div+'.':' took the title.')+(f.div>1&&f.champ1?' '+esc(f.champ1)+' won Division 1 and is the champion of 3nD.':'')}${f.top&&f.top!==f.champion?' '+f.top+' finished top of the table.':''}${f.idle?` You had not been in the game for more than three weeks when the regular season ended, so at the draw for ${theName(LGS())} your team is placed after every other team of the last league, usually in the lowest division.`:f.move==='up'?` <b>Promoted:</b> you start ${theName(LGS())} in Division ${f.div-1}.`:f.move==='down'?` <b>Relegated:</b> you start ${theName(LGS())} in Division ${f.div+1}, unless teams above you do not enter and leave a place free.`:''}</div>`;
+    h+=`<div class="card pop" style="margin-top:16px;text-align:center"><h3 style="font-size:28px">${won?('You won '+theName(doneName(f))+'!').toUpperCase():divWon?('You won Division '+f.div+'!').toUpperCase():cap(theName(doneName(f)))+' is over'}</h3><div>${won?'Somebody find a bigger shelf. That is '+(S.won||1)+' of '+(S.played||1)+' leagues won.':divWon?'The champions of Division '+f.div+'. '+(f.champ1?esc(f.champ1)+' won Division 1 and is the champion of 3nD.':''):'You finished '+ord(f.place)+' of '+f.of+(f.div?' in Division '+f.div:' in the table')+'. '+(f.champion||'Nobody')+(f.div?' won Division '+f.div+'.':' took the title.')+(f.div>1&&f.champ1?' '+esc(f.champ1)+' won Division 1 and is the champion of 3nD.':'')}${f.top&&f.top!==f.champion?' '+f.top+' finished top of the table.':''}${f.idle?` You had not been in the game for more than three weeks when the regular season ended, so at the draw for ${theName(LGS())} your team is placed after every other team of the last league, usually in the lowest division.`:f.move==='up'?` <b>Promoted:</b> you start ${theName(LGS())} in Division ${f.div-1}.`:f.move==='down'?` <b>Relegated:</b> you start ${theName(LGS())} in Division ${f.div+1}, unless teams above you do not enter and leave a place free.`:stayedWhy(f,lf)}</div>`;
     if(lf&&lf.no===f.league&&lf.table&&lf.table.length){
       h+=`<table style="margin-top:12px;text-align:left"><tr><th>#</th><th>team</th><th class="n">W</th><th class="n">L</th><th class="n">${(lf.no||0)>=2?'PCT':'Pts'}</th></tr>`;
       h+=finalRowsHtml(lf,5,x=>`<td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n"><b>${(lf.no||0)>=2?pctText(x):x.pts}</b></td>`);

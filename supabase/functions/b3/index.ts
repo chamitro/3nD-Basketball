@@ -1261,7 +1261,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='42a97379';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='654f9ff0';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -2045,6 +2045,13 @@ function cupDraw(lg,groups,at,m){
   shuffled(pairs).forEach(([x,y],j)=>{ties[j].a=x.id;ties[j].b=y.id;});
   const teams={};for(const x of [...e.a,...e.b])teams[x.id]={n:x.n,k:x.k,d:x.d,p:x.p};
   return {lg:lg.no,name:cupTitle(lg.no,at),n:e.n,r:0,at:dt.days,teams,ties,win:null};}
+// a team's line in "cups so far" (Harry, 16 Dec 2026): how far it got in cup `c`, once it is out or has won; null while it is still in it
+function cupLine(c,id){if(!c||!c.teams||!c.teams[id])return null;const my=c.ties.filter(t=>t.a===id||t.b===id),l=my[my.length-1];if(!l||l.w===undefined)return null;
+  const won=l.w===id;if(won&&l.k!=='f')return null;const o=c.teams[l.a===id?l.b:l.a],a=l.a===id;
+  return {league:c.lg,name:c.name,n:c.n,k:l.k,won,opp:o?o.n:null,...(l.wo?{wo:true}:{us:a?l.sa:l.sb,them:a?l.sb:l.sa})};}
+const cupLogAdd=(t,c)=>{const x=cupLine(c,t.id);if(x)t.data.cupLog=[...(t.data.cupLog||[]).filter(y=>y.league!==x.league),x].slice(-40);};
+// what the page shows: the kept lines, and the last cup's if it was played before they were kept
+function cupLog(d,id,lg){const l=d.cupLog||[],x=cupLine(lg.final&&lg.final.cup,id);return x&&!l.some(y=>y.league===x.league)?[...l,x]:l;}
 // this team's cup match, if the next match day is a cup Monday and both teams are still in the league
 async function cupNow(store,lg,row){
   if(!cupToday(lg)||row.league_no!==lg.no)return null;const c=cupState(lg),t=c.ties.find(t=>t.r===c.r&&(t.a===row.id||t.b===row.id));
@@ -2065,6 +2072,7 @@ async function runCupday(store,now){
       if(t.k==='f'){const W=t.w===A.id?A:B;W.data.cupsWon=[...(W.data.cupsWon||[]),{league:lg.no,name:c.name}].slice(-40);}}
     else{const W=A||B;t.w=W?W.id:null;t.wo=true;   // the other manager has left the league: through without a match (a cup won like that is won too)
       if(W&&t.k==='f'){W.data.cupsWon=[...(W.data.cupsWon||[]),{league:lg.no,name:c.name}].slice(-40);played.push(W);}}}
+  for(const t of played)cupLogAdd(t,c);
   const now2=c.ties.filter(t=>t.r===r),next=c.ties.filter(t=>t.r===r+1);
   next.forEach((t,j)=>{t.a=now2[2*j].w||null;t.b=now2[2*j+1].w||null;});
   if(!next.length)c.win=now2[0].w||null;
@@ -2375,10 +2383,10 @@ async function makeView(store,row,lg,now,extra){
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined}:null,po:pv.info,cup:cupView(lg,groups),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
     me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
-      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
+      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
-    div:divsNow?(myDiv||null):null,divs:divsNow?groups.map((g,k)=>({d:g.d,n:g.tbl.length,cnt:inSeason(lg,g.tbl),up:k>0&&cupsAll?upIds(cupsAll[cupOf(g.d)],g.tbl.map(t=>t.id),movesBetween(inSeason(lg,groups[k-1].tbl),inSeason(lg,g.tbl))):[],table:g.d===(myDiv||groups[0].d)?null:g.tbl.slice(0,300).map(tRow)})):null,   // divisions: every division's table, mine is `table`
+    div:divsNow?(myDiv||null):null,divs:divsNow?groups.map((g,k)=>({d:g.d,n:g.tbl.length,cnt:inSeason(lg,g.tbl),up:k>0&&cupsAll?upIds(cupsAll[cupOf(g.d)],g.tbl.map(t=>t.id),movesBetween(inSeason(lg,groups[k-1].tbl),inSeason(lg,g.tbl))):[],table:g.d===(myDiv||groups[0].d)?null:g.tbl.slice(0,300).map(tRow),leaders:g.d===(myDiv||groups[0].d)?null:leadersOf(g.tbl,lg.no)})):null,   // divisions: every division's table, mine is `table`
     ...(extra||{})};
 }
 
