@@ -1233,10 +1233,11 @@ const CFG={
   DIV_FROM:3,DIV_SIZES:[16,32,64],DIV_FILL:8,DIV_MOVE:4,
   // Budgets by division (Harry, 9 Dec 2026, after the budget study: 6% a step, the lower-half bonus kept, one change for everyone).
   // THE SWITCH: null = one cap for all. A team's budget follows the league it has just finished, which it knows before it enters:
-  // stayed in or promoted to Division 1 -> DIV_CAPS[0], relegated to or stayed in Division 2 -> DIV_CAPS[1]... From the Winter
-  // League (no divisions) everyone keeps $125M, so the first Spring has no gap. New teams draft under the lowest division's budget.
+  // stayed in or promoted to Division 1 -> DIV_CAPS[0], relegated to or stayed in Division 2 -> DIV_CAPS[1]... The Winter
+  // League has no divisions: its final table counts as the first split, places 1-16 DIV_CAPS[0], 17-48 DIV_CAPS[1] (Harry, 16 Dec 2026;
+  // until then everybody had $125M in Spring). CAPS_FROM is the first league played under these budgets. New teams draft under the lowest division's budget.
   // The mid-season window uses the division a team is playing in. Each division below the last listed is 7 lower again.
-  DIV_CAPS:[125,118,111],
+  DIV_CAPS:[125,118,111],CAPS_FROM:3,
   FIT_SWAPS:3,            // with budgets on: a team over its cap after a league (relegated, or its budget went down) must fit before it enters, with up to this many changes
   // Retirement (Harry, 9 Dec 2026). THE SWITCH: RETIRE_FROM is the first league it touches (3 = Spring 2027; 0 = never): from the
   // end of the league before it, every player turns a year older at the end of EVERY league (not only after Autumn), and a player of
@@ -1261,7 +1262,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='654f9ff0';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='fafff433';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1367,14 +1368,17 @@ function canFit(players,gone,agents,cap,k){const ids=new Set(gone.map(p=>p.id)),
 const retireOdds=age=>{let o=0;for(const [a,x] of CFG.RETIRE_ODDS)if(age>=a)o=x;return o;};
 const fitSwaps=(d,lg)=>CFG.DIV_CAPS&&divOn(lg.no)&&d.final&&!d.final.seen&&squadValue(d.players)>capOf(d,true)?CFG.FIT_SWAPS:0;
 const divCap=d=>{const c=CFG.DIV_CAPS;if(!c||!c.length)return CAP;return d<=c.length?c[d-1]:c[c.length-1]-7*(d-c.length);};
-// budgets differ by division from the league after the first one in divisions on (in the Spring League 2027 everybody has CAP)
-const capsOn=no=>!!CFG.DIV_CAPS&&divOn(no)&&no>CFG.DIV_FROM;
+// budgets differ by division from the first league in divisions on (Harry, 16 Dec 2026: Spring too)
+const capsOn=no=>!!CFG.DIV_CAPS&&divOn(no)&&no>=CFG.CAPS_FROM;
+// the division a place in a table without divisions (Winter's) stands for: 1-16 the first, 17-48 the second...
+const divOfPlace=n=>{let d=1;for(;n>divRoom(d);d++)n-=divRoom(d);return d;};
 // the budget a new team drafts under: the one of the division it will start in, the lowest (the next one if that is full): this
 // league's once its divisions are drawn, the last league's before
 async function newTeamCap(store,lg){if(!capsOn(lg.no))return CAP;
   const h1=houseFor(await housesLite(store),1),dv=h1&&h1.pub&&h1.pub.divs;let n=1,c=0;
   if(dv&&dv.lg===lg.no){n=dv.n;c=inDiv(await store.tableRows(lg.no),lg.no,n);}
   else if(lg.final&&lg.final.no===lg.no-1&&lg.final.divs&&lg.final.divs.length){const l=lg.final.divs[lg.final.divs.length-1];n=l.d;c=l.n;}
+  else if(lg.no===CFG.DIV_FROM&&lg.final&&lg.final.no===lg.no-1&&lg.final.table&&lg.final.table.length){const s=divSizes(lg.final.table.length);n=s.length;c=s[n-1];}   // before the first divisions: as the Winter table would be split
   return divCap(c>=divRoom(n)?n+1:n);}
 // what the browser is told about the running league
 function leagueInfo(lg){return {no:lg.no,name:leagueName(lg.no,lg.next_match_at),short:leagueName(lg.no,lg.next_match_at,true),match_no:lg.match_no,of:leagueLength(lg),next_match_at:lg.next_match_at,rule:lg.rule,days:matchDays(lg.no),hour:CFG.MATCH_HOUR_UTC,divs:divOn(lg.no)?{sizes:CFG.DIV_SIZES,fill:CFG.DIV_FILL,move:CFG.DIV_MOVE,draw:CFG.FIRST_DRAW}:null};}
@@ -2214,11 +2218,13 @@ async function runMatchday(store,lg,now){
       t.data.played=(t.data.played||0)+1;if(t.id===champId)t.data.won=(t.data.won||0)+1;
       t.data.history=[...(t.data.history||[]),{league:lg.no,name:endedName,as:t.name,place,of,w:t.w,l:t.l,pts:t.pts,champion:g.champ,title,ended:now,...(dv?{div:dv}:{})}].slice(-80);
       // the budget for the next league: the division this team will play in by this table (Winter: everyone $125M)
-      if(divOn(lg.no+1)&&CFG.DIV_CAPS){const nd=dv?Math.max(1,dv+(move==='up'?-1:move==='down'?1:0)):1;t.data.capBase=divCap(nd);}else t.data.capBase=undefined;
+      if(divOn(lg.no+1)&&CFG.DIV_CAPS){const nd=dv?Math.max(1,dv+(move==='up'?-1:move==='down'?1:0)):capsOn(lg.no+1)?divOfPlace(place):1;t.data.capBase=divCap(nd);}else t.data.capBase=undefined;
       if(ladder&&ladder.has(t.id)){const idle=t.last_seen<idleBefore;t.data.ladder={lg:lg.no+1,pos:ladder.get(t.id)+(idle?100000:0)};if(idle)t.data.final.idle=true;}   // idle: told on the screen after the league
       t.data.agents=redraft?[]:fresh(7);
       for(const p of t.data.players){delete p.inj;delete p.hurt;delete p.injN;p.en=4;delete p.enWas;}   // the break between leagues heals everyone, restores every player's energy (Harry, 26 Nov 2026) and starts the count of injuries again
     }
+    // before the first divisions: a team that was not in this league starts with the new ones, in the lowest division, so it has that budget too
+    if(capsOn(lg.no+1)&&!divsNow&&humans.length)for(const t of all)if(t.league_no!==lg.no&&!t.is_house)t.data.capBase=divCap(divSizes(humans.length+away.length).length);
     // A fresh draft: every team (also one that never played in this league) picks seven new players from fourteen on
     // its way into the next league. The old squad stays until then; the computer team simply gets new players.
     if(redraft)for(const t of [...all,...rows.filter(t=>t.is_house)]){   // `all` is every manager's team; the computer team is among the rows in play
