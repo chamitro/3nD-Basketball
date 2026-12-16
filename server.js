@@ -273,7 +273,9 @@ function leadersOf(tbl,no){const all=[];
   const r1=v=>Math.round(v*10)/10,top=(f,tie)=>[...ok].sort((a,b)=>f(b)-f(a)||tie(b)-tie(a)||(a.n<b.n?-1:1)).slice(0,10);
   return {minG,recs,scorers:top(x=>x.pts/x.g,x=>x.pts).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,pts:x.pts,ppg:r1(x.pts/x.g)})),
     defenders:top(x=>(x.stops+x.stl)/x.g,x=>x.stops+x.stl).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,stops:x.stops,stl:x.stl,gd:x.gd,dpg:r1((x.stops+x.stl)/x.g)}))};}
-function threeRules(not){return RULES.filter(r=>r.k!==not).sort(()=>R()-0.5).slice(0,3).map(r=>r.k);}
+// the three rules of a vote: none of `not`, the rules of the two matches before it, so any three matches in a row (a week) have three
+// different rules (Harry, 17 Dec 2026; until then only the rule just before it was left out)
+function threeRules(...not){return RULES.filter(r=>!not.includes(r.k)).map(r=>[R(),r.k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);}
 const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 
 // the window cap at the mid-season window: the lower half of the table as it stands when the window opens gets CAP_BONUS (Harry, 17 Nov 2026)
@@ -523,7 +525,10 @@ function poRole(cups,day,id){
 // the rule of a play-off game (Harry, 21 Nov 2026): drawn at random for every game. It is worked out from the league, the
 // match day and the series, so it is the same on every request and nothing is stored; managers see it as soon as the pairs
 // are made. Until then the higher seed picked games 1 and 3 and the lower seed game 2. Friendlies keep the voted rule.
-function poRandomRule(no,match,c,s){let h=2166136261;for(const ch of no+':'+match+':'+c+':'+s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return RULES[h%RULES.length].k;}
+// Game g of a series (0, 1, 2) never has the rule of an earlier game of it (Harry, 17 Dec 2026): each game draws from the rules left.
+function drawRule(key,from){let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return from[h%from.length].k;}
+function poRandomRule(no,match,c,s){return drawRule(no+':'+match+':'+c+':'+s,RULES);}   // a cup match
+function seriesRule(no,c,s,g){const had=[];for(let i=0;i<=g;i++)had.push(drawRule(no+':'+c+':'+s+':'+i,RULES.filter(r=>!had.includes(r.k))));return had[g];}
 // ───────────────────────── the week's fixtures (Harry, 23 Nov 2026, season leagues) ─────────────────────────
 // After a Sunday match the next week (Wednesday, Friday, Sunday; the first week of a league is shorter) is drawn for everybody
 // at once, by the same draw as every match day (pairUp: teams not met yet, never twice running, otherwise chance), so managers
@@ -790,7 +795,7 @@ function playPair(A,B,C){
     const {lg,cups,pday,playedAt,matches,wishLine,tradeOwn,cup}=C,mno=cup?lg.match_no-1:lg.match_no;
     // a play-off game is played under its own rule, drawn at random
     const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
-    const rule=cup?cup.rule:ps?poRandomRule(lg.no,lg.match_no,ps.c,ps.s):lg.rule;
+    const rule=cup?cup.rule:ps?seriesRule(lg.no,ps.c,ps.s,ps.g):lg.rule;
     if(ps){if(!A.is_house)enforceRule(A.data,rule);if(!B.is_house)enforceRule(B.data,rule);}
     if(A.is_house)botPrepare(A.data,B.data,rule,B.pub.ls||null);
     if(B.is_house)botPrepare(B.data,A.data,rule,A.pub.ls||null);
@@ -809,6 +814,7 @@ function playPair(A,B,C){
       Y.data.heard={...(Y.data.heard||{}),[X.id]:heard+1};
       trash[k]={i:t.i,line:TRASH[t.i].txt,by:X.name,to:Y.name,rattled:fx.rattled,fired:fx.fired};}
     delete A.data.head;delete B.data.head;
+    for(const X of [A,B])if(X.data.name!==undefined)X.data.name=X.name;   // the reports name the opponent: the team's name of today (17 Dec 2026: two renamed teams still had their old one)
     if(rule==='underdog'){const pa=pctOf(A),pb=pctOf(B);if(pa<pb)A.data.head=RULE_FX.head;else if(pb<pa)B.data.head=RULE_FX.head;}   // Underdog week: the lower winning percentage starts ahead
     if(ps){A.data.poGame=true;B.data.poGame=true;}   // a play-off game: big-game players rise
     const r=playMatch(A.data,B.data,rule);delete A.data.head;delete B.data.head;delete A.data.poGame;delete B.data.poGame;
@@ -1106,7 +1112,7 @@ async function runMatchday(store,lg,now){
         if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${midCap(t.data)}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
-  lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
+  const justPlayed=lg.rule;lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule,justPlayed);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
   lg.next_match_at=(reset?firstMatchTime:nextMatchTime)(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
   if(reset&&CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];   // a set start date for the new league
   // next pairings, among the managers who are still around
@@ -1193,7 +1199,7 @@ async function poView(store,lg,tbl,row){
   const po=poOf(row,lg.no);let me=po?{cup:po.cup,seed:po.seed,pos:po.pos}:{};
   if(day>0){const role=poRole(cups,day,row.id);me={...me,role:role.role,bye:!!role.bye};
     if(role.role==='series'&&row.next_opp===role.opp){const ps=poSeriesOf(cups,day,row.id,role.opp);
-      me={...me,c:ps.c,s:ps.s,g:ps.g,rule:poRandomRule(lg.no,lg.match_no,ps.c,ps.s),random:true};}}
+      me={...me,c:ps.c,s:ps.s,g:ps.g,rule:seriesRule(lg.no,ps.c,ps.s,ps.g),random:true};}}
   return {info,me};
 }
 async function makeView(store,row,lg,now,extra){
@@ -1507,7 +1513,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
         const lc=name.toLowerCase();if(isHouseName(name)||(lc!==row.name_lc&&await store.nameTaken(lc)))return {error:'That team name is taken. Try another.'};
         d.formerly=[...(d.formerly||[]),row.name].slice(-5);
         for(const x of d.history||[])if(!x.as)x.as=row.name;   // the leagues played so far keep the name they were played under (Harry, 3 Dec 2026)
-        row.name=name;row.name_lc=lc;}}
+        row.name=name;row.name_lc=lc;d.name=name;}}
     if(d.redraft){   // the fresh draft: seven of the fourteen new players replace the whole squad
       const picks=Array.isArray(req.picks)?[...new Set(req.picks)]:[];const mine=d.redraft.pool.filter(p=>picks.includes(p.id));
       if(picks.length!==7||mine.length!==7)return {error:'Pick exactly seven of the new players. (If you see no new players, update the game first.)'};

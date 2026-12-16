@@ -419,7 +419,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.16-1514"></script>
+<script src="engine.js?v=2026.12.16-2308"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -719,7 +719,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.16-1514';   // stamped by build.py
+const APP_VERSION='2026.12.16-2308';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1557,7 +1557,7 @@ function ordersHtml(){
     const who=k==='star'?`<select data-wp="${w}">${me.players.map(p=>`<option value="${p.id}" ${o.pid===p.id?'selected':''}>${esc(p.n)}${me.starters.includes(p.id)?'':me.subs.includes(p.id)?' (substitute)':' (not playing)'}</option>`).join('')}</select>`:'';
     const say=banned?`<select data-wt="${w}" disabled><option>No talk: banned</option></select>`:`<select data-wt="${w}"><option value="">Say nothing</option>${TONES.map(t=>`<option value="${t}" ${talk===t?'selected':''}>${TONE_LABEL[t]}</option>`).join('')}</select>`;
     return `<div class="orow"><span class="olab">${ORDER_WHEN[w].replace(' at half-time','')}</span>${sel}${who}<span class="small" style="font-weight:700">and</span>${say}${k?`<div class="owhy">${orderOf(k).why}</div>`:''}${talk&&!banned?`<div class="owhy">You say: "${TONE_SAY[talk]}" Each player reacts to it as they always do, moods only. ${TALK_SHARP[talk]===1?'A sharp talk lifts the whole second half a little.':TALK_SHARP[talk]===2?'Shouting lifts the second half less than a sharp word, and makes the wrong players fume.':'A soft talk lifts nobody by itself: it works through the players it reaches.'}</div>`:''}</div>`;}).join('');
-  return `<div class="lab">Half-time orders and talk</div><div class="small" style="margin:2px 0 4px">At half-time your team reads the score, hears your talk for that case and follows the order for that case. Behind or ahead means ${ORDER_MARGIN} points or more; anything less than ${ORDER_MARGIN} points apart is close. "Keep the plan" and "Say nothing" change nothing.${banned?' <b>You are banned this match: the orders are followed, but there is no half-time talk.</b> A tone you had set comes back when the ban is over.':''}</div>${rows}`;
+  return `<div class="lab">Half-time orders and talk</div><div class="small" style="margin:2px 0 4px">At half-time your team reads the score, hears your talk for that case and follows the order for that case. ${nextRuleKey()==='first20'?'In this short match half-time comes when a team has '+SHORT.ht+' points. ':''}Behind or ahead means ${marginOf(nextRuleKey())} points or more; anything less than ${marginOf(nextRuleKey())} points apart is close. "Keep the plan" and "Say nothing" change nothing.${banned?' <b>You are banned this match: the orders are followed, but there is no half-time talk.</b> A tone you had set comes back when the ban is over.':''}</div>${rows}`;
 }
 $('orders').addEventListener('change',e=>{
   const t=e.target;if(S.phase!=='week'||!t.dataset)return;const O=S.me.orders||(S.me.orders={behind:null,close:null,ahead:null});
@@ -1858,7 +1858,7 @@ function renderHelp(){
 <table class="ht"><tr><th>Week</th><th>Round</th><th>Who</th></tr><tr><td>11</td><td><b>Quarter-finals</b></td><td>1st v 8th, 4th v 5th, 3rd v 6th, 2nd v 7th</td></tr><tr><td>12</td><td><b>Semi-finals</b></td><td>winner of 1 v 8 against winner of 4 v 5; winner of 3 v 6 against winner of 2 v 7</td></tr><tr><td>13</td><td><b>Final</b></td><td>the winner is the champion</td></tr></table>
 <ul><li><b>Finishing high pays:</b> you meet a weaker team first, and 1st and 2nd can only meet in the final.</li>
 <li><b>Winning 2–0 pays twice:</b> you rest on Sunday and start the next round fresh.</li>
-<li><b>Every game has its own rule, drawn at random,</b> shown as soon as the pairs are made. There is no vote.</li>
+<li><b>Every game has its own rule, drawn at random,</b> shown as soon as the pairs are made; the games of one series never have the same rule twice. There is no vote.</li>
 <li><b>One trash talk per series:</b> game 1 to set the tone, or a deciding game 3.</li>
 <li><b>Everyone else rests.</b> Teams below 8th and teams knocked out have no more matches until the next league.</li>
 <li>Reaching the semi-finals of a lower division also means going up (<a class="hgo" data-h="divisions">Divisions</a>).</li></ul>
@@ -2008,7 +2008,7 @@ function renderHelp(){
 <p>Under the dials your <b>assistant</b> marks the plan with ✓ and ✗: what fits your players today and what the opponent did last time. After every match all game plans become public, yours too, so do not play the same match twice.</p>
   </div></details>
   <details class="hs" id="h-half"><summary><i>16</i><span><b>Half-time orders</b><small>What your team does if it is behind, close or ahead.</small></span></summary><div class="hb">
-<p>The match is played without you, so you leave orders for half-time. There are three cases: <b>behind</b> means you are 8 points or more down at half-time, <b>ahead</b> means 8 or more up, and <b>close</b> is anything less than 8 points apart, for example 20-14 or 16-23. For each you choose one order, or nothing. At half-time your team reads the score and follows the order for that case for the rest of the match.</p>
+<p>The match is played without you, so you leave orders for half-time. There are three cases: <b>behind</b> means you are 8 points or more down at half-time, <b>ahead</b> means 8 or more up, and <b>close</b> is anything less than 8 points apart, for example 20-14 or 16-23 (in a "First to twenty" match 4 points, not 8). For each you choose one order, or nothing. At half-time your team reads the score and follows the order for that case for the rest of the match.</p>
 <ul><li><b>Press them</b> and <b>Drop into a zone</b> change the defence. <b>Slow the game down</b> and <b>Speed the game up</b> change the tempo, and the second half gets shorter or longer with it. <b>Shoot from outside</b> goes for three-pointers.</li>
 <li><b>Fresh legs</b>: both substitutes come on for the two most tired players on the court. <b>Everything through one player</b>: star ball for the second half, to a player you name; from the bench they come on. It pays for a player who is buzzing or locked in and sinks an anxious or sulking one, like star ball in the plan.</li>
 <li>An order costs what it costs in the normal plan: a press and a fast game tire the legs, fresh legs bring on your substitutes, usually weaker players, slowing down also shortens your own comeback. Players in a bad mood ignore an order the way they ignore the plan.</li>
@@ -2032,8 +2032,10 @@ ${trashHelpTable()}
   <details class="hs" id="h-rule"><summary><i>18</i><span><b>The rule of the week</b><small>Every match has a funny rule. Read it before you pick the starters.</small></span></summary><div class="hb">
 <p>Every match is played under one funny rule (called the rule of the week, though each match has its own), shown at the top of the locker room, for example "Attack counts double" or "The ceiling is very low". The rule changes which players and which tactics are worth most, so read it before you pick the starters.</p>
 <p><b>All the rules:</b></p><ul>${RULES.map(r=>`<li><b>${r.txt}</b> ${r.why}</li>`).join('')}</ul>
-<p>In the play-offs every series game has its own rule, drawn at random and shown as soon as the pairs are made, and there is <b>no vote</b>: the last vote of the regular season decides the rule of its last match.</p>
-<ul><li><b>The vote.</b> After a match you vote between three rules, on the result screen or later in the locker room, after a look at your players; you can change your vote until the match is played. The rule of the next match is already fixed and shown; your vote decides the rule of the <b>match after it</b>, so you always know the next rule while you plan. Every manager in the league votes; the rule with the most votes wins, a tie is settled by chance.</li></ul>
+<p>In the play-offs every series game has its own rule, drawn at random and shown as soon as the pairs are made, never the same rule twice in one series, and there is <b>no vote</b>: the last vote of the regular season decides the rule of its last match.</p>
+<ul><li><b>The vote.</b> After a match you vote between three rules, on the result screen or later in the locker room, after a look at your players; you can change your vote until the match is played. The rule of the next match is already fixed and shown; your vote decides the rule of the <b>match after it</b>, so you always know the next rule while you plan. Every manager in the league votes; the rule with the most votes wins, a tie is settled by chance.</li>
+  <li><b>No rule comes back within a week.</b> The vote never offers the rules of the two matches before, so any three matches in a row have three different rules.</li>
+  <li><b>First to twenty</b> is a short match: the team that reaches ${SHORT.to} points first wins, after about sixteen attacks each instead of forty. Half-time, with your talk and your order, comes when a team has ${SHORT.ht} points, and here <b>${SHORT.margin} points apart</b> is already ahead or behind. A coin toss gives the first ball. Your playing-time plan is followed, though in so few attacks a player can end a little over or under his share. It costs half the energy of a whole match, and for moods and form its points count double.</li></ul>
   </div></details>
   <details class="hs" id="h-scout"><summary><i>19</i><span><b>Scouting and match reports</b><small>Look at any team, read every match.</small></span></summary><div class="hb">
 <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, as a still picture, with their <b>age, height and weight</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
@@ -2193,7 +2195,7 @@ const rdKey=()=>V?V.league.no+'/'+V.league.match_no:'';   // (a cup round is ope
 // the name on a gym tag: the short form; two teammates with the same one get their first initial
 const gymTag=(team,p)=>{const s=shortName(p.n);return team.players.some(q=>q!==p&&shortName(q.n)===s)&&s!==p.n?p.n[0]+'. '+s:s;};
 function boxHtml(box,label,fold){
-  if(!box||!box.length)return '';const tot=Math.max(1,Math.round(box.reduce((s,r)=>s+r[2],0)/3));   // three on the court every possession, so the match is a third of all the minutes
+  if(!box||!box.length)return '';const tot=Math.max(1,Math.round(box.reduce((s,r)=>s+r[2],0)/3),...box.map(r=>r[2]));   // three on the court every possession, so the match is a third of all the minutes; a team left with two by an injury: as long as the one who played most (17 Dec 2026)
   const row=r=>r[2]?`<tr><td>${esc(r[1])}</td><td>${Math.round(100*r[2]/tot)}%</td><td><b>${r[3]}</b></td><td>${r[4]}/${r[5]}</td><td>${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[11]?(r[11]-r[12])+'/'+r[11]:'–'}</td></tr>`
     :`<tr><td>${esc(r[1])}</td><td class="dnp" colspan="8">did not play</td></tr>`;
   const t=`<div style="overflow-x:auto"><table class="box"><thead><tr><th>${label}</th><th title="share of the match on the court">On</th><th>Pts</th><th title="shots made of taken">Shots</th><th title="threes made of taken">3s</th><th title="rebounds">Reb</th><th title="steals">Stl</th><th title="ball losses">Lost</th><th title="shots they guarded that missed, of shots guarded">Stops</th></tr></thead><tbody>${box.map(row).join('')}</tbody></table></div>`;
