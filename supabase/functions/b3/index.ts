@@ -1266,7 +1266,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='4266f703';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='3c7c875d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -2276,8 +2276,9 @@ async function runMatchday(store,lg,now){
       if(!gone.length&&!(CFG.DIV_CAPS&&divOn(lg.no+1)&&squadValue(d.players)>cap))continue;
       for(let k=0;k<40&&!canFit(d.players,gone,d.agents,cap,Math.max(CFG.MAX_SWAPS,CFG.DIV_CAPS&&divOn(lg.no+1)?CFG.FIT_SWAPS:0));k++)d.agents=fresh(7);}
     // the all-time list: how many leagues each team has won, of how many it finished
-    const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0}))   // `was`: the name before a rename, so a title won under it is recognised
-      .sort((a,b)=>b.won-a.won||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
+    const hall=all.filter(t=>(t.data.played||0)>0).map(t=>({id:t.id,name:t.name,was:(t.data.formerly||[]).slice(-1)[0]||null,won:t.data.won||0,played:t.data.played||0,
+      t:(t.data.history||[]).filter(x=>wonIt(x,t.name)).slice(-30).map(x=>[x.name||'League '+x.league,x.div||0])}))   // `t`: which leagues, and in which division (0: before the divisions; Harry, 16 Dec 2026). `was`: the name before a rename, so a title won under it is recognised
+      .sort((a,b)=>b.won-a.won||b.t.length-a.t.length||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
     const cupKept=lg.final&&lg.final.cup||undefined;   // the last cup stays readable until the next draw
     lg.final={no:lg.no,name:endedName,cup:cupKept,champion:champ,top,fresh:redraft||undefined,table:groups.flatMap(g=>g.tbl.map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,...(divsNow?{dv:g.d,mv:moveOf(t.id)}:{})}))).slice(0,300),hall,
       ...(divsNow?{divs:groups.map(g=>({d:g.d,n:g.tbl.length,champion:g.champ,top:g.top}))}:{})};   // the whole table (4 Dec 2026), each team openable while its matches are kept

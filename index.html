@@ -419,7 +419,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.16-1434"></script>
+<script src="engine.js?v=2026.12.16-1448"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -719,7 +719,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.16-1434';   // stamped by build.py
+const APP_VERSION='2026.12.16-1448';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1836,7 +1836,7 @@ function renderHelp(){
 <p>The league is split into divisions. Each has its own fixtures, table, leaders, play-offs and champion. All play on the same days, under the same rule of the week.</p>
 <table class="ht"><tr><th>Division</th><th>Teams</th><th>Wage cap</th></tr><tr><td><b>1</b></td><td>16</td><td>$125M</td></tr><tr><td><b>2</b></td><td>up to 32</td><td>$118M</td></tr><tr><td><b>3</b></td><td>up to 64</td><td>$111M</td></tr></table>
 <p class="small">The first time, for Spring 2027, the Winter table decides: <b>places 1 to 16 of Division 1 have $125M, everyone below them and every new team $118M</b>. A division opens only when the one above is full, so the lowest one can have any number of teams.</p>
-<ul><li><b>The champion of Division 1 is the champion of 3nD</b>, the only one counted in the list of leagues won. Winning a lower division gives your gym a flag with a silver medal.</li>
+<ul><li><b>The champion of Division 1 is the champion of 3nD</b>: 🏆 in the list of leagues won at the bottom of the Table. Winning a lower division is 🥈 there, with the division's name, and gives your gym a flag with a silver medal.</li>
 <li><b>Up: the four teams that reach the semi-finals</b> of a division's play-offs, wherever they finished in the table. Finish 1st and lose the quarter-final, and you stay; finish 8th and win it, and you go up.</li>
 <li><b>Down: the last four of the regular-season table</b> of the division above (places 13 to 16 in Division 1). The play-offs save nobody.</li>
 <li><b>Enter in time to keep your place.</b> The divisions are drawn <b>24 hours before the first match</b>, for the teams that have entered by then. Enter later, even as champion, and you start in the lowest division. New teams start there too.</li></ul>
@@ -2281,12 +2281,13 @@ function endedTableHtml(){
 }
 function hallHtml(){
   if(!ONLINE||!V)return '';
-  const hall=((V.league.final&&V.league.final.hall)||[]).filter(t=>t.won>0);   // only teams that have won a league (Harry, 23 Nov 2026)
+  const hall=((V.league.final&&V.league.final.hall)||[]).filter(t=>t.won>0||(t.t||[]).length);   // only teams that have won a league (Harry, 23 Nov 2026), a lower division too (16 Dec 2026)
+  const F=V.league.final||{},titles=t=>t.t?t.t.map(([name,div])=>({name,div})):F.champion===t.name&&t.won===1?[{name:F.name,div:0}]:null;   // a list from before 16 Dec 2026 does not say which leagues: the last one's champion is known
   let h=`<div class="card" style="margin-top:16px"><h3>Leagues won · all teams</h3>`;
   if(!hall.length)return h+`<div class="small" style="margin:0">No league has been won yet. When one ends, its champion is listed here.</div></div>`;
-  h+=`<table><tr><th>#</th><th>team</th><th class="n">leagues won</th><th class="n">leagues played</th></tr>`;
-  hall.forEach((t,i)=>{h+=`<tr class="${t.id===S.me.id?'me':''}"><td>${i+1}</td><td>${esc(t.name)}${t.was?` <span class="small" style="margin:0">(formerly ${esc(t.was)})</span>`:''}</td><td class="n"><b>${t.won}</b></td><td class="n">${t.played}</td></tr>`;});
-  return h+`</table><div class="small">Counted each time a league ends. A team keeps its record from league to league.</div></div>`;
+  h+=`<table><tr><th>#</th><th>team</th><th>won</th><th class="n">leagues played</th></tr>`;
+  hall.forEach((t,i)=>{h+=`<tr class="${t.id===S.me.id?'me':''}"><td>${i+1}</td><td>${esc(t.name)}${t.was?` <span class="small" style="margin:0">(formerly ${esc(t.was)})</span>`:''}</td><td>${titles(t)?titles(t).map(c=>`<div>${c.div>1?'🥈':'🏆'} <b>${esc(c.name)}</b>${c.div?' · Division '+c.div:''}</div>`).join(''):`<b>${t.won}</b>`}</td><td class="n">${t.played}</td></tr>`;});
+  return h+`</table><div class="small">🏆 the champion of a league (since the Winter League 2026/27: the winner of Division 1). 🥈 the winner of a lower division. Written when a league ends; a team keeps its record from league to league.</div></div>`;
 }
 // form (7 Dec 2026): the last five regular-season results, a green dot a win, a red one a loss, newest on the right
 const formDots=f=>f?[...f].map(c=>`<i class="${c==='W'?'fw':'fl'}" title="${c==='W'?'won':'lost'}"></i>`).join(''):'<span class="small" style="margin:0">–</span>';
