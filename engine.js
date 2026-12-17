@@ -149,12 +149,12 @@ const RULES=[
   {k:'speed',txt:"Runners' week: fast breaks score three!",why:'Helps quick teams. Speed counts double and the faster three break away all game.'},
   {k:'tiny_court',txt:'The court is the size of a rug!',why:'Helps tall teams. Height decides everything, speed counts for nothing.'},
   {k:'low_ceiling',txt:'The ceiling is very low!',why:'Helps small teams. Tall players have to duck and shoot worse.'},
-  {k:'three5',txt:'Long shots count FIVE!',why:'Helps outside shooters. A zone defence gets punished.'},
+  {k:'three5',txt:'Long shots count FOUR!',why:'Helps outside shooters. A zone defence gets punished.'},
   {k:'bench',txt:'Bench week: substitutes score double, for half a match!',why:'Helps deep squads. Who you name as substitute matters most.'},
   {k:'slippery',txt:'The ball is buttered!',why:'Twice the fumbles. Helps pressing teams and calm heads.'},
   {k:'hotheads',txt:'Furious players score +1!',why:'Helps a team with angry players. Do you dare make someone fume?'},
   {k:'party',txt:'Happy players score +1!',why:'Helps a happy locker room. Your talks are worth points this week.'},
-  {k:'no_dribble',txt:'No dribbling. Passes only!',why:'Speed is useless. Players who ignore the plan ruin everything, so trust matters.'},
+  {k:'no_dribble',txt:'No dribbling. Passes only!',why:'Speed is useless and more balls are lost. A team that trusts its coach passes better; players who ignore the plan ruin everything.'},
   {k:'oldhands',txt:"Veterans' night: players aged 30 or more score +1!",why:'Helps a squad with experience. Start your veterans.'},
   {k:'heavy',txt:"Heavyweights' night: fat players score +1!",why:'Helps the big bodies. Start your heaviest players.'},
   {k:'rookies',txt:"Rookies' night: players aged 23 or younger score +1!",why:'Helps a young squad. Start your rookies.'},
@@ -180,7 +180,8 @@ const RETIRED_RULES=[
 ];
 const ruleOf=k=>RULES.find(r=>r.k===k)||RETIRED_RULES.find(r=>r.k===k);
 // how strong two rules are (26 Nov 2026: both kept their promise too weakly; tuned on 3000 matches each)
-const RULE_FX={lowCeil:1.1,lowFrom:0.42,five:0.12,fiveTake:0.25,reb:0.5,rebFat:0.05,freshFrom:3.5,head:5};   // reb, rebFat: under Rebound frenzy height and weight win more of the rebounds
+const RULE_FX={lowCeil:1.1,lowFrom:0.42,five:0.12,fiveTake:0.25,reb:0.5,rebFat:0.05,freshFrom:3.5,head:5,long:4,pass:1,passMid:0.93,passLo:-0.2,passHi:0.1};   // long: what a long shot is worth under three5 (five until 17 Dec 2026: half its matches ended 20 or more apart). pass...: under no_dribble the three on court pass as well as they follow the plan (trust and mood; Harry, 17 Dec 2026)
+// reb, rebFat: under Rebound frenzy height and weight win more of the rebounds
 // ───────────────────────── half-time orders ─────────────────────────
 // The manager leaves one order for each way the first half can end. At half-time the engine looks at the score and
 // the second half is played with the changed plan. Every order has its cost from the ordinary rules (a press tires,
@@ -656,6 +657,7 @@ function playMatch(A,B,ruleKey){
     if(ds.def===2)q+=0.035+0.012*D.court.filter(d=>d.mood==='sad').length; // broke the press
     if(os.tempo===0)q+=m==='nervous'?0.04:-0.015; // a slow attack meets a set defence
     if(os.tempo===2)q+=BAL.mood*(m==='happy'?0.03:m==='sad'?-0.06:0);
+    if(rule==='no_dribble')q+=clamp(RULE_FX.pass*(avg(O.court,rawObey)-RULE_FX.passMid),RULE_FX.passLo,RULE_FX.passHi);   // passes only: trust moves the ball
     // how the attack is run
     if(hog)q-=(rule==='no_dribble'?0.16:0.08);
     else if(os.off===0)q+=0.03;
@@ -665,7 +667,8 @@ function playMatch(A,B,ruleKey){
     // fast break
     let forceInside=false;
     const spAdv=avg(O.court,p=>p.sp-tiredOf(p))-avg(D.court,p=>p.sp-tiredOf(p));   // tired legs do not run
-    q+=BAL.tempoFit*(avg(O.court,p=>p.sp)-avg(D.court,p=>p.sp))*BAL.speedBy[os.tempo];   // on the speed dots: tiredness already costs shots, balls and fast breaks   // being quicker always helps: a fast game makes the most of it, a steady one part, a slow one keeps a quicker opponent's edge small (24 Nov 2026; until then a slow game rewarded being slow and speed was worth nothing in itself)
+    if(!noRun)   // "speed is useless": until 17 Dec 2026 this line still counted it under the two rules without running
+      q+=BAL.tempoFit*(avg(O.court,p=>p.sp)-avg(D.court,p=>p.sp))*BAL.speedBy[os.tempo];   // on the speed dots: tiredness already costs shots, balls and fast breaks   // being quicker always helps: a fast game makes the most of it, a steady one part, a slow one keeps a quicker opponent's edge small (24 Nov 2026; until then a slow game rewarded being slow and speed was worth nothing in itself)
     let pFB=0;
     if(!noRun&&!second){
       if(spAdv>0)pFB=(os.tempo===2?0.20:0)+(rule==='speed'?0.16:0)+(ds.boards===2?0.25:0); // crash against a quicker team and they are gone
@@ -678,13 +681,13 @@ function playMatch(A,B,ruleKey){
     const stp=shadow&&!forceInside?stopperOf(D):null;
     let def;if(cut&&denier)def=denier;else if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
     const dfx=MOODFX[def.mood];
-    const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for five: good shooters take them, poor ones go inside
+    const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for four: good shooters take them, poor ones go inside
     const zoneIn=ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0;const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
     let pm;
     if(three){pm=BAL.three+BAL.dot*(0.085*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW)+(ds.def===1?0.08:ds.def===0?-0.03:0)+range3(shooter);}   // range: most small players have it, few big ones
     else{pm=0.52+BAL.dot*(0.03*DOT.sh2*nrm(shooter.sh)*aMul+0.13*DOT.h*(jh(shooter)-jh(def))*hMul-0.05*DOT.df*nrm(def.df)*dMul*dW)+zoneIn-(isFat(def)?FAT.inside:0);}   // a fat defender holds their ground under the hoop
     if(rule==='low_ceiling')pm-=RULE_FX.lowCeil*Math.max(0,shooter.h-RULE_FX.lowFrom);   // only those taller than medium have to duck
-    if(rule==='three5'&&three)pm+=RULE_FX.five*nrm(shooter.sh);   // long shots for five: the shooters' week
+    if(rule==='three5'&&three)pm+=RULE_FX.five*nrm(shooter.sh);   // long shots for four: the shooters' week
     pm+=-(three?0.10:0.07)*tiredOf(shooter)+0.05*tiredOf(def);   // tired legs miss, long shots most of all (meta-analysis of shooting under fatigue, 2025)
     if(ds.def===1)pm-=BAL.zone;   // a zone that is set
     pm+=(q+BAL.mood*(fx[0]-dfx[3])-0.12*sst.f+0.08*D.st[def.id].f)*(three?0.67:1); // a long shot is worth more, so the same edge moves it less
@@ -698,8 +701,8 @@ function playMatch(A,B,ruleKey){
     if(O.poGame&&shooter.biggame)pm+=GIFT.big;   // a big-game player in a play-off game   // a proud player rises to the big moment (narcissism and performance under pressure)
     sst.fga++;if(three)sst.a3++;if(late)sst.lateA=(sst.lateA||0)+1;const dst=D.st[def.id];dst.dg++;   // lateA: shots taken in crunch time (14 Dec 2026, shown under the box score)
     if(R()<clamp(pm,0.05,0.9)){dst.da++;
-      let pts=three?(rule==='three5'?5:rule==='paint'?2:3):(rule==='paint'?3:2);
-      if(rule==='three5'&&three)O.rb+=2;if(rule==='paint'&&!three)O.rb+=1;
+      let pts=three?(rule==='three5'?RULE_FX.long:rule==='paint'?2:3):(rule==='paint'?3:2);
+      if(rule==='three5'&&three)O.rb+=RULE_FX.long-3;if(rule==='paint'&&!three)O.rb+=1;
       if(rule==='speed'&&forceInside){pts=3;O.rb+=1;}
       if(rule==='hotheads'&&shooter.mood==='angry'){pts++;sst.bonus++;O.rb++;}
       if(rule==='oldhands'&&(shooter.age||0)>=30){pts++;sst.bonus++;O.rb++;}   // Old hands' night (26 Nov 2026)
@@ -952,7 +955,7 @@ function scoutReport(X,Y,rule){
   // size and speed of the players who were on the floor
   {const av=(Z,f)=>Z.court.reduce((s,p)=>s+f(p),0)/Z.court.length,dh=av(X,p=>p.h)-av(Y,p=>p.h),ds=av(X,p=>p.sp)-av(Y,p=>p.sp);
     if(Math.abs(dh)>=0.07)add(dh/0.23*0.6,dh>0?`The taller team on the floor.`:`The smaller team on the floor.`);
-    if(Math.abs(ds)>=0.3)add(ds/0.88*0.6,ds>0?`The quicker team on the floor.`:`The slower team on the floor.`);}
+    if(Math.abs(ds)>=0.3&&rule!=='no_dribble'&&rule!=='tiny_court')add(ds/0.88*0.6,ds>0?`The quicker team on the floor.`:`The slower team on the floor.`);}
   // the score itself, when little else stands out
   {const v=(X.score-38)/16;if(rule!=='first11'&&!X.short&&Math.abs(v)>=0.5)add(v*0.3,v>0?`Scored ${X.score} points.`:`Scored only ${X.score} points.`);}
   {const d=fga-ofga;if(d>=2)add(0.1,`Got more shots away than ${them}: ${fga} to ${ofga}.`);if(d<=-2)add(-0.1,`Got fewer shots away than ${them}: ${fga} to ${ofga}.`);
