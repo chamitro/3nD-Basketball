@@ -263,6 +263,10 @@ function leadCard(prev,no,X,players,g){const same=prev&&prev.lg===no,c={lg:no,p:
     c.p[p.id]=[p.n,o[1]+1,o[2]+(z.pts||0),o[3]+((z.dg||0)-(z.da||0)),o[4]+(z.stl||0),o[5]+(z.reb||0),o[6]+(z.dg||0)];}
   const ids=new Set(players.map(p=>String(p.id)));for(const id of Object.keys(c.p))if(!ids.has(String(id)))delete c.p[id];
   return c;}
+// the player with the most points for this team in this league, for "The top scorer sits out" (17 Dec 2026): of the players in the
+// squad today; level on points, the one with fewer games. Null before the first match
+function topScorer(t,no){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)return null;
+  const a=Object.entries(ld.p||{}).filter(([id,v])=>v[2]>0&&t.data.players.some(p=>p.id===+id)).sort((x,y)=>y[1][2]-x[1][2]||x[1][1]-y[1][1]||x[0]-y[0]);return a.length?+a[0][0]:null;}
 // the top ten of the league: points a game, and stops plus steals a game; a player needs half the games of the busiest player
 function leadersOf(tbl,no){const all=[];
   for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)continue;
@@ -461,7 +465,7 @@ async function meetings(store,no,today){
 // 1 and 2 have a bye), four (1 v 4, 2 v 3 in week two) or a final (week three). Everyone else, and every team knocked out, has no match (no friendlies since 26 Nov 2026); a team with a bye, or
 // whose series of the week is already decided, rests. Seeds are kept in each team's data and pub (`po`), the series are
 // worked out from the match records (`detail.po`), so nothing new is stored in the league row.
-// The rule of every play-off game is drawn at random (poRandomRule); there is no vote in the play-offs.
+// The rule of every play-off game is drawn at random (seriesRule); there is no vote in the play-offs.
 const PO_SHAPES={8:[['q1',1,8,0],['q2',4,5,0],['q3',3,6,0],['q4',2,7,0],['s1','q1','q2',1],['s2','q3','q4',1],['f','s1','s2',2]],6:[['a',3,6,0],['b',4,5,0],['s1',1,'a',1],['s2',2,'b',1],['f','s1','s2',2]],4:[['s1',1,4,1],['s2',2,3,1],['f','s1','s2',2]],2:[['f',1,2,2]]};
 const PO_CUPS={t:'Play-offs'};
 const cupName=(c,no)=>divOn(no)?'Play-offs, '+divName(divOfCup(c)):PO_CUPS[c]||'Play-offs';
@@ -526,9 +530,14 @@ function poRole(cups,day,id){
 // match day and the series, so it is the same on every request and nothing is stored; managers see it as soon as the pairs
 // are made. Until then the higher seed picked games 1 and 3 and the lower seed game 2. Friendlies keep the voted rule.
 // Game g of a series (0, 1, 2) never has the rule of an earlier game of it (Harry, 17 Dec 2026): each game draws from the rules left.
-function drawRule(key,from){let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return from[h%from.length].k;}
-function poRandomRule(no,match,c,s){return drawRule(no+':'+match+':'+c+':'+s,RULES);}   // a cup match
-function seriesRule(no,c,s,g){const had=[];for(let i=0;i<=g;i++)had.push(drawRule(no+':'+c+':'+s+':'+i,RULES.filter(r=>!had.includes(r.k))));return had[g];}
+// No team meets a rule twice in a whole knockout (Harry, 17 Dec 2026): the rules are shuffled and dealt into one hand per round, and
+// every game of a round draws from that round's hand. Worked out from the names alone: the same on every request, nothing stored.
+const ruleHash=key=>{let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return h>>>0;};
+const drawRule=(key,from)=>from[ruleHash(key)%from.length];
+function ruleHand(key,rounds,r){return RULES.map(x=>x.k).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%rounds===r);}
+function cupRule(no,k,r){return drawRule(no+':cup:'+k,ruleHand(no+':cup',4,r));}   // a cup match: one game a round, four rounds at most
+function seriesRule(no,c,s,g){const hand=ruleHand(no+':'+c,3,s==='f'?2:s[0]==='s'?1:0),had=[];
+  for(let i=0;i<=g;i++)had.push(drawRule(no+':'+c+':'+s+':'+i,hand.filter(k=>!had.includes(k))));return had[g];}
 // ───────────────────────── the week's fixtures (Harry, 23 Nov 2026, season leagues) ─────────────────────────
 // After a Sunday match the next week (Wednesday, Friday, Sunday; the first week of a league is shorter) is drawn for everybody
 // at once, by the same draw as every match day (pairUp: teams not met yet, never twice running, otherwise chance), so managers
@@ -797,6 +806,7 @@ function playPair(A,B,C){
     const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
     const rule=cup?cup.rule:ps?seriesRule(lg.no,ps.c,ps.s,ps.g):lg.rule;
     if(ps){if(!A.is_house)enforceRule(A.data,rule);if(!B.is_house)enforceRule(B.data,rule);}
+    A.data.topS=topScorer(A,lg.no);B.data.topS=topScorer(B,lg.no);
     if(A.is_house)botPrepare(A.data,B.data,rule,B.pub.ls||null);
     if(B.is_house)botPrepare(B.data,A.data,rule,A.pub.ls||null);
     const ordersOf=T=>{const o=T.data.orders||{};return ORDER_KEYS.some(w=>o[w])?{behind:o.behind||null,close:o.close||null,ahead:o.ahead||null}:null;};
@@ -906,7 +916,7 @@ function cupLog(d,id,lg){const l=d.cupLog||[],x=cupLine(lg.final&&lg.final.cup,i
 async function cupNow(store,lg,row){
   if(!cupToday(lg)||row.league_no!==lg.no)return null;const c=cupState(lg),t=c.ties.find(t=>t.r===c.r&&(t.a===row.id||t.b===row.id));
   if(!t||!t.a||!t.b)return null;const o=await store.teamById(t.a===row.id?t.b:t.a);if(!o||o.league_no!==lg.no)return null;
-  return {k:t.k,r:t.r,no:CUP_NO+t.r+1,at:c.at[c.r],name:c.name,opp:o,rule:poRandomRule(lg.no,CUP_NO+t.r+1,'cup',t.k)};}
+  return {k:t.k,r:t.r,no:CUP_NO+t.r+1,at:c.at[c.r],name:c.name,opp:o,rule:cupRule(lg.no,t.k,t.r)};}
 // a cup Monday. The league stands still: no table, vote, rest day, wish or trade is touched, only the teams that play are saved
 async function runCupday(store,now){
   if(!store.lockFree||!(await store.lockFree(now)))return false;
@@ -916,7 +926,7 @@ async function runCupday(store,now){
   const c=cupState(lg),r=c.r,at=c.at[r],no=CUP_NO+r+1,played=[],matches=[];
   for(const t of c.ties.filter(t=>t.r===r)){
     const get=async id=>{const x=id?await store.teamById(id):null;return x&&x.league_no===lg.no?x:null;},A=await get(t.a),B=await get(t.b);
-    if(A&&B){const job={k:t.k,r,no,at,name:c.name,rule:poRandomRule(lg.no,no,'cup',t.k)};
+    if(A&&B){const job={k:t.k,r,no,at,name:c.name,rule:cupRule(lg.no,t.k,r)};
       playPair(A,B,{lg,cups:null,pday:0,playedAt:at,matches,wishLine:new Map(),tradeOwn:new Map(),cup:job});
       const m=matches[matches.length-1];t.sa=m.score_a;t.sb=m.score_b;t.rule=m.rule;t.w=m.score_a>m.score_b?A.id:B.id;played.push(A,B);
       if(t.k==='f'){const W=t.w===A.id?A:B;W.data.cupsWon=[...(W.data.cupsWon||[]),{league:lg.no,name:c.name}].slice(-40);}}
@@ -1233,12 +1243,12 @@ async function makeView(store,row,lg,now,extra){
   if(ct||row.next_opp){const o=ct?ct.opp:await store.teamById(row.next_opp);
     if(o){const top=[...o.data.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3).map(p=>p.id);
       const st=(o.pub.st||[]).filter(id=>o.data.players.some(p=>p.id===id));
-      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),
+      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),topS:topScorer(o,lg.no),
         starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep?{...o.pub.rep,half:halfOut(o.pub.rep.half)}:null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined}:null,po:pv.info,cup:cupView(lg,groups),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
-    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,

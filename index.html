@@ -419,7 +419,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.17-0007"></script>
+<script src="engine.js?v=2026.12.17-0852"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -483,6 +483,7 @@ function playSunday(){
     for(const [i,j] of roundPairs(8,k)){
       const A=S.teams[i],B=S.teams[j];delete A.head;delete B.head;if(S.rule==='underdog'){if(A.w<B.w)A.head=RULE_FX.head;else if(B.w<A.w)B.head=RULE_FX.head;}const r=playMatch(A,B,S.rule);delete A.head;delete B.head;
       const aw=r.a.score>r.b.score;
+      for(const [X,z] of [[A,r.a],[B,r.b]]){const y=X.tally||(X.tally={});for(const id in z.st)y[id]=(y[id]||0)+z.st[id].pts;const b=X.players.filter(p=>y[p.id]>0).sort((p,q)=>y[q.id]-y[p.id])[0];X.topS=b?b.id:null;}   // for "The top scorer sits out"
       A.pf+=r.a.score;A.pa+=r.b.score;B.pf+=r.b.score;B.pa+=r.a.score;
       if(aw){A.w++;B.l++;day[A.name].w++;day[B.name].l++;}else{B.w++;A.l++;day[B.name].w++;day[A.name].l++;}
       if(!A.human)energyAfter(A,r.a);if(!B.human)energyAfter(B,r.b);
@@ -517,7 +518,7 @@ function newCup(){
   const outs=S.swapOut.slice(0,S.swapIn.length);
   S.me.players=S.me.players.filter(p=>!outs.includes(p.id));
   for(const id of S.swapIn.slice(0,outs.length)){const p=S.agents.find(a=>a.id===id);S.me.players.push(p);}
-  for(const t of S.teams){t.w=t.l=t.pf=t.pa=0;if(!t.human&&R()<0.6){const worst=[...t.players].sort((a,b)=>rating(a)-rating(b))[0];t.players[t.players.indexOf(worst)]=makePlayer();}}
+  for(const t of S.teams){t.w=t.l=t.pf=t.pa=0;t.tally={};t.topS=null;if(!t.human&&R()<0.6){const worst=[...t.players].sort((a,b)=>rating(a)-rating(b))[0];t.players[t.players.indexOf(worst)]=makePlayer();}}
   S.me.starters=S.me.starters.filter(id=>byId(S.me,id));S.me.subs=S.me.subs.filter(id=>byId(S.me,id));
   S.cup++;S.sunday=1;S.agents=[];for(const p of S.me.players){delete p.inj;delete p.hurt;}S.sel=S.me.players[0].id;
   startWeek(false);
@@ -719,7 +720,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.17-0007';   // stamped by build.py
+const APP_VERSION='2026.12.17-0852';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1290,7 +1291,7 @@ function drawGym(t,dt){
   const starters=me.starters.map(id=>byId(me,id)).filter(Boolean);
   const subsP=me.subs.map(id=>byId(me,id)).filter(Boolean);
   const bench=[...subsP,...me.players.filter(p=>!me.starters.includes(p.id)&&!me.subs.includes(p.id))];
-  const out=S.rule==='tall_out'?tallestId(me):null;
+  const out=S.rule==='tall_out'?tallestId(me):sitsOut(me,nextRuleKey());
   const order=[];
   starters.forEach((p,i)=>order.push([p,N?[88,240,392][i]:SLOT(i),SY,1,true]));
   const nb=Math.max(4,bench.length);
@@ -1315,9 +1316,9 @@ function drawGym(t,dt){
     const glance=poked&&poked!==p?Math.sign((poked.x||0)-(p.x||0)):0;
     const b=toon(g,p,p.x,p.y,p.s,t,{sel:p.id===S.sel,ball:me.ball===p.id,poke:t-(p.pokeAt===undefined?-9:p.pokeAt),cheer,pair:pr,glance});boxes[p.id]={x:p.x,y:p.y,top:b.top,s:p.s};
     g.font=`800 ${N&&!st?13:15}px system-ui`;const tag=gymTag(me,p);const tw=g.measureText(tag).width+(N&&!st?16:22);g.lineWidth=3;g.strokeStyle=INK;g.fillStyle=p.id===S.sel?'#ffd23f':'#fff';pillH(g,p.x-tw/2,p.y+10,tw,24);g.fill();g.stroke();g.fillStyle=INK;g.textAlign='center';g.fillText(tag,p.x,p.y+27);
-    if(st){g.fillStyle='#6bcb77';g.font='900 11px system-ui';pillH(g,p.x-26,p.y+38,52,18);g.fill();g.stroke();g.fillStyle=INK;g.fillText('STARTS',p.x,p.y+51);}
+    if(p.id===out){g.fillStyle='#ffb3b3';g.font='900 11px system-ui';pillH(g,p.x-32,p.y+38,64,18);g.fill();g.stroke();g.fillStyle=INK;g.fillText('SITS OUT',p.x,p.y+51);}   // also when he is still named in the line-up
+    else if(st){g.fillStyle='#6bcb77';g.font='900 11px system-ui';pillH(g,p.x-26,p.y+38,52,18);g.fill();g.stroke();g.fillStyle=INK;g.fillText('STARTS',p.x,p.y+51);}
     else if(me.subs.includes(p.id)){g.fillStyle='#74c0fc';g.font='900 11px system-ui';pillH(g,p.x-20,p.y+38,40,18);g.fill();g.stroke();g.fillStyle=INK;g.fillText('SUB',p.x,p.y+51);}
-    else if(p.id===out){g.fillStyle='#ffb3b3';g.font='900 11px system-ui';pillH(g,p.x-32,p.y+38,64,18);g.fill();g.stroke();g.fillStyle=INK;g.fillText('SITS OUT',p.x,p.y+51);}
     if(hasEnergy(p)&&energyOf(p)<=2.5){const lvl=energyOf(p)<=1.5?1:2,bx=p.x-tw/2-22,by=p.y+15;g.lineWidth=2.5;g.strokeStyle=INK;g.fillStyle='#fff';g.fillRect(bx,by,17,11);g.strokeRect(bx,by,17,11);g.fillStyle=INK;g.fillRect(bx+17,by+3,3,5);g.fillStyle=lvl===1?'#ef476f':'#ff9f1c';g.fillRect(bx+2,by+2,lvl===1?4:8,7);g.lineWidth=3;}
     if(p.inj>0){const bx=p.x-tw/2-24,by=p.y+3;g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.arc(bx+8,by+8,10,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#e03131';g.fillRect(bx+6,by+2,4,12);g.fillRect(bx+2,by+6,12,4);g.lineWidth=3;}
     if(p.talked){g.fillStyle='#4d9de0';g.beginPath();g.arc(p.x+tw/2+2,p.y+12,9,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#fff';g.font='900 12px system-ui';g.fillText('✓',p.x+tw/2+2,p.y+16);}
@@ -1384,7 +1385,7 @@ function render(){
   const pl=placeOf(S.me);
   $('chipTeam').innerHTML=ONLINE&&S.out?`${S.me.name}`:`${S.me.name} · <b>${ord(pl)}</b>`;
   $('chipCup').innerHTML=ONLINE&&S.out?`${LGS()} · <b>not entered yet</b>`:S.phase==='cupend'?`${ONLINE&&S.me.final?doneName(S.me.final):'League '+S.cup} is over`:`${LGS()} · ${ONLINE?'Match':'Sunday'} <b>${S.sunday}</b> of ${ONLINE?V.league.of:7}${nextOpp()&&S.phase==='week'?' · '+(cupNowOf()?'cup ':'')+'vs '+nextOpp().name+(preDraw()?' (for now)':''):''}`;
-  const rule=ruleOf(ONLINE&&S.phase==='results'&&S.lastResults?S.lastResults.rule:S.rule);$('ruleLab').textContent=S.phase==='cupend'?(ONLINE?'RULE OF THE NEXT MATCH':'FIRST RULE OF THE NEXT LEAGUE'):S.phase==='results'?'THIS MATCH WAS PLAYED UNDER':ONLINE?'RULE OF THE NEXT MATCH':'RULE OF THE WEEK';$('ruleTxt').textContent=rule.txt;$('ruleWhy').textContent=rule.why+(rule.k==='tall_out'?' Only one player on each team sits out: the single tallest of the seven'+(S.me&&S.me.players&&S.me.players.length?' (yours: '+S.me.players.find(p=>p.id===tallestId(S.me)).n+')':'')+'. Every other tall player plays.':'');
+  const rule=ruleOf(ONLINE&&S.phase==='results'&&S.lastResults?S.lastResults.rule:S.rule);$('ruleLab').textContent=S.phase==='cupend'?(ONLINE?'RULE OF THE NEXT MATCH':'FIRST RULE OF THE NEXT LEAGUE'):S.phase==='results'?'THIS MATCH WAS PLAYED UNDER':ONLINE?'RULE OF THE NEXT MATCH':'RULE OF THE WEEK';$('ruleTxt').textContent=rule.txt;$('ruleWhy').textContent=rule.why+(rule.k==='tall_out'?' Only one player on each team sits out: the single tallest of the seven'+(S.me&&S.me.players&&S.me.players.length?' (yours: '+S.me.players.find(p=>p.id===tallestId(S.me)).n+')':'')+'. Every other tall player plays.':'')+(rule.k==='top_out'&&S.phase==='week'&&S.me&&S.me.players&&S.me.players.length?' Yours: '+byId(S.me,sitsOut(S.me,'top_out')).n+'.':'');
   {const mp=ONLINE&&S.phase==='week'&&V&&V.me&&V.me.po;if(mp&&mp.role==='series'){$('ruleLab').textContent='RULE OF YOUR NEXT PLAY-OFF GAME';
     $('ruleWhy').textContent+=' Drawn at random for this play-off game.';}}
   if(S.phase==='week'&&cupNowOf()){$('ruleLab').textContent='RULE OF YOUR CUP MATCH';$('ruleWhy').textContent+=' Drawn at random for this cup match.';}
@@ -1398,9 +1399,9 @@ function render(){
 }
 function renderCard(){
   const me=S.me;let p=byId(me,S.sel);if(!p){p=me.players[0];S.sel=p.id;}
-  const out=S.rule==='tall_out'&&tallestId(me)===p.id;const st=me.starters.includes(p.id),sb=me.subs.includes(p.id);
+  const out=S.rule==='tall_out'&&tallestId(me)===p.id||sitsOut(me,nextRuleKey())===p.id;const st=me.starters.includes(p.id),sb=me.subs.includes(p.id);
   const role=out?'sits out this '+DAY()+' (the rule)':st?'starts on '+DAY():sb?'is a substitute':'is not playing this '+DAY();
-  $('pcard').innerHTML=`<h3>${p.n} <span style="font-weight:700;color:var(--soft);font-size:16px">is ${WORD[p.mood]} · ${TRUSTW[p.trust+2]}</span></h3><div class="hint">${chip(p)} ${CHAR[p.temp][2]} ${p.age?'Age '+p.age+'. ':''}${bodyLine(p)} Value ${money(valueOf(p))}.</div><div class="small" style="color:var(--ink);margin-top:6px">${MOODTIP[p.mood]}</div><div class="pips">${pips(p.sh,'Attack',p.tr.sh)}${pips(p.df,'Defence',p.tr.df)}${pips(p.sp,'Speed',p.tr.sp)}${hasEnergy(p)?energyPips(p):''}</div>${hasEnergy(p)&&energyNote(p)?'<div class="small" style="margin:-4px 0 8px;color:#c2410c">'+energyNote(p)+'</div>':''}${p.inj>0?'<div class="small" style="margin:-4px 0 8px;color:#e03131;font-weight:800">✚ Injured: misses '+injDays(p.inj)+'. If you name '+(p.n)+' to start, the best player left starts instead.</div>':''}${p.injN>0?'<div class="small" style="margin:-4px 0 8px;color:var(--soft)">Injured '+(p.injN===1?'once':p.injN===2?'twice':p.injN+' times')+' this league.</div>':''}<div class="small" style="margin:0 0 8px">${p.n} ${role}.${p.idle>=1&&!st&&!sb?' Has not played for '+p.idle+' match'+(p.idle>1?'es':'')+'.':''}${(p.quiet||0)>=1&&!p.talked?' <b style="color:#c92a2a">You have not talked to '+p.n+' for '+Math.floor(p.quiet)+' match'+(Math.floor(p.quiet)>1?'es':'')+'.</b>':''}</div><div class="btns"><button id="bStart" class="${st?'on':''}" ${out?'disabled':''}>Starts</button><button id="bSub" class="${sb?'on':''}" ${out?'disabled':''}>Substitute</button><button id="bBall" class="${me.ball===p.id?'on':''}" ${st?'':'disabled'}>${me.ball===p.id?'★ Is the star':'Make the star'}</button></div><div class="small">The star is the one your attack looks for. He gets the ball most, and takes the last shots of a close game. One star, and only a starter.</div>`;
+  $('pcard').innerHTML=`<h3>${p.n} <span style="font-weight:700;color:var(--soft);font-size:16px">is ${WORD[p.mood]} · ${TRUSTW[p.trust+2]}</span></h3><div class="hint">${chip(p)} ${CHAR[p.temp][2]} ${p.age?'Age '+p.age+'. ':''}${bodyLine(p)} Value ${money(valueOf(p))}.</div><div class="small" style="color:var(--ink);margin-top:6px">${MOODTIP[p.mood]}</div><div class="pips">${pips(p.sh,'Attack',p.tr.sh)}${pips(p.df,'Defence',p.tr.df)}${pips(p.sp,'Speed',p.tr.sp)}${hasEnergy(p)?energyPips(p):''}</div>${hasEnergy(p)&&energyNote(p)?'<div class="small" style="margin:-4px 0 8px;color:#c2410c">'+energyNote(p)+'</div>':''}${p.inj>0?'<div class="small" style="margin:-4px 0 8px;color:#e03131;font-weight:800">✚ Injured: misses '+injDays(p.inj)+'. If you name '+(p.n)+' to start, the best player left starts instead.</div>':''}${p.injN>0?'<div class="small" style="margin:-4px 0 8px;color:var(--soft)">Injured '+(p.injN===1?'once':p.injN===2?'twice':p.injN+' times')+' this league.</div>':''}<div class="small" style="margin:0 0 8px">${p.n} ${role}.${p.idle>=1&&!st&&!sb?' Has not played for '+p.idle+' match'+(p.idle>1?'es':'')+'.':''}${(p.quiet||0)>=1&&!p.talked?' <b style="color:#c92a2a">You have not talked to '+p.n+' for '+Math.floor(p.quiet)+' match'+(Math.floor(p.quiet)>1?'es':'')+'.</b>':''}</div><div class="btns"><button id="bStart" class="${st?'on':''}" ${out&&!st?'disabled':''}>Starts</button><button id="bSub" class="${sb?'on':''}" ${out&&!sb?'disabled':''}>Substitute</button><button id="bBall" class="${me.ball===p.id?'on':''}" ${st&&(!out||me.ball===p.id)?'':'disabled'}>${me.ball===p.id?'★ Is the star':'Make the star'}</button></div><div class="small">The star is the one your attack looks for. He gets the ball most, and takes the last shots of a close game. One star, and only a starter.</div>`;
   $('pcard').classList.remove('pop');void $('pcard').offsetWidth;$('pcard').classList.add('pop');
   $('bStart').onclick=()=>{if(st){me.starters=me.starters.filter(id=>id!==p.id);if(me.ball===p.id)me.ball=null;}else if(me.starters.length<3){me.starters.push(p.id);me.subs=me.subs.filter(id=>id!==p.id);}else toast('Three start. Take someone off first.');save();renderCard();renderPlan();};
   $('bSub').onclick=()=>{if(sb){me.subs=me.subs.filter(id=>id!==p.id);}else if(me.subs.length<2){me.subs.push(p.id);me.starters=me.starters.filter(id=>id!==p.id);if(me.ball===p.id)me.ball=null;}else toast('Two substitutes at most.');save();renderCard();renderPlan();};
@@ -1414,9 +1415,10 @@ function renderCard(){
   $('teamtones').innerHTML=TONES.map(t=>`<button data-t="${t}" ${S.me.teamTalked?'disabled':''}>${TONE_LABEL[t]}</button>`).join('');
 }
 function oppView(op){
-  let top=(op.starters||[]).map(id=>byId(op,id)).filter(Boolean);
-  if(top.length<3)top=[...op.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3);
-  const star=byId(op,op.ball)||[...top].sort((a,b)=>b.sh-a.sh)[0];
+  const gone=nextRuleKey()==='top_out'&&op.topS!=null?op.topS:null;   // their top scorer does not play under that rule
+  let top=(op.starters||[]).map(id=>byId(op,id)).filter(p=>p&&p.id!==gone);
+  if(top.length<3)top=[...top,...op.players.filter(p=>p.id!==gone&&!top.includes(p))].slice(0,top.length?3:99).sort((a,b)=>rating(b)-rating(a)).slice(0,3);
+  const star=(op.ball!==gone&&byId(op,op.ball))||[...top].sort((a,b)=>b.sh-a.sh)[0];
   const ls=S.lastSheets&&S.lastSheets.find(x=>x.name===op.name)||(ONLINE&&op.ls?{sheet:op.ls}:null);   // a cup opponent may come from another division, whose teams are not in my table (16 Dec 2026)
   return {top,star,last:ls?ls.sheet:null};
 }
@@ -1439,13 +1441,17 @@ function planCheck(){
   {const hurt=me.players.filter(p=>p.inj>0&&(me.starters.includes(p.id)||me.subs.includes(p.id)));
     if(hurt.length)L.push([-1,`${names(hurt)} ${are(hurt)} injured and cannot play on ${DAY()}. The best player left takes the place.`]);
     const oh=op?(op.players||[]).filter(p=>p.inj>0):[];if(oh.length)L.push([0,`On their side ${names(oh)} ${are(oh)} injured.`]);}
+  // "The top scorer sits out": who, on both sides (theirs only when the league's points already say it)
+  if(nextRuleKey()==='top_out'){const o=byId(me,sitsOut(me,'top_out')),named=me.starters.includes(o.id)||me.subs.includes(o.id);
+    L.push([named?-1:0,`${o.n} sits out on ${DAY()} (the rule), and gets a rest.${named?' The best player left takes the place and the playing time, unless you name someone else.':''}`]);
+    const th=op&&op.topS!=null?byId(op,op.topS):null;if(th)L.push([0,`On their side ${th.n} sits out.`]);}
   // energy
   if(hasEnergy(st[0])){
     const worn=st.filter(p=>energyOf(p)<=1.5),tired=st.filter(p=>energyOf(p)>1.5&&energyOf(p)<=2.5);
     if(worn.length)L.push([-1,`${names(worn)} ${are(worn)} worn out and will play far below the dots. A match off gives energy back.`]);
     if(tired.length)L.push([-1,`${names(tired)} ${are(tired)} tired. Starting again will cost more energy.`]);
     if((worn.length||tired.length)&&(sh.tempo===2||sh.def===2))L.push([-1,`A ${sh.tempo===2&&sh.def===2?'fast tempo and a press both burn':sh.tempo===2?'fast tempo burns':'press burns'} extra energy.`]);
-    const fresh=me.players.filter(p=>!me.starters.includes(p.id)&&energyOf(p)>=3.5&&!(S.rule==='tall_out'&&tallestId(me)===p.id));
+    const fresh=me.players.filter(p=>!me.starters.includes(p.id)&&energyOf(p)>=3.5&&!(S.rule==='tall_out'&&tallestId(me)===p.id)&&sitsOut(me,nextRuleKey())!==p.id);
     if((worn.length||tired.length)&&fresh.length)L.push([0,`Fresh on the bench: ${names(fresh.slice(0,3))}.`]);
   }
   // tempo
@@ -1705,7 +1711,8 @@ function minsHtml(){const me=S.me;const five=[...me.starters,...me.subs].map(id=
   if(!me.mins)return `<div class="mins">${minsRuleNote()}<b>Playing time: the coach decides.</b> <span class="small" style="margin:0">A substitute comes on when a starter tires and is worth more on the court.</span> <button id="minsOn" style="margin-top:6px;font-size:14px;padding:6px 12px">Share out the minutes myself</button></div>`;
   trimMins(me);const sum=minsSum(me.mins),okSum=sum===MINS.total;
   const Q=['none','¼','½','¾','all'];
-  const row=p=>`<tr><td>${esc(p.n)}<span class="tag" style="background:${me.starters.includes(p.id)?'#6bcb77':'#74c0fc'}">${me.starters.includes(p.id)?'STARTS':'SUB'}</span></td><td class="q"><span class="qs">${Q.map((l,i)=>`<button data-m="${p.id}" data-q="${i}" class="${(me.mins[p.id]||0)===i*10?'on':''}">${l}</button>`).join('')}</span></td></tr>`;
+  const gone=sitsOut(me,nextRuleKey());
+  const row=p=>`<tr><td>${esc(p.n)}<span class="tag" style="background:${p.id===gone?'#ffb3b3':me.starters.includes(p.id)?'#6bcb77':'#74c0fc'}">${p.id===gone?'SITS OUT':me.starters.includes(p.id)?'STARTS':'SUB'}</span></td><td class="q"><span class="qs">${Q.map((l,i)=>`<button data-m="${p.id}" data-q="${i}" class="${(me.mins[p.id]||0)===i*10?'on':''}">${l}</button>`).join('')}</span></td></tr>`;
   return `<div class="mins">${minsRuleNote()}<b>Playing time</b> <span class="small" style="margin:0">how much of the match each plays: none, a quarter, a half, three quarters or all of it. The coach rotates to these; when each player goes in and out is the coach's.</span><table>${five.map(row).join('')}</table>
   <div class="${okSum?'':'bad'}" style="font-weight:800">${sum/10} of 12 quarters${okSum?`<span id="minsState">${minsSaved()}</span>`:' · give exactly 12: three players on the court for the whole match. Until then the coach decides.'}</div>
   <button id="minsOff" style="margin-top:8px;font-size:14px;padding:6px 12px">Let the coach decide</button></div>`;}
@@ -1847,7 +1854,7 @@ function renderHelp(){
 <table class="ht"><tr><th>Step</th><th>When</th><th>Spring 2027</th></tr><tr><td><b>The draw</b></td><td>after match 15, at half the regular season</td><td>Sun 11 April</td></tr><tr><td><b>Last 16</b></td><td>the Monday after match 18</td><td>Mon 19 April</td></tr><tr><td><b>Quarter-finals</b></td><td>the Monday after match 21</td><td>Mon 26 April</td></tr><tr><td><b>Semi-finals</b></td><td>the Monday after match 24</td><td>Mon 3 May</td></tr><tr><td><b>Final</b></td><td>the Monday after match 27</td><td>Mon 10 May</td></tr></table>
 <ul><li><b>Who plays:</b> the <b>first eight of Division 1 and the first eight of Division 2</b> when it is drawn. Until then the Cup page shows who would be in it today.</li>
 <li><b>The draw is luck:</b> in the last 16 a Division 1 team meets a Division 2 team. The whole bracket is drawn at once, so you see your road to the final.</li>
-<li><b>It is a match of its own.</b> After the Sunday match your next match is the cup match: opponent, talks, line-up and plan are for Monday, under a rule drawn at random for each cup match. After it you can talk to everybody again, for Wednesday.</li>
+<li><b>It is a match of its own.</b> After the Sunday match your next match is the cup match: opponent, talks, line-up and plan are for Monday, under a rule drawn at random for each cup match (never the same twice for a team). After it you can talk to everybody again, for Wednesday.</li>
 <li><b>It costs legs.</b> Who plays on Monday is tired on Wednesday, and can get hurt. Who does not play stays as he was: a cup match is no extra day of rest. An injured player misses it, and it counts as one of his matches out.</li>
 <li><b>It does not count</b> in the table, the form, the leaders or the records. Moods, trust and form of your players move as after any match.</li>
 <li><b>The prize:</b> a 🏅 flag on your gym wall and on your team's page, for good. No money. <b>Cups so far</b>, on the Table tab, keeps how far your team got in every cup.</li></ul>
@@ -1858,7 +1865,7 @@ function renderHelp(){
 <table class="ht"><tr><th>Week</th><th>Round</th><th>Who</th></tr><tr><td>11</td><td><b>Quarter-finals</b></td><td>1st v 8th, 4th v 5th, 3rd v 6th, 2nd v 7th</td></tr><tr><td>12</td><td><b>Semi-finals</b></td><td>winner of 1 v 8 against winner of 4 v 5; winner of 3 v 6 against winner of 2 v 7</td></tr><tr><td>13</td><td><b>Final</b></td><td>the winner is the champion</td></tr></table>
 <ul><li><b>Finishing high pays:</b> you meet a weaker team first, and 1st and 2nd can only meet in the final.</li>
 <li><b>Winning 2–0 pays twice:</b> you rest on Sunday and start the next round fresh.</li>
-<li><b>Every game has its own rule, drawn at random,</b> shown as soon as the pairs are made; the games of one series never have the same rule twice. There is no vote.</li>
+<li><b>Every game has its own rule, drawn at random,</b> shown as soon as the pairs are made; no team meets the same rule twice in the whole play-offs. There is no vote.</li>
 <li><b>One trash talk per series:</b> game 1 to set the tone, or a deciding game 3.</li>
 <li><b>Everyone else rests.</b> Teams below 8th and teams knocked out have no more matches until the next league.</li>
 <li>Reaching the semi-finals of a lower division also means going up (<a class="hgo" data-h="divisions">Divisions</a>).</li></ul>
@@ -2032,9 +2039,10 @@ ${trashHelpTable()}
   <details class="hs" id="h-rule"><summary><i>18</i><span><b>The rule of the week</b><small>Every match has a funny rule. Read it before you pick the starters.</small></span></summary><div class="hb">
 <p>Every match is played under one funny rule (called the rule of the week, though each match has its own), shown at the top of the locker room, for example "Attack counts double" or "The ceiling is very low". The rule changes which players and which tactics are worth most, so read it before you pick the starters.</p>
 <p><b>All the rules:</b></p><ul>${RULES.map(r=>`<li><b>${r.txt}</b> ${r.why}</li>`).join('')}</ul>
-<p>In the play-offs every series game has its own rule, drawn at random and shown as soon as the pairs are made, never the same rule twice in one series, and there is <b>no vote</b>: the last vote of the regular season decides the rule of its last match.</p>
+<p>In the play-offs every series game has its own rule, drawn at random and shown as soon as the pairs are made, never the same rule twice for a team in the whole play-offs, and there is <b>no vote</b>: the last vote of the regular season decides the rule of its last match.</p>
 <ul><li><b>The vote.</b> After a match you vote between three rules, on the result screen or later in the locker room, after a look at your players; you can change your vote until the match is played. The rule of the next match is already fixed and shown; your vote decides the rule of the <b>match after it</b>, so you always know the next rule while you plan. Every manager in the league votes; the rule with the most votes wins, a tie is settled by chance.</li>
   <li><b>No rule comes back within a week.</b> The vote never offers the rules of the two matches before, so any three matches in a row have three different rules.</li>
+  <li><b>The top scorer sits out:</b> each team plays without the player who has scored the most points for it in this league (level on points: the one with fewer games; the play-offs count the regular season's points). His card, the rule's box and the assistant name him before the match. You can leave him in your line-up: the best player left takes his place and his playing time for that match, or name someone else yourself. He gets a full rest, and he is not upset and loses no form for it. If your top scorer is injured, nobody else sits out. A team without points in this league yet, and a computer team, loses its best attacker.</li>
   <li><b>First to twenty</b> is a short match: the team that reaches ${SHORT.to} points first wins, after about sixteen attacks each instead of forty. Half-time, with your talk and your order, comes when a team has ${SHORT.ht} points, and here <b>${SHORT.margin} points apart</b> is already ahead or behind. A coin toss gives the first ball. Your playing-time plan is followed, though in so few attacks a player can end a little over or under his share. It costs half the energy of a whole match, and for moods and form its points count double.</li></ul>
   </div></details>
   <details class="hs" id="h-scout"><summary><i>19</i><span><b>Scouting and match reports</b><small>Look at any team, read every match.</small></span></summary><div class="hb">

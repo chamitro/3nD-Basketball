@@ -161,6 +161,8 @@ const RULES=[
   {k:'oldhands',txt:"Veterans' night: players aged 30 or more score +1!",why:'Helps a squad with experience. Start your veterans.'},
   {k:'heavy',txt:"Heavyweights' night: fat players score +1!",why:'Helps the big bodies. Start your heaviest players.'},
   {k:'rookies',txt:"Rookies' night: players aged 23 or younger score +1!",why:'Helps a young squad. Start your rookies.'},
+  {k:'medium',txt:"Medium players' night: players of medium height score +1!",why:'Helps the middle sizes: not tiny, not tall. Start your medium players.'},
+  {k:'top_out',txt:'The top scorer sits out!',why:'Each team plays without the player who has scored the most points for it in this league. Helps deep squads. Before a first match it is the best attacker.'},
   {k:'rebounds',txt:'Rebound frenzy: every offensive rebound is a point!',why:'Helps tall and heavy teams. Crash the boards.'},
   {k:'freshlegs',txt:'Well-rested night: rested players score +1!',why:'Helps the team that rested its players: +1 a basket for anyone with at least three and a half energy dots before the match.'},
   {k:'underdog',txt:'Underdog week: the team lower in the table starts 5 points up!',why:'Helps the underdog. Lower winning percentage, five points before tip-off.'},
@@ -488,6 +490,12 @@ function cleanMins(team){const m=team.mins;if(!m||typeof m!=='object'){team.mins
   const out={};let sum=0;for(const id of ids){const v=m[id];if(!Number.isInteger(v)||v<0||v>MINS.game||v%MINS.step){team.mins=null;return null;}out[id]=v;sum+=v;}
   if(sum!==MINS.total){team.mins=null;return null;}team.mins=out;return out;}
 function tallestId(team){return team.players.reduce((a,b)=>a.h>b.h?a:b).id;}
+// "The top scorer sits out" (Harry, 17 Dec 2026): the player with the most points for this team in this league. team.topS is set by
+// the caller from the league's tally; without one (a new team, a computer team) it is the best attacker. He may stay named in the
+// line-up: like an injured player he is replaced for the match, by the best player left, who takes over his playing time
+function sitsOut(team,rule){if(rule!=='top_out'||!team.players.length)return null;if(team.topS!=null&&byId(team,team.topS))return team.topS;
+  return [...team.players].sort((a,b)=>b.sh-a.sh||rating(b)-rating(a)||a.id-b.id)[0].id;}
+const isMedium=p=>p.ht===undefined?p.h>0.25&&p.h<=0.5:p.ht===1;
 function enforceRule(team,rule){
   if(rule==='tall_out'){const t=tallestId(team);team.starters=team.starters.filter(id=>id!==t);team.subs=team.subs.filter(id=>id!==t);if(team.ball===t)team.ball=null;}
   team.starters=team.starters.filter(id=>byId(team,id));
@@ -520,7 +528,7 @@ function botPrepare(team,opp,rule,oppLast){
   if(r==='first11'&&wise())sheet.tempo=2;
   if(r==='no_dribble'&&wise())sheet.tempo=0;
   if(r==='low_ceiling'&&wise())sheet.shots=2;
-  let avail=team.players;if(r==='tall_out'){const t=tallestId(team);avail=avail.filter(p=>p.id!==t);}
+  let avail=team.players;if(r==='tall_out'){const t=tallestId(team);avail=avail.filter(p=>p.id!==t);}{const o=sitsOut(team,r);if(o!==null)avail=avail.filter(p=>p.id!==o);}
   const score=p=>-1.3*(4-energyOf(p))+rating(p)+(r==='attack'?p.sh:0)+(r==='defence'?p.df:0)+(r==='speed'?p.sp:0)+(r==='paint'?p.h*2:0)+(r==='tiny_court'?p.h*2:0)-(r==='low_ceiling'?p.h*1.5:0)+(p.mood==='sad'||p.mood==='nervous'?-1:0)+(p.mood==='happy'?0.5:0)+(r==='hotheads'&&p.mood==='angry'?1.5:0)+(r==='party'&&p.mood==='happy'?1.5:0);
   const ranked=[...avail].sort((a,b)=>score(b)-score(a));const top=ranked.slice(0,3);
   team.starters=top.map(p=>p.id);team.subs=ranked.slice(3,5).map(p=>p.id);team.ball=[...top].sort((a,b)=>b.sh-a.sh)[0].id;
@@ -584,7 +592,8 @@ function boxOf(X){
 function playMatch(A,B,ruleKey){
   const rule=ruleKey;
   const mk=T=>{
-    let avail=T.players.filter(p=>!(p.inj>0));if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt play
+    const out=sitsOut(T,rule);
+    let avail=T.players.filter(p=>!(p.inj>0)&&p.id!==out);if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0&&p.id!==out).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt play
     if(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}   // the tallest sits out (until 12 Dec 2026 this line sat inside the comment above and never ran)
     const court=T.starters.map(id=>avail.find(p=>p.id===id)).filter(Boolean);
     // a manager who named nobody is punished: the three weakest players start (a line-up cut short by the rule of the
@@ -611,7 +620,7 @@ function playMatch(A,B,ruleKey){
       for(const p of five)st[p.id].bench=!court.includes(p);}
     // a star who cannot play (14 Dec 2026): the player who stepped into the starting three is the star (until then star ball quietly became sharing)
     const ball=T.ball&&!avail.some(p=>p.id===T.ball)?((court.find(p=>!(T.starters||[]).includes(p.id))||{}).id||null):T.ball;
-    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,len:0,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,len:0,out,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
   };
   const a=mk(A),b=mk(B);
   const short=rule==='first20',MARGIN=marginOf(rule);let htDone=false;
@@ -711,6 +720,7 @@ function playMatch(A,B,ruleKey){
       if(rule==='oldhands'&&(shooter.age||0)>=30){pts++;sst.bonus++;O.rb++;}   // Old hands' night (26 Nov 2026)
       if(rule==='heavy'&&shooter.bd===2){pts++;sst.bonus++;O.rb++;}   // Heavyweights' night (26 Nov 2026)
       if(rule==='freshlegs'&&energyOf(shooter)>=RULE_FX.freshFrom){pts++;sst.bonus++;O.rb++;}   // Fresh legs night (26 Nov 2026): energy before the match
+      if(rule==='medium'&&isMedium(shooter)){pts++;sst.bonus++;O.rb++;}   // Medium players' night (17 Dec 2026)
       if(rule==='rookies'&&shooter.age&&shooter.age<=23){pts++;sst.bonus++;O.rb++;}   // Rookies' night (26 Nov 2026)
       if(rule==='party'&&shooter.mood==='happy'){pts++;sst.bonus++;O.rb++;}
       if(rule==='bench'&&sst.bench&&sst.min<=half){O.rb+=pts;pts*=2;}   // only his first half of the match on the court (14 Dec 2026: two substitutes planned for the whole match won 63% instead of 50%)
@@ -783,7 +793,7 @@ function playMatch(A,B,ruleKey){
       if(o.k==='press')X.sheet.def=2;else if(o.k==='zone')X.sheet.def=1;else if(o.k==='slow')X.sheet.tempo=0;else if(o.k==='fast')X.sheet.tempo=2;else if(o.k==='outside')X.sheet.shots=2;
       else if(o.k==='fresh'){if(rule==='iron'||!X.bench.length){X.half.failed=rule==='iron'?'no substitutions under this rule':'nobody on the bench';continue;}for(const p of [...X.bench])bringOn(X,p);X.planOff=true;}   // the order outranks the playing-time plan
       else if(o.k==='star'){const p=X.court.find(q=>q.id===o.pid)||X.bench.find(q=>q.id===o.pid);
-        if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':'that player is not available';continue;}
+        if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':o.pid===X.out?'that player had to sit out':'that player is not available';continue;}
         if(!X.court.includes(p)){if(rule==='iron'){X.half.failed='no substitutions under this rule';continue;}bringOn(X,p);X.planOff=true;}
         X.ball=p.id;X.sheet.off=1;X.half.pid=p.id;X.keep=p.id;}   // and they stay on the court to the end
       X.half.order=o.k;
@@ -830,6 +840,7 @@ function reportLines(X,Y,won,rule){
   const bonus=ps.reduce((s,p)=>s+st(p).bonus,0);
   const moodWhy=p=>p.mood==='sad'?'still sulking':p.mood==='nervous'?'a bundle of nerves':p.mood==='angry'&&p.temp!=='fighter'?'too angry to think':st(p).f>0.6?'running on fumes':'ice cold';
   const good=[],bad=[];
+  if(X.out!=null){const o=X.T.players.find(p=>p.id===X.out);if(o)bad.push([4,`${o.n} had to sit out: the top scorer does not play under this rule.`]);}
   if(top&&st(top).pts>=14)good.push([st(top).pts,`${top.n}${top.mood==='happy'?', buzzing,':top.mood==='cool'?', locked in,':top.mood==='angry'&&top.temp==='fighter'?', furious and loving it,':''} scored ${st(top).pts}.`]);
   if(benchHero&&benchHero!==top)good.push([st(benchHero).pts+2,`${benchHero.n} came off the bench with ${st(benchHero).pts}.`]);
   {const cl=ps.filter(p=>(st(p).lateM||0)>=2).sort((p,q)=>st(q).lateM-st(p).lateM)[0];if(cl)good.push([st(cl).lateM+5,`${cl.n} made ${st(cl).lateM} shots in crunch time.`]);}   // a fact; over a few close games it points to a clutch player
@@ -1092,13 +1103,13 @@ function aftermath(team,X,won,conceded){
     p.cold=!!(u&&u.fga>=4&&u.fgm/u.fga<0.25);
     if(p===best&&u.pts*pt>=14)p.mood='happy';
     else if(u&&u.fga>=5&&u.fgm/u.fga<0.25)p.mood=(p.temp==='hothead'||p.temp==='fighter')?'angry':(p.temp==='veteran'||p.temp==='loner'||p.temp==='easygoing')?'ok':'nervous';
-    else if(!started&&p.temp==='showoff'){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
+    else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
     else if(wins===1&&R()<0.4&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
     // a loss leaves most players down, a heavy one (8 or more) nearly everyone; old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
     else if(wins===0&&R()<(conceded-X.score*pt>=16?0.8:0.6))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
-    if(!played&&p.enWas<3.5){/* a tired player is glad of the rest */}
+    if(!played&&(p.enWas<3.5||p.id===X.out)){/* a tired player is glad of the rest; nobody blames the coach for the rule */}
     else if(!played){
       p.idle=(p.idle||0)+1;
       if(R()<(p.idle>=2?0.8:0.35)){
@@ -1145,7 +1156,7 @@ function aftermath(team,X,won,conceded){
       if(u.min>=u.tot*0.6)ch.push(['sp',0.1]);
       if(u.min>=u.tot*0.5&&conceded<=34)ch.push(['df',0.15]);
       if(u.min>=u.tot*0.5&&conceded>=52)ch.push(['df',-0.1]);
-    }else if(!(p.enWas<3.5)){ch.push(['sp',-0.12]);ch.push(['sh',-0.06]);}   // sitting out when fresh costs form; a needed rest does not
+    }else if(!(p.enWas<3.5)&&p.id!==X.out){ch.push(['sp',-0.12]);ch.push(['sh',-0.06]);}   // sitting out when fresh costs form; a needed rest does not
     for(const [k,d] of ch){const r=bump(p,k,d);if(r>0)ups.push(`${p.n}'s ${STATNAME[k]} went up`);if(r<0)ups.push(`${p.n}'s ${STATNAME[k]} went down`);}
   }
   for(const x of ups)moves.push(x);
@@ -1283,7 +1294,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='224c043b';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='56f3316d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1475,6 +1486,10 @@ function leadCard(prev,no,X,players,g){const same=prev&&prev.lg===no,c={lg:no,p:
     c.p[p.id]=[p.n,o[1]+1,o[2]+(z.pts||0),o[3]+((z.dg||0)-(z.da||0)),o[4]+(z.stl||0),o[5]+(z.reb||0),o[6]+(z.dg||0)];}
   const ids=new Set(players.map(p=>String(p.id)));for(const id of Object.keys(c.p))if(!ids.has(String(id)))delete c.p[id];
   return c;}
+// the player with the most points for this team in this league, for "The top scorer sits out" (17 Dec 2026): of the players in the
+// squad today; level on points, the one with fewer games. Null before the first match
+function topScorer(t,no){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)return null;
+  const a=Object.entries(ld.p||{}).filter(([id,v])=>v[2]>0&&t.data.players.some(p=>p.id===+id)).sort((x,y)=>y[1][2]-x[1][2]||x[1][1]-y[1][1]||x[0]-y[0]);return a.length?+a[0][0]:null;}
 // the top ten of the league: points a game, and stops plus steals a game; a player needs half the games of the busiest player
 function leadersOf(tbl,no){const all=[];
   for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)continue;
@@ -1673,7 +1688,7 @@ async function meetings(store,no,today){
 // 1 and 2 have a bye), four (1 v 4, 2 v 3 in week two) or a final (week three). Everyone else, and every team knocked out, has no match (no friendlies since 26 Nov 2026); a team with a bye, or
 // whose series of the week is already decided, rests. Seeds are kept in each team's data and pub (`po`), the series are
 // worked out from the match records (`detail.po`), so nothing new is stored in the league row.
-// The rule of every play-off game is drawn at random (poRandomRule); there is no vote in the play-offs.
+// The rule of every play-off game is drawn at random (seriesRule); there is no vote in the play-offs.
 const PO_SHAPES={8:[['q1',1,8,0],['q2',4,5,0],['q3',3,6,0],['q4',2,7,0],['s1','q1','q2',1],['s2','q3','q4',1],['f','s1','s2',2]],6:[['a',3,6,0],['b',4,5,0],['s1',1,'a',1],['s2',2,'b',1],['f','s1','s2',2]],4:[['s1',1,4,1],['s2',2,3,1],['f','s1','s2',2]],2:[['f',1,2,2]]};
 const PO_CUPS={t:'Play-offs'};
 const cupName=(c,no)=>divOn(no)?'Play-offs, '+divName(divOfCup(c)):PO_CUPS[c]||'Play-offs';
@@ -1738,9 +1753,14 @@ function poRole(cups,day,id){
 // match day and the series, so it is the same on every request and nothing is stored; managers see it as soon as the pairs
 // are made. Until then the higher seed picked games 1 and 3 and the lower seed game 2. Friendlies keep the voted rule.
 // Game g of a series (0, 1, 2) never has the rule of an earlier game of it (Harry, 17 Dec 2026): each game draws from the rules left.
-function drawRule(key,from){let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return from[h%from.length].k;}
-function poRandomRule(no,match,c,s){return drawRule(no+':'+match+':'+c+':'+s,RULES);}   // a cup match
-function seriesRule(no,c,s,g){const had=[];for(let i=0;i<=g;i++)had.push(drawRule(no+':'+c+':'+s+':'+i,RULES.filter(r=>!had.includes(r.k))));return had[g];}
+// No team meets a rule twice in a whole knockout (Harry, 17 Dec 2026): the rules are shuffled and dealt into one hand per round, and
+// every game of a round draws from that round's hand. Worked out from the names alone: the same on every request, nothing stored.
+const ruleHash=key=>{let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return h>>>0;};
+const drawRule=(key,from)=>from[ruleHash(key)%from.length];
+function ruleHand(key,rounds,r){return RULES.map(x=>x.k).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%rounds===r);}
+function cupRule(no,k,r){return drawRule(no+':cup:'+k,ruleHand(no+':cup',4,r));}   // a cup match: one game a round, four rounds at most
+function seriesRule(no,c,s,g){const hand=ruleHand(no+':'+c,3,s==='f'?2:s[0]==='s'?1:0),had=[];
+  for(let i=0;i<=g;i++)had.push(drawRule(no+':'+c+':'+s+':'+i,hand.filter(k=>!had.includes(k))));return had[g];}
 // ───────────────────────── the week's fixtures (Harry, 23 Nov 2026, season leagues) ─────────────────────────
 // After a Sunday match the next week (Wednesday, Friday, Sunday; the first week of a league is shorter) is drawn for everybody
 // at once, by the same draw as every match day (pairUp: teams not met yet, never twice running, otherwise chance), so managers
@@ -2009,6 +2029,7 @@ function playPair(A,B,C){
     const ps=cups?poSeriesOf(cups,pday,A.id,B.id):null;
     const rule=cup?cup.rule:ps?seriesRule(lg.no,ps.c,ps.s,ps.g):lg.rule;
     if(ps){if(!A.is_house)enforceRule(A.data,rule);if(!B.is_house)enforceRule(B.data,rule);}
+    A.data.topS=topScorer(A,lg.no);B.data.topS=topScorer(B,lg.no);
     if(A.is_house)botPrepare(A.data,B.data,rule,B.pub.ls||null);
     if(B.is_house)botPrepare(B.data,A.data,rule,A.pub.ls||null);
     const ordersOf=T=>{const o=T.data.orders||{};return ORDER_KEYS.some(w=>o[w])?{behind:o.behind||null,close:o.close||null,ahead:o.ahead||null}:null;};
@@ -2118,7 +2139,7 @@ function cupLog(d,id,lg){const l=d.cupLog||[],x=cupLine(lg.final&&lg.final.cup,i
 async function cupNow(store,lg,row){
   if(!cupToday(lg)||row.league_no!==lg.no)return null;const c=cupState(lg),t=c.ties.find(t=>t.r===c.r&&(t.a===row.id||t.b===row.id));
   if(!t||!t.a||!t.b)return null;const o=await store.teamById(t.a===row.id?t.b:t.a);if(!o||o.league_no!==lg.no)return null;
-  return {k:t.k,r:t.r,no:CUP_NO+t.r+1,at:c.at[c.r],name:c.name,opp:o,rule:poRandomRule(lg.no,CUP_NO+t.r+1,'cup',t.k)};}
+  return {k:t.k,r:t.r,no:CUP_NO+t.r+1,at:c.at[c.r],name:c.name,opp:o,rule:cupRule(lg.no,t.k,t.r)};}
 // a cup Monday. The league stands still: no table, vote, rest day, wish or trade is touched, only the teams that play are saved
 async function runCupday(store,now){
   if(!store.lockFree||!(await store.lockFree(now)))return false;
@@ -2128,7 +2149,7 @@ async function runCupday(store,now){
   const c=cupState(lg),r=c.r,at=c.at[r],no=CUP_NO+r+1,played=[],matches=[];
   for(const t of c.ties.filter(t=>t.r===r)){
     const get=async id=>{const x=id?await store.teamById(id):null;return x&&x.league_no===lg.no?x:null;},A=await get(t.a),B=await get(t.b);
-    if(A&&B){const job={k:t.k,r,no,at,name:c.name,rule:poRandomRule(lg.no,no,'cup',t.k)};
+    if(A&&B){const job={k:t.k,r,no,at,name:c.name,rule:cupRule(lg.no,t.k,r)};
       playPair(A,B,{lg,cups:null,pday:0,playedAt:at,matches,wishLine:new Map(),tradeOwn:new Map(),cup:job});
       const m=matches[matches.length-1];t.sa=m.score_a;t.sb=m.score_b;t.rule=m.rule;t.w=m.score_a>m.score_b?A.id:B.id;played.push(A,B);
       if(t.k==='f'){const W=t.w===A.id?A:B;W.data.cupsWon=[...(W.data.cupsWon||[]),{league:lg.no,name:c.name}].slice(-40);}}
@@ -2445,12 +2466,12 @@ async function makeView(store,row,lg,now,extra){
   if(ct||row.next_opp){const o=ct?ct.opp:await store.teamById(row.next_opp);
     if(o){const top=[...o.data.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3).map(p=>p.id);
       const st=(o.pub.st||[]).filter(id=>o.data.players.some(p=>p.id===id));
-      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),
+      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),topS:topScorer(o,lg.no),
         starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep?{...o.pub.rep,half:halfOut(o.pub.rep.half)}:null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined}:null,po:pv.info,cup:cupView(lg,groups),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
-    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:pv.me,rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,

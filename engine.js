@@ -158,6 +158,8 @@ const RULES=[
   {k:'oldhands',txt:"Veterans' night: players aged 30 or more score +1!",why:'Helps a squad with experience. Start your veterans.'},
   {k:'heavy',txt:"Heavyweights' night: fat players score +1!",why:'Helps the big bodies. Start your heaviest players.'},
   {k:'rookies',txt:"Rookies' night: players aged 23 or younger score +1!",why:'Helps a young squad. Start your rookies.'},
+  {k:'medium',txt:"Medium players' night: players of medium height score +1!",why:'Helps the middle sizes: not tiny, not tall. Start your medium players.'},
+  {k:'top_out',txt:'The top scorer sits out!',why:'Each team plays without the player who has scored the most points for it in this league. Helps deep squads. Before a first match it is the best attacker.'},
   {k:'rebounds',txt:'Rebound frenzy: every offensive rebound is a point!',why:'Helps tall and heavy teams. Crash the boards.'},
   {k:'freshlegs',txt:'Well-rested night: rested players score +1!',why:'Helps the team that rested its players: +1 a basket for anyone with at least three and a half energy dots before the match.'},
   {k:'underdog',txt:'Underdog week: the team lower in the table starts 5 points up!',why:'Helps the underdog. Lower winning percentage, five points before tip-off.'},
@@ -485,6 +487,12 @@ function cleanMins(team){const m=team.mins;if(!m||typeof m!=='object'){team.mins
   const out={};let sum=0;for(const id of ids){const v=m[id];if(!Number.isInteger(v)||v<0||v>MINS.game||v%MINS.step){team.mins=null;return null;}out[id]=v;sum+=v;}
   if(sum!==MINS.total){team.mins=null;return null;}team.mins=out;return out;}
 function tallestId(team){return team.players.reduce((a,b)=>a.h>b.h?a:b).id;}
+// "The top scorer sits out" (Harry, 17 Dec 2026): the player with the most points for this team in this league. team.topS is set by
+// the caller from the league's tally; without one (a new team, a computer team) it is the best attacker. He may stay named in the
+// line-up: like an injured player he is replaced for the match, by the best player left, who takes over his playing time
+function sitsOut(team,rule){if(rule!=='top_out'||!team.players.length)return null;if(team.topS!=null&&byId(team,team.topS))return team.topS;
+  return [...team.players].sort((a,b)=>b.sh-a.sh||rating(b)-rating(a)||a.id-b.id)[0].id;}
+const isMedium=p=>p.ht===undefined?p.h>0.25&&p.h<=0.5:p.ht===1;
 function enforceRule(team,rule){
   if(rule==='tall_out'){const t=tallestId(team);team.starters=team.starters.filter(id=>id!==t);team.subs=team.subs.filter(id=>id!==t);if(team.ball===t)team.ball=null;}
   team.starters=team.starters.filter(id=>byId(team,id));
@@ -517,7 +525,7 @@ function botPrepare(team,opp,rule,oppLast){
   if(r==='first11'&&wise())sheet.tempo=2;
   if(r==='no_dribble'&&wise())sheet.tempo=0;
   if(r==='low_ceiling'&&wise())sheet.shots=2;
-  let avail=team.players;if(r==='tall_out'){const t=tallestId(team);avail=avail.filter(p=>p.id!==t);}
+  let avail=team.players;if(r==='tall_out'){const t=tallestId(team);avail=avail.filter(p=>p.id!==t);}{const o=sitsOut(team,r);if(o!==null)avail=avail.filter(p=>p.id!==o);}
   const score=p=>-1.3*(4-energyOf(p))+rating(p)+(r==='attack'?p.sh:0)+(r==='defence'?p.df:0)+(r==='speed'?p.sp:0)+(r==='paint'?p.h*2:0)+(r==='tiny_court'?p.h*2:0)-(r==='low_ceiling'?p.h*1.5:0)+(p.mood==='sad'||p.mood==='nervous'?-1:0)+(p.mood==='happy'?0.5:0)+(r==='hotheads'&&p.mood==='angry'?1.5:0)+(r==='party'&&p.mood==='happy'?1.5:0);
   const ranked=[...avail].sort((a,b)=>score(b)-score(a));const top=ranked.slice(0,3);
   team.starters=top.map(p=>p.id);team.subs=ranked.slice(3,5).map(p=>p.id);team.ball=[...top].sort((a,b)=>b.sh-a.sh)[0].id;
@@ -581,7 +589,8 @@ function boxOf(X){
 function playMatch(A,B,ruleKey){
   const rule=ruleKey;
   const mk=T=>{
-    let avail=T.players.filter(p=>!(p.inj>0));if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt play
+    const out=sitsOut(T,rule);
+    let avail=T.players.filter(p=>!(p.inj>0)&&p.id!==out);if(avail.length<3)avail=[...avail,...T.players.filter(p=>p.inj>0&&p.id!==out).sort((a,b)=>a.inj-b.inj).slice(0,3-avail.length)];   // never fewer than three: the least hurt play
     if(rule==='tall_out'){const t=tallestId(T);avail=avail.filter(p=>p.id!==t);}   // the tallest sits out (until 12 Dec 2026 this line sat inside the comment above and never ran)
     const court=T.starters.map(id=>avail.find(p=>p.id===id)).filter(Boolean);
     // a manager who named nobody is punished: the three weakest players start (a line-up cut short by the rule of the
@@ -608,7 +617,7 @@ function playMatch(A,B,ruleKey){
       for(const p of five)st[p.id].bench=!court.includes(p);}
     // a star who cannot play (14 Dec 2026): the player who stepped into the starting three is the star (until then star ball quietly became sharing)
     const ball=T.ball&&!avail.some(p=>p.id===T.ball)?((court.find(p=>!(T.starters||[]).includes(p.id))||{}).id||null):T.ball;
-    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,len:0,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,len:0,out,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
   };
   const a=mk(A),b=mk(B);
   const short=rule==='first20',MARGIN=marginOf(rule);let htDone=false;
@@ -708,6 +717,7 @@ function playMatch(A,B,ruleKey){
       if(rule==='oldhands'&&(shooter.age||0)>=30){pts++;sst.bonus++;O.rb++;}   // Old hands' night (26 Nov 2026)
       if(rule==='heavy'&&shooter.bd===2){pts++;sst.bonus++;O.rb++;}   // Heavyweights' night (26 Nov 2026)
       if(rule==='freshlegs'&&energyOf(shooter)>=RULE_FX.freshFrom){pts++;sst.bonus++;O.rb++;}   // Fresh legs night (26 Nov 2026): energy before the match
+      if(rule==='medium'&&isMedium(shooter)){pts++;sst.bonus++;O.rb++;}   // Medium players' night (17 Dec 2026)
       if(rule==='rookies'&&shooter.age&&shooter.age<=23){pts++;sst.bonus++;O.rb++;}   // Rookies' night (26 Nov 2026)
       if(rule==='party'&&shooter.mood==='happy'){pts++;sst.bonus++;O.rb++;}
       if(rule==='bench'&&sst.bench&&sst.min<=half){O.rb+=pts;pts*=2;}   // only his first half of the match on the court (14 Dec 2026: two substitutes planned for the whole match won 63% instead of 50%)
@@ -780,7 +790,7 @@ function playMatch(A,B,ruleKey){
       if(o.k==='press')X.sheet.def=2;else if(o.k==='zone')X.sheet.def=1;else if(o.k==='slow')X.sheet.tempo=0;else if(o.k==='fast')X.sheet.tempo=2;else if(o.k==='outside')X.sheet.shots=2;
       else if(o.k==='fresh'){if(rule==='iron'||!X.bench.length){X.half.failed=rule==='iron'?'no substitutions under this rule':'nobody on the bench';continue;}for(const p of [...X.bench])bringOn(X,p);X.planOff=true;}   // the order outranks the playing-time plan
       else if(o.k==='star'){const p=X.court.find(q=>q.id===o.pid)||X.bench.find(q=>q.id===o.pid);
-        if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':'that player is not available';continue;}
+        if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':o.pid===X.out?'that player had to sit out':'that player is not available';continue;}
         if(!X.court.includes(p)){if(rule==='iron'){X.half.failed='no substitutions under this rule';continue;}bringOn(X,p);X.planOff=true;}
         X.ball=p.id;X.sheet.off=1;X.half.pid=p.id;X.keep=p.id;}   // and they stay on the court to the end
       X.half.order=o.k;
@@ -827,6 +837,7 @@ function reportLines(X,Y,won,rule){
   const bonus=ps.reduce((s,p)=>s+st(p).bonus,0);
   const moodWhy=p=>p.mood==='sad'?'still sulking':p.mood==='nervous'?'a bundle of nerves':p.mood==='angry'&&p.temp!=='fighter'?'too angry to think':st(p).f>0.6?'running on fumes':'ice cold';
   const good=[],bad=[];
+  if(X.out!=null){const o=X.T.players.find(p=>p.id===X.out);if(o)bad.push([4,`${o.n} had to sit out: the top scorer does not play under this rule.`]);}
   if(top&&st(top).pts>=14)good.push([st(top).pts,`${top.n}${top.mood==='happy'?', buzzing,':top.mood==='cool'?', locked in,':top.mood==='angry'&&top.temp==='fighter'?', furious and loving it,':''} scored ${st(top).pts}.`]);
   if(benchHero&&benchHero!==top)good.push([st(benchHero).pts+2,`${benchHero.n} came off the bench with ${st(benchHero).pts}.`]);
   {const cl=ps.filter(p=>(st(p).lateM||0)>=2).sort((p,q)=>st(q).lateM-st(p).lateM)[0];if(cl)good.push([st(cl).lateM+5,`${cl.n} made ${st(cl).lateM} shots in crunch time.`]);}   // a fact; over a few close games it points to a clutch player
@@ -1089,13 +1100,13 @@ function aftermath(team,X,won,conceded){
     p.cold=!!(u&&u.fga>=4&&u.fgm/u.fga<0.25);
     if(p===best&&u.pts*pt>=14)p.mood='happy';
     else if(u&&u.fga>=5&&u.fgm/u.fga<0.25)p.mood=(p.temp==='hothead'||p.temp==='fighter')?'angry':(p.temp==='veteran'||p.temp==='loner'||p.temp==='easygoing')?'ok':'nervous';
-    else if(!started&&p.temp==='showoff'){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
+    else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
     else if(wins===1&&R()<0.4&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
     // a loss leaves most players down, a heavy one (8 or more) nearly everyone; old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
     else if(wins===0&&R()<(conceded-X.score*pt>=16?0.8:0.6))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
-    if(!played&&p.enWas<3.5){/* a tired player is glad of the rest */}
+    if(!played&&(p.enWas<3.5||p.id===X.out)){/* a tired player is glad of the rest; nobody blames the coach for the rule */}
     else if(!played){
       p.idle=(p.idle||0)+1;
       if(R()<(p.idle>=2?0.8:0.35)){
@@ -1142,7 +1153,7 @@ function aftermath(team,X,won,conceded){
       if(u.min>=u.tot*0.6)ch.push(['sp',0.1]);
       if(u.min>=u.tot*0.5&&conceded<=34)ch.push(['df',0.15]);
       if(u.min>=u.tot*0.5&&conceded>=52)ch.push(['df',-0.1]);
-    }else if(!(p.enWas<3.5)){ch.push(['sp',-0.12]);ch.push(['sh',-0.06]);}   // sitting out when fresh costs form; a needed rest does not
+    }else if(!(p.enWas<3.5)&&p.id!==X.out){ch.push(['sp',-0.12]);ch.push(['sh',-0.06]);}   // sitting out when fresh costs form; a needed rest does not
     for(const [k,d] of ch){const r=bump(p,k,d);if(r>0)ups.push(`${p.n}'s ${STATNAME[k]} went up`);if(r<0)ups.push(`${p.n}'s ${STATNAME[k]} went down`);}
   }
   for(const x of ups)moves.push(x);
