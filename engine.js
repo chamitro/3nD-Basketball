@@ -194,6 +194,7 @@ const ORDERS=[
   {k:'slow',txt:'Slow the game down',why:'Fewer possessions for both teams and legs are saved. Protects a lead, kills your own comeback.'},
   {k:'fast',txt:'Speed the game up',why:'More possessions for both teams and fast breaks if you are quicker. Tires the legs.'},
   {k:'outside',txt:'Shoot from outside',why:'Long shots for three. Attack dots and range decide; a zone leaves them open, a press bothers them.'},
+  {k:'inside',txt:'Shoot from inside',why:'Close shots for two. Height and attack dots decide; a press gives them up, a zone guards the hoop.'},   // 19 Dec 2026 (Harry): the mirror of shooting from outside
   {k:'fresh',txt:'Fresh legs',why:'Both substitutes come on for the two most tired players on the court.'},
   {k:'star',txt:'Everything through one player',why:'Star ball for the second half, to the player you name; from the bench they come on. Pays for a player who is buzzing or locked in, sinks a cold, anxious or sulking one.'},
 ];
@@ -256,8 +257,8 @@ const CB={ease:0.06,push:0.14};
 const orderOf=k=>ORDERS.find(o=>o.k===k);
 // From 17 to 18 Nov 2026 the half-time card took up to two changes per case, {ch:{dial:value},free,star,talk}; Harry's friends
 // found it too complicated, so it is one order per case again. An order saved in that format becomes one order: the player
-// named for everything through, else the first dial change that is one of the orders (press, zone, slow, fast, outside).
-const HALF_DIAL={press:['def',2],zone:['def',1],slow:['tempo',0],fast:['tempo',2],outside:['shots',2]};
+// named for everything through, else the first dial change that is one of the orders (press, zone, slow, fast, outside, inside).
+const HALF_DIAL={press:['def',2],zone:['def',1],slow:['tempo',0],fast:['tempo',2],outside:['shots',2],inside:['shots',0]};
 const oneOrder=x=>{if(!x||typeof x!=='object'||x.k!==undefined||(x.ch===undefined&&x.star===undefined&&x.free===undefined))return x;
   const talk=x.talk||null;if(x.star!=null)return {k:'star',pid:x.star,talk};
   const ch=x.ch&&typeof x.ch==='object'?x.ch:{};for(const k of Object.keys(HALF_DIAL))if(ch[HALF_DIAL[k][0]]===HALF_DIAL[k][1])return {k,talk};
@@ -794,7 +795,7 @@ function playMatch(A,B,ruleKey){
           const good=m=>m==='happy'||m==='cool',bad=m=>m==='sad'||m==='angry'||m==='nervous';
           if(good(p.mood)||(bad(was)&&!bad(p.mood)))X.half.up.push(p.n);else if(bad(p.mood)&&p.temp!=='fighter')X.half.down.push(p.n);}}}
       if(!orderOf(o.k))continue;
-      if(o.k==='press')X.sheet.def=2;else if(o.k==='zone')X.sheet.def=1;else if(o.k==='slow')X.sheet.tempo=0;else if(o.k==='fast')X.sheet.tempo=2;else if(o.k==='outside')X.sheet.shots=2;
+      if(o.k==='press')X.sheet.def=2;else if(o.k==='zone')X.sheet.def=1;else if(o.k==='slow')X.sheet.tempo=0;else if(o.k==='fast')X.sheet.tempo=2;else if(o.k==='outside')X.sheet.shots=2;else if(o.k==='inside')X.sheet.shots=0;
       else if(o.k==='fresh'){if(rule==='iron'||!X.bench.length){X.half.failed=rule==='iron'?'no substitutions under this rule':'nobody on the bench';continue;}for(const p of [...X.bench])bringOn(X,p);X.planOff=true;}   // the order outranks the playing-time plan
       else if(o.k==='star'){const p=X.court.find(q=>q.id===o.pid)||X.bench.find(q=>q.id===o.pid);
         if(!p){X.half.failed=X.st[o.pid]&&X.st[o.pid].injured?'that player is injured':o.pid===X.out?'that player had to sit out':'that player is not available';continue;}
@@ -1094,6 +1095,9 @@ function injuryAfter(p,s){
 const injDays=n=>n===1?'the next match':'the next '+n+' matches';
 // how many matches of silence each character puts up with before feeling ignored (a loner never minds)
 const QUIET_LIMIT={showoff:2,pleaser:2,joker:2,worrier:2,hothead:2,veteran:3,fighter:3,easygoing:4,loner:999};
+// The result and the moods (Harry, 19 Dec 2026: 0.4 / 0.6 / 0.8 until then): the chance that a win lifts a player, that a loss
+// pulls him down, and the same after a heavy loss (16 or more).
+const AFTER={win:0.2,loss:0.25,heavy:0.35};
 // how a match leaves one team: moods, then form (stats drift). X is that team's side of playMatch's result.
 function aftermath(team,X,won,conceded){
   const moves=[],usage={};
@@ -1103,26 +1107,26 @@ function aftermath(team,X,won,conceded){
   const wins=won?1:0;
   const best=team.players.filter(p=>usage[p.id]).sort((p,q)=>usage[q.id].pts-usage[p.id].pts)[0];
   for(const p of team.players){
-    const u=usage[p.id],started=team.starters.includes(p.id);const before=p.mood;
+    const u=usage[p.id],started=team.starters.includes(p.id);const before=p.mood;let leftOut=false;   // leftOut: his mood comes from being left out, not from the result
     p.cold=!!(u&&u.fga>=4&&u.fgm/u.fga<0.25);
     if(p===best&&u.pts*pt>=14)p.mood='happy';
     else if(u&&u.fga>=5&&u.fgm/u.fga<0.25)p.mood=(p.temp==='hothead'||p.temp==='fighter')?'angry':(p.temp==='veteran'||p.temp==='loner'||p.temp==='easygoing')?'ok':'nervous';
-    else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
-    else if(wins===1&&R()<0.4&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
-    // a loss leaves most players down, a heavy one (8 or more) nearly everyone; old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
-    else if(wins===0&&R()<(conceded-X.score*pt>=16?0.8:0.6))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
+    else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);leftOut=true;}
+    else if(wins===1&&R()<AFTER.win&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
+    // a loss leaves some players down (AFTER.loss), a heavy one (16 or more) a few more (AFTER.heavy); old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
+    else if(wins===0&&R()<(conceded-X.score*pt>=16?AFTER.heavy:AFTER.loss))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
     if(!played&&(p.enWas<3.5||p.id===X.out)){/* a tired player is glad of the rest; nobody blames the coach for the rule */}
     else if(!played){
       p.idle=(p.idle||0)+1;
       if(R()<(p.idle>=2?0.8:0.35)){
-        if(p.temp==='showoff'||p.temp==='hothead'||p.temp==='fighter'){p.mood='angry';p.trust=clamp(p.trust-1,-2,2);}
-        else if(p.temp==='pleaser'||p.temp==='worrier'||p.temp==='joker'){p.mood='sad';}
-        else if(p.idle>=2&&p.temp!=='easygoing'){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);}
+        if(p.temp==='showoff'||p.temp==='hothead'||p.temp==='fighter'){p.mood='angry';p.trust=clamp(p.trust-1,-2,2);leftOut=true;}
+        else if(p.temp==='pleaser'||p.temp==='worrier'||p.temp==='joker'){p.mood='sad';leftOut=true;}
+        else if(p.idle>=2&&p.temp!=='easygoing'){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);leftOut=true;}
       }
     }else p.idle=0;
-    if(p.mood!==before)moves.push(`${p.n} is ${WORD[p.mood]}${!played?' about not playing':''}`);
+    if(p.mood!==before)moves.push(`${p.n} is ${WORD[p.mood]}${!played&&leftOut?' about not playing':''}`);   // 19 Dec 2026: only when that is the reason (a substitute happy about the win was "buzzing about not playing")
   }
   // worn out and still made to play: most turn sour, and at rock bottom they stop trusting the coach
   for(const p of team.players){

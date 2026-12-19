@@ -420,7 +420,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.19-0029"></script>
+<script src="engine.js?v=2026.12.19-1212"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -722,7 +722,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.19-0029';   // stamped by build.py
+const APP_VERSION='2026.12.19-1212';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1988,7 +1988,7 @@ function renderHelp(){
 <tr><td>fine</td><td>0</td><td>0</td><td>95%</td><td>0</td></tr><tr><td>buzzing</td><td>+2</td><td>0</td><td>100%</td><td>0</td></tr><tr><td>locked in</td><td>+1</td><td>-3</td><td>100%</td><td>+1</td></tr>
 <tr><td>anxious</td><td>-1 (-9 late in a close game)</td><td>+5</td><td>90%</td><td>0</td></tr><tr><td>fuming</td><td>-1 (a fighter +7)</td><td>+3</td><td>55%</td><td>+2 (wanders out of a zone)</td></tr><tr><td>sulking</td><td>-3</td><td>0</td><td>80%</td><td>-2 (slower, fewer rebounds)</td></tr></table></details>
 <p><b>Trust</b> shows on the player's card next to the mood, in five steps from "does not trust you" to "would run through a wall for you". It grows with talks that go down well and falls with ones that backfire, with silence and with being worn out. Players who trust you follow the plan (set plays need it most), and in a "Passes only" match a team that trusts you passes and shoots better. Players who do not, ignore it and shoot whenever they like.</p>
-<p><b>After a win</b> the top scorer is buzzing and many others lift a step. <b>After a loss</b> most players are down: hot-tempered players and fighters fume, worriers and people-pleasers turn anxious, proud players and jokers sulk; old hands, loners and easy-going players shrug. A heavy loss, by 16 or more, hits nearly everyone. Your talks in the week are how you pick them up again. Stats also move after each match: a player who shot well is in form, one who never plays gets rusty, and a player you leave out completely may start sulking or fuming. This match form fades by about a third every week, so a hot streak or a slump does not last for ever; what your talks did stays. All of it within half a dot of the drafted level, as said above.</p>
+<p><b>After a win</b> the top scorer is buzzing and each of the others has one chance in five of lifting a step. <b>After a loss</b> each player has one chance in four of being down: hot-tempered players and fighters fume, worriers and people-pleasers turn anxious, proud players and jokers sulk; old hands, loners and easy-going players shrug. A heavy loss, by 16 or more, hits about one in three. Your talks in the week are how you pick them up again. Stats also move after each match: a player who shot well is in form, one who never plays gets rusty, and a player you leave out completely may start sulking or fuming. This match form fades by about a third every week, so a hot streak or a slump does not last for ever; what your talks did stays. All of it within half a dot of the drafted level, as said above.</p>
   </div></details>
   <details class="hs" id="h-energy"><summary><i>14</i><span><b>Energy and injuries</b><small>Rotate your seven: tired players play worse and get hurt.</small></span></summary><div class="hb">
 <p>Every player has four <b>Energy</b> dots on their card. Four is fresh; every dot below four already costs a little; at <b>2.5 or less</b> a player is <b>tired</b>, at <b>1.5 or less worn out</b>.</p>
@@ -2031,7 +2031,7 @@ function renderHelp(){
   </div></details>
   <details class="hs" id="h-half"><summary><i>16</i><span><b>Half-time orders</b><small>What your team does if it is behind, close or ahead.</small></span></summary><div class="hb">
 <p>The match is played without you, so you leave orders for half-time. There are three cases: <b>behind</b> means you are 8 points or more down at half-time, <b>ahead</b> means 8 or more up, and <b>close</b> is anything less than 8 points apart, for example 20-14 or 16-23 (in a "First to twenty" match 4 points, not 8). For each you choose one order, or nothing. At half-time your team reads the score and follows the order for that case for the rest of the match.</p>
-<ul><li><b>Press them</b> and <b>Drop into a zone</b> change the defence. <b>Slow the game down</b> and <b>Speed the game up</b> change the tempo, and the second half gets shorter or longer with it. <b>Shoot from outside</b> goes for three-pointers.</li>
+<ul><li><b>Press them</b> and <b>Drop into a zone</b> change the defence. <b>Slow the game down</b> and <b>Speed the game up</b> change the tempo, and the second half gets shorter or longer with it. <b>Shoot from outside</b> goes for three-pointers, <b>Shoot from inside</b> for close shots: the answer if they press, a poor idea against a zone.</li>
 <li><b>Fresh legs</b>: both substitutes come on for the two most tired players on the court. <b>Everything through one player</b>: star ball for the second half, to a player you name; from the bench they come on. It pays for a player who is buzzing or locked in and sinks an anxious or sulking one, like star ball in the plan.</li>
 <li>An order costs what it costs in the normal plan: a press and a fast game tire the legs, fresh legs bring on your substitutes, usually weaker players, slowing down also shortens your own comeback. Players in a bad mood ignore an order the way they ignore the plan.</li>
 <li><b>Comebacks.</b> A team 8 or more up at half-time tends to ease off while it is still ahead; an order for "ahead" keeps it busy and halves that. A team 8 or more down plays the second half with urgency while it is still behind, but only if its manager left an order for "behind" other than slowing down, and the better its players are than the leaders' players, the more that urgency is worth. So a good team that is down, with the right order for its players and their mood, has a real chance; a weak team down 15 with no order has almost none.<details class="more"><summary>More detail</summary><span class="small">In tests about one team in six came back from 8 to 11 down, and about one in five for a stronger team with a fitting order (going fast, shooting from outside, everything through the star, a press), against fewer than one in ten with no order.</span></details></li>
