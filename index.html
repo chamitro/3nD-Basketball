@@ -420,7 +420,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.19-0019"></script>
+<script src="engine.js?v=2026.12.19-0029"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -722,7 +722,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.19-0019';   // stamped by build.py
+const APP_VERSION='2026.12.19-0029';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2023,7 +2023,7 @@ function renderHelp(){
 <tr><td>Shots inside</td><td>a zone</td><td>it packs the space under the hoop, so close shots get hard</td></tr>
 <tr><td>A zone</td><td>shots from outside, or set plays if your players trust you</td><td>a zone leaves long shots open; rehearsed moves and passing pull it apart and free the close shots again (with full trust about half of the zone's grip is gone, with no trust nothing)</td></tr>
 <tr><td>Shots from outside</td><td>a press</td><td>pressure on the ball makes long shots clearly harder</td></tr>
-<tr><td>Set plays</td><td>a press</td><td>it breaks their rhythm; less so if they also shoot inside</td></tr>
+<tr><td>Set plays</td><td>a press</td><td>it breaks their rhythm. But the more their players trust the coach, the less a press can break them: with full trust the set plays hold up well. Also less so if they shoot inside</td></tr>
 <tr><td>A press</td><td>shots inside</td><td>a beaten press leaves easy close shots behind it; it also tires the team that plays it</td></tr>
 <tr><td>Man to man</td><td>better players</td><td>the safe defence: no gift, no gap, the dots decide</td></tr></table>
 <details class="more"><summary>More detail</summary><span class="small">Measured on equal squads (19 Dec 2026), the share of matches won by the team with the answer: a zone against shots inside about 60%; shots from outside against a zone about 60%; set plays with full trust against a zone about 57% (with no trust the zone still wins); a press against shots from outside about 54%; against shots inside a press wins a little less often than man to man (about 48%), and against set plays run with full trust every defence is behind: trust earned in the talks is the best attack there is. Over whole simulated seasons no defence and no way of shooting is the best for everybody.</span></details>
