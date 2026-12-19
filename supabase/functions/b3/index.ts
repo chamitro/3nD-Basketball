@@ -1100,9 +1100,11 @@ const injDays=n=>n===1?'the next match':'the next '+n+' matches';
 const QUIET_LIMIT={showoff:2,pleaser:2,joker:2,worrier:2,hothead:2,veteran:3,fighter:3,easygoing:4,loner:999};
 // The result and the moods (Harry, 19 Dec 2026: 0.4 / 0.6 / 0.8 until then): the chance that a win lifts a player, that a loss
 // pulls him down, and the same after a heavy loss (16 or more).
-const AFTER={win:0.2,loss:0.25,heavy:0.35};
+// losses weigh more as the season goes on (Harry, 19 Dec 2026): stage 0 = first third of the regular season, 1 = second third, 2 = last third and play-offs
+const AFTER={win:0.2,loss:[0.15,0.25,0.35],heavy:0.35};
 // how a match leaves one team: moods, then form (stats drift). X is that team's side of playMatch's result.
-function aftermath(team,X,won,conceded){
+function aftermath(team,X,won,conceded,stage){
+  const lossP=AFTER.loss[stage===0||stage===2?stage:1];
   const moves=[],usage={};
   const tot=matchLen(X),pt=X.short?SHORT.pts:1;conceded*=pt;   // the match length, as in energyAfter; a short match is judged as a whole one
   for(const p of team.players){const s=X.st[p.id];if(s)usage[p.id]={pts:s.pts,fga:s.fga,fgm:s.fgm,min:s.min,tot};}
@@ -1117,7 +1119,7 @@ function aftermath(team,X,won,conceded){
     else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);leftOut=true;}
     else if(wins===1&&R()<AFTER.win&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
     // a loss leaves some players down (AFTER.loss), a heavy one (16 or more) a few more (AFTER.heavy); old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
-    else if(wins===0&&R()<(conceded-X.score*pt>=16?AFTER.heavy:AFTER.loss))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
+    else if(wins===0&&R()<(conceded-X.score*pt>=16?Math.max(AFTER.heavy,lossP):lossP))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
     if(!played&&(p.enWas<3.5||p.id===X.out)){/* a tired player is glad of the rest; nobody blames the coach for the rule */}
@@ -1309,7 +1311,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='057ea44d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='80dd9f08';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -2041,6 +2043,9 @@ async function tick(store,now){
   return lg;
 }
 
+// how far the season is, for the moods after a loss: 0 = first third of the regular season, 1 = second third, 2 = last third and play-offs (Winter: matches 1-9, 10-18, 19 on)
+function seasonStage(lg,mno){const P=poLen(lg),reg=P?P.reg:leagueLength(lg);return mno>Math.ceil(2*reg/3)?2:mno>Math.ceil(reg/3)?1:0;}
+
 // one match between two teams, with everything it changes in them (until 16 Dec 2026 part of runMatchday; the cup plays through it too).
 // C: the match day {lg,cups,pday,playedAt,matches,wishLine,tradeOwn}; with C.cup {k,r,no,at,rule,name} it is a cup match: it counts for
 // nothing in the table, the form, the leaders or a team's numbers, everything else is like any match
@@ -2103,7 +2108,7 @@ function playPair(A,B,C){
         left:mine.orders?1:null}:null;   // 14 Dec 2026: only whether orders were set; until then all three orders went into the public record (a rival could read them)
       let moves=[];
       if(X.is_house)energyAfter(X.data,xs);   // the computer team tires like everyone else
-      if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score);weekReset(X.data,false);
+      if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score,seasonStage(lg,mno));weekReset(X.data,false);
         if(cup)for(const p of X.data.players)if(p.enWas!==undefined)p.en=Math.min(energyOf(p),p.enWas);   // an extra match, not an extra day off: nobody comes out of a cup match fresher than a team that had none
         for(const p of X.data.players)if(p.hurt)lines.push(`${p.n} got hurt and limped off in the ${p.hurtWhen}${p.enWas<=2.5?', playing on tired legs':''}: out for ${injDays(p.inj)}.`);
         for(const id of ys.hurt||[]){const q=byId(Y.data,id);if(q)lines.push(`Their ${q.n} limped off injured in the ${ys.st[id].injured}.`);}

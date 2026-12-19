@@ -807,6 +807,9 @@ async function tick(store,now){
   return lg;
 }
 
+// how far the season is, for the moods after a loss: 0 = first third of the regular season, 1 = second third, 2 = last third and play-offs (Winter: matches 1-9, 10-18, 19 on)
+function seasonStage(lg,mno){const P=poLen(lg),reg=P?P.reg:leagueLength(lg);return mno>Math.ceil(2*reg/3)?2:mno>Math.ceil(reg/3)?1:0;}
+
 // one match between two teams, with everything it changes in them (until 16 Dec 2026 part of runMatchday; the cup plays through it too).
 // C: the match day {lg,cups,pday,playedAt,matches,wishLine,tradeOwn}; with C.cup {k,r,no,at,rule,name} it is a cup match: it counts for
 // nothing in the table, the form, the leaders or a team's numbers, everything else is like any match
@@ -869,7 +872,7 @@ function playPair(A,B,C){
         left:mine.orders?1:null}:null;   // 14 Dec 2026: only whether orders were set; until then all three orders went into the public record (a rival could read them)
       let moves=[];
       if(X.is_house)energyAfter(X.data,xs);   // the computer team tires like everyone else
-      if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score);weekReset(X.data,false);
+      if(!X.is_house){moves=aftermath(X.data,xs,won,ys.score,seasonStage(lg,mno));weekReset(X.data,false);
         if(cup)for(const p of X.data.players)if(p.enWas!==undefined)p.en=Math.min(energyOf(p),p.enWas);   // an extra match, not an extra day off: nobody comes out of a cup match fresher than a team that had none
         for(const p of X.data.players)if(p.hurt)lines.push(`${p.n} got hurt and limped off in the ${p.hurtWhen}${p.enWas<=2.5?', playing on tired legs':''}: out for ${injDays(p.inj)}.`);
         for(const id of ys.hurt||[]){const q=byId(Y.data,id);if(q)lines.push(`Their ${q.n} limped off injured in the ${ys.st[id].injured}.`);}

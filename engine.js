@@ -1097,9 +1097,11 @@ const injDays=n=>n===1?'the next match':'the next '+n+' matches';
 const QUIET_LIMIT={showoff:2,pleaser:2,joker:2,worrier:2,hothead:2,veteran:3,fighter:3,easygoing:4,loner:999};
 // The result and the moods (Harry, 19 Dec 2026: 0.4 / 0.6 / 0.8 until then): the chance that a win lifts a player, that a loss
 // pulls him down, and the same after a heavy loss (16 or more).
-const AFTER={win:0.2,loss:0.25,heavy:0.35};
+// losses weigh more as the season goes on (Harry, 19 Dec 2026): stage 0 = first third of the regular season, 1 = second third, 2 = last third and play-offs
+const AFTER={win:0.2,loss:[0.15,0.25,0.35],heavy:0.35};
 // how a match leaves one team: moods, then form (stats drift). X is that team's side of playMatch's result.
-function aftermath(team,X,won,conceded){
+function aftermath(team,X,won,conceded,stage){
+  const lossP=AFTER.loss[stage===0||stage===2?stage:1];
   const moves=[],usage={};
   const tot=matchLen(X),pt=X.short?SHORT.pts:1;conceded*=pt;   // the match length, as in energyAfter; a short match is judged as a whole one
   for(const p of team.players){const s=X.st[p.id];if(s)usage[p.id]={pts:s.pts,fga:s.fga,fgm:s.fgm,min:s.min,tot};}
@@ -1114,7 +1116,7 @@ function aftermath(team,X,won,conceded){
     else if(!started&&p.temp==='showoff'&&p.id!==X.out){p.mood='sad';p.trust=clamp(p.trust-1,-2,2);leftOut=true;}
     else if(wins===1&&R()<AFTER.win&&p.mood!=='angry')p.mood=p.mood==='sad'?'ok':'happy';
     // a loss leaves some players down (AFTER.loss), a heavy one (16 or more) a few more (AFTER.heavy); old hands, loners and easy-going players shrug (Harry, 11 Nov 2026: losses should hurt a little more)
-    else if(wins===0&&R()<(conceded-X.score*pt>=16?AFTER.heavy:AFTER.loss))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
+    else if(wins===0&&R()<(conceded-X.score*pt>=16?Math.max(AFTER.heavy,lossP):lossP))p.mood=p.temp==='hothead'||p.temp==='fighter'?'angry':p.temp==='worrier'||p.temp==='pleaser'?'nervous':p.temp==='showoff'||p.temp==='joker'?'sad':p.mood;
     // left out completely: some take it personally
     const played=u&&u.min>0;
     if(!played&&(p.enWas<3.5||p.id===X.out)){/* a tired player is glad of the rest; nobody blames the coach for the rule */}

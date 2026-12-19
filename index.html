@@ -420,7 +420,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.19-1212"></script>
+<script src="engine.js?v=2026.12.19-1246"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -722,7 +722,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.19-1212';   // stamped by build.py
+const APP_VERSION='2026.12.19-1246';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1988,7 +1988,7 @@ function renderHelp(){
 <tr><td>fine</td><td>0</td><td>0</td><td>95%</td><td>0</td></tr><tr><td>buzzing</td><td>+2</td><td>0</td><td>100%</td><td>0</td></tr><tr><td>locked in</td><td>+1</td><td>-3</td><td>100%</td><td>+1</td></tr>
 <tr><td>anxious</td><td>-1 (-9 late in a close game)</td><td>+5</td><td>90%</td><td>0</td></tr><tr><td>fuming</td><td>-1 (a fighter +7)</td><td>+3</td><td>55%</td><td>+2 (wanders out of a zone)</td></tr><tr><td>sulking</td><td>-3</td><td>0</td><td>80%</td><td>-2 (slower, fewer rebounds)</td></tr></table></details>
 <p><b>Trust</b> shows on the player's card next to the mood, in five steps from "does not trust you" to "would run through a wall for you". It grows with talks that go down well and falls with ones that backfire, with silence and with being worn out. Players who trust you follow the plan (set plays need it most), and in a "Passes only" match a team that trusts you passes and shoots better. Players who do not, ignore it and shoot whenever they like.</p>
-<p><b>After a win</b> the top scorer is buzzing and each of the others has one chance in five of lifting a step. <b>After a loss</b> each player has one chance in four of being down: hot-tempered players and fighters fume, worriers and people-pleasers turn anxious, proud players and jokers sulk; old hands, loners and easy-going players shrug. A heavy loss, by 16 or more, hits about one in three. Your talks in the week are how you pick them up again. Stats also move after each match: a player who shot well is in form, one who never plays gets rusty, and a player you leave out completely may start sulking or fuming. This match form fades by about a third every week, so a hot streak or a slump does not last for ever; what your talks did stays. All of it within half a dot of the drafted level, as said above.</p>
+<p><b>After a win</b> the top scorer is buzzing and each of the others has one chance in five of lifting a step. <b>After a loss</b> some players are down, and losses weigh more as the season goes on: each player has a 15% chance in the first third of the regular season (matches 1 to 9 of the Winter League), 25% in the second third (10 to 18) and 35% in the last third and the play-offs. Who is down: hot-tempered players and fighters fume, worriers and people-pleasers turn anxious, proud players and jokers sulk; old hands, loners and easy-going players shrug. A heavy loss, by 16 or more, hits 35% at any time of the season. Your talks in the week are how you pick them up again. Stats also move after each match: a player who shot well is in form, one who never plays gets rusty, and a player you leave out completely may start sulking or fuming. This match form fades by about a third every week, so a hot streak or a slump does not last for ever; what your talks did stays. All of it within half a dot of the drafted level, as said above.</p>
   </div></details>
   <details class="hs" id="h-energy"><summary><i>14</i><span><b>Energy and injuries</b><small>Rotate your seven: tired players play worse and get hurt.</small></span></summary><div class="hb">
 <p>Every player has four <b>Energy</b> dots on their card. Four is fresh; every dot below four already costs a little; at <b>2.5 or less</b> a player is <b>tired</b>, at <b>1.5 or less worn out</b>.</p>
