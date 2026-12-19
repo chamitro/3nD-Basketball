@@ -189,11 +189,11 @@ const RULE_FX={lowCeil:1.1,lowFrom:0.42,five:0.12,fiveTake:0.25,reb:0.5,rebFat:0
 // the second half is played with the changed plan. Every order has its cost from the ordinary rules (a press tires,
 // fresh legs are weaker legs...). "First to eleven" has no half-time, so no orders there.
 const ORDERS=[
-  {k:'press',txt:'Press them',why:'The defence becomes a press: steals the ball from tall, slow or tired players, tires your own legs.'},
+  {k:'press',txt:'Press them',why:'The defence becomes a press: steals the ball from tall, slow or tired players, bothers long shots, tires your own legs.'},
   {k:'zone',txt:'Drop into a zone',why:'Guards the hoop and hides weak defenders; leaves long shots open and gives up second shots, since nobody boxes out.'},
   {k:'slow',txt:'Slow the game down',why:'Fewer possessions for both teams and legs are saved. Protects a lead, kills your own comeback.'},
   {k:'fast',txt:'Speed the game up',why:'More possessions for both teams and fast breaks if you are quicker. Tires the legs.'},
-  {k:'outside',txt:'Shoot from outside',why:'Long shots for three. Attack dots decide, a zone leaves them open.'},
+  {k:'outside',txt:'Shoot from outside',why:'Long shots for three. Attack dots and range decide; a zone leaves them open, a press bothers them.'},
   {k:'fresh',txt:'Fresh legs',why:'Both substitutes come on for the two most tired players on the court.'},
   {k:'star',txt:'Everything through one player',why:'Star ball for the second half, to the player you name; from the bench they come on. Pays for a player who is buzzing or locked in, sinks a cold, anxious or sulking one.'},
 ];
@@ -332,12 +332,18 @@ const tall3=p=>p.ht===undefined?0:TALL3[p.ht];
 // box scores. Most small players have it, few tall ones, very few very tall ones, so a giant who scores from outside is
 // rare and a real find. With range a long shot is a little better whatever the height; without it the tall shoot worse
 // and the very tall much worse. It does not change a player's value. Players from before it (no `rg`) keep TALL3.
-const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.03,no:[0,0,0.04,0.08]};
+const RANGE_ODDS=[0.6,0.4,0.15,0.05],RANGE={yes:0.07,no:[0,0,0.04,0.08]};   // yes: 0.03 until 19 Dec 2026
 // Range as a rare gift (Harry, 12 Dec 2026: "many players have range; it should be rare like clutch and big game"). Every player
 // made by this code also gets `rg2`: about 1 in 12 (more often a small one, RANGE2.odds by height), worth RANGE2.yes on long shots.
 // It counts at once (also in Winter, for the mid-season free agents: Harry, 12 Dec 2026), only for players who have `rg2`; a player
 // made before (no `rg2`) keeps the range he was born with. Without range the height part is as before: tall -4, very tall -8.
-const RANGE2={odds:[0.14,0.10,0.05,0.025],yes:0.05};
+const RANGE2={odds:[0.14,0.10,0.05,0.025],yes:0.09};   // yes: 0.05 until 19 Dec 2026
+// The counter table (Harry, 19 Dec 2026: "everything should have a counter, but very good players can break it, like in real
+// basketball"; 3nD-tests/BALANCE.md). Until then a zone beat an inside team 58-63% of the time and nothing beat an outside team.
+//  - a press bothers long shots (BAL.press3) and gives up easier close shots when it is beaten (BAL.pressIn): the answer to outside;
+//  - set plays run by players who trust the coach take up to BAL.playZone of a zone's grip on close shots: the answer to a zone;
+//  - on long shots attack dots count a little less (BAL.sh3, 0.085 until then) and range more (RANGE.yes, RANGE2.yes); long shots are
+//    a little easier for everybody (BAL.three 0.27, was 0.24) so that outside and small shooters are as strong as before.
 // Two hidden traits for the Spring League (Harry, 1 and 9 Dec 2026), never sent to the page, found out by playing:
 //  - Springs: a rare tiny or medium player jumps 0.4 of a height higher on close shots (shooting and guarding them) and rebounds.
 //    Nothing else: he tires and runs as his body says. About 1 in 15 tiny players, 1 in 20 medium ones, never tall ones.
@@ -360,7 +366,7 @@ const CHAR_VALUE={veteran:1,easygoing:0.5,hothead:-1,worrier:-0.5};
 // the balance knobs: see the comment above `DOT` further down
 // 14 Dec 2026 (Harry, "more like in real life"): mood 0.45->0.40, dot 2.5->2.9, tempoFit 0.2->0.28 (core_study mix 3, 167 leagues): private talks
 // 31.7%->28.7% of the differences in wins, squad dots 5.5->7.6%, the plan 5.3->6.6%, resting 6.3->7.1%, team talk 3.1->1.4% (+1.2 wins)
-const BAL={room:0.08,mood:0.40,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.9,tempoFit:0.28,starFit:0.25,three:0.24,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
+const BAL={room:0.08,mood:0.40,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.9,tempoFit:0.28,starFit:0.25,three:0.27,sh3:0.074,press3:-0.08,pressIn:0.09,man3:-0.03,zone3:0.08,playZone:0.5,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
 // speed is priced closer to the other dots (Harry, 24 Nov 2026: at 0.6 a slow squad bought more attack and defence for the same
 // money and slow squads playing slow were the strongest teams in 1000 simulated leagues); x1.98 keeps the average price as it was
 function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(b.sp||p.sp)*BAL.spPrice;
@@ -668,9 +674,10 @@ function playMatch(A,B,ruleKey){
     if(os.tempo===2)q+=BAL.mood*(m==='happy'?0.03:m==='sad'?-0.06:0);
     if(rule==='no_dribble')q+=clamp(RULE_FX.pass*(avg(O.court,rawObey)-RULE_FX.passMid),RULE_FX.passLo,RULE_FX.passHi);   // passes only: trust moves the ball
     // how the attack is run
+    let playK=0;   // how well a set play is run, 0 to 1: rehearsed moves open a zone
     if(hog)q-=(rule==='no_dribble'?0.16:0.08);
     else if(os.off===0)q+=0.03;
-    else if(os.off===2){const pq=BAL.setPlay+clamp(0.7*(avg(O.court,rawObey)-0.93),-0.15,0.09)+(os.tempo===2?-0.04:os.tempo===0?0.02:0)-(ds.def===2?0.05:0);q+=pq;O.playQ+=pq;O.playN++;}
+    else if(os.off===2){const pq=BAL.setPlay+clamp(0.7*(avg(O.court,rawObey)-0.93),-0.15,0.09)+(os.tempo===2?-0.04:os.tempo===0?0.02:0)-(ds.def===2?0.05:0);q+=pq;O.playQ+=pq;O.playN++;playK=clamp(pq/0.12,0,1);}
     else if(shooter===star){const rest=O.court.filter(p=>p!==star);q+=0.02+BAL.mood*(m==='happy'||m==='cool'?0.08:m==='nervous'?-0.11:m==='sad'?-0.09:m==='angry'&&shooter.temp!=='fighter'?-0.06:0)+(rest.length?BAL.starFit*(star.sh-avg(rest,p=>p.sh)):0);}   // star ball pays by how much better the star shoots
     else q+=0.03;
     // fast break
@@ -691,10 +698,10 @@ function playMatch(A,B,ruleKey){
     let def;if(cut&&denier)def=denier;else if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
     const dfx=MOODFX[def.mood];
     const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for four: good shooters take them, poor ones go inside
-    const zoneIn=ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0;const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
+    const zoneIn=(ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0)*(1-BAL.playZone*playK);const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
     let pm;
-    if(three){pm=BAL.three+BAL.dot*(0.085*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW)+(ds.def===1?0.08:ds.def===0?-0.03:0)+range3(shooter);}   // range: most small players have it, few big ones
-    else{pm=0.52+BAL.dot*(0.03*DOT.sh2*nrm(shooter.sh)*aMul+0.13*DOT.h*(jh(shooter)-jh(def))*hMul-0.05*DOT.df*nrm(def.df)*dMul*dW)+zoneIn-(isFat(def)?FAT.inside:0);}   // a fat defender holds their ground under the hoop
+    if(three){pm=BAL.three+BAL.dot*(BAL.sh3*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW)+(ds.def===1?BAL.zone3:ds.def===0?BAL.man3:BAL.press3)+range3(shooter);}   // a zone leaves long shots open, a press bothers them (19 Dec 2026); range: a touch some players have
+    else{pm=0.52+BAL.dot*(0.03*DOT.sh2*nrm(shooter.sh)*aMul+0.13*DOT.h*(jh(shooter)-jh(def))*hMul-0.05*DOT.df*nrm(def.df)*dMul*dW)+zoneIn-(isFat(def)?FAT.inside:0)+(ds.def===2?BAL.pressIn:0);}   // a fat defender holds their ground under the hoop
     if(rule==='low_ceiling')pm-=RULE_FX.lowCeil*Math.max(0,shooter.h-RULE_FX.lowFrom);   // only those taller than medium have to duck
     if(rule==='three5'&&three)pm+=RULE_FX.five*nrm(shooter.sh);   // long shots for four: the shooters' week
     pm+=-(three?0.10:0.07)*tiredOf(shooter)+0.05*tiredOf(def);   // tired legs miss, long shots most of all (meta-analysis of shooting under fatigue, 2025)
