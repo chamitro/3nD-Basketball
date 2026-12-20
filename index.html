@@ -420,7 +420,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.19-2327"></script>
+<script src="engine.js?v=2026.12.20-2124"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -722,7 +722,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.19-2327';   // stamped by build.py
+const APP_VERSION='2026.12.20-2124';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1366,7 +1366,7 @@ const TRUSTW=['does not trust you','is wary of you','is unsure about you','trust
 const MOODTIP={happy:'Buzzing: shoots better and loves a fast game. A good day to be the star.',cool:'Locked in: defends better, follows set plays, holds a zone, shadows their star best.',ok:'Fine: plays to the dots, nothing more, nothing less.',nervous:'Anxious: rushes shots and fumbles in a fast game. A slow tempo steadies them. A poor choice for star today.',sad:'Sulking: slow and half-hearted. Poor in a fast game or a press, and does not get back on defence.',angry:'Fuming: ignores the plan and wanders out of a zone, but hounds the ball in a press and fights for rebounds.'};
 const DESC={
   tempo:['The slower team\'s game: fewer, harder shots, fresher legs. Keeps a quicker team\'s edge small: being quicker always helps, and a slow game takes most of the running out of it. Steadies anxious players.','Nothing special.','The quicker team\'s game: makes the most of being quicker, with more shots and fast breaks; if they are quicker it hands them the same. Tires legs a little. Bad for sulking or anxious players.'],
-  shots:['Close shots. Height decides.','A bit of both.','Long shots. Attack dots and range (a touch from outside) decide. A zone leaves them open, a press bothers them.'],
+  shots:['Close shots. Height over the defender and attack dots decide. A zone guards the hoop, a press leaves it open.','A bit of both.','Long shots. Attack dots and range (a touch from outside) decide. A zone leaves them open, a press bothers them.'],
   off:['Everyone shoots. Little for them to deny. Bad if a starter is in no state to shoot.','Most balls go to your star. Pays by how much better your star shoots than the other two, and by the star\'s mood today.','Rehearsed moves. Work only if the starters trust you, and then they open a zone for your close shots. Spoiled by a fast tempo or by their press.'],
   def:['Each guards his man. Defence dots decide.','Guards the hoop, leaves long shots open and second shots to the attack. Set plays run by players who trust their coach open it. Hides weak defenders. Fuming players wander out of it.','Steals the ball, most of all from tall, slow or tired players, and bothers long shots. Tires you, and gives easy close shots when beaten. Fuming players love it, sulking ones jog.'],
   guard:['Nobody special on their star.','Your best defender (defence dots) follows their most dangerous player everywhere. Needs a really good defender: a weak one leaves the others room for nothing. Pays most against star ball; against a team that shares their others get room. Tiring for your defender.','Deny the ball: your quickest defender (speed counts most, defence a little) stays between their most dangerous player and the ball, so others have to shoot. Needs a defender quicker than their man: a slow one gets beaten by back-door cuts for easy baskets. Pays most against star ball, can cost you against a team that shares. Tiring for your defender.'],
@@ -1897,7 +1897,7 @@ function renderHelp(){
   </div></details>
   <details class="hs" id="h-players"><summary><i>8</i><span><b>Players: body, age, gifts</b><small>Height wins close shots, small ones run all day. Some gifts nobody can see.</small></span></summary><div class="hb">
 <p><b>The body.</b> Every player has one of four heights (<b>tiny, medium, tall, very tall</b>) and one of three builds (<b>slim, normal, fat</b>). You see both in the gym, and both matter.</p>
-<ul><li><b>Height</b> wins the close shots and the rebounds. But <b>the taller, the faster a player tires</b>, in a match and from match to match: a very tall player tires about a third faster than a tiny one, as real centres play about a quarter fewer minutes than guards. And <b>tall and very tall players usually shoot worse from long range</b>, as real centres do: give them the close shots.</li>
+<ul><li><b>Height</b> wins the close shots and the rebounds. Attack dots count on close shots too: being one height taller than the defender is worth about as much as an attack dot and a half. But <b>the taller, the faster a player tires</b>, in a match and from match to match: a very tall player tires about a third faster than a tiny one, as real centres play about a quarter fewer minutes than guards. And <b>tall and very tall players usually shoot worse from long range</b>, as real centres do: give them the close shots.</li>
 <li><b>Tiny players tend to be quick, tall and very tall ones slower.</b> It is a tendency, not a rule: on average a tiny player has about 2.8 speed dots, a medium one 2.4, a tall one 1.9 and a very tall one 1.8. About one tall player in three and one very tall player in four still has 3 speed dots or more, but 4 speed dots are rare in a tall or very tall player: about one tall player in twelve and one very tall player in twenty-five (players made from 8 December 2026; those made before keep their speed).</li>
 <li><b>Fat players tire faster</b>, slim ones slower, and weight slows a little. In return a fat player takes more rebounds, gives the team more second shots, and makes close shots against them a little harder, worth about a fifth of a defence dot. That is a small extra: a fat player with one defence dot is still a weak defender, and a tiny one still loses most close shots to taller players. Very tall and fat against tiny and slim tires almost twice as fast.</li>
 <li>So a very tall, fat player is a force under the hoop for one match and then needs a rest; a tiny, slim one can play match after match. The player's card says in words how fast they tire.</li></ul>
@@ -2063,7 +2063,7 @@ ${trashHelpTable()}
   <details class="hs" id="h-scout"><summary><i>19</i><span><b>Scouting and match reports</b><small>Look at any team, read every match.</small></span></summary><div class="hb">
 <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, as a still picture, with their <b>age, height and weight</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
 <p><b>What to look for</b>, next to your own seven:</p>
-<ul><li><b>Height.</b> Height decides close shots and rebounds. Are they taller than you near the basket, or smaller?</li>
+<ul><li><b>Height.</b> Height counts on every close shot, next to attack dots, and it decides rebounds. Are they taller than you near the basket, or smaller?</li>
 <li><b>Attack.</b> Read the box scores of their matches: does one player score most of their points, or several? That is the difference between guarding one star and helping everywhere.</li>
 <li><b>Defence.</b> The <b>Stops</b> in the box score: who stops many shots, and who lets most of them in?</li>
 <li><b>Speed.</b> Do their reports speak of fast breaks, or of being outrun? A fast game suits the quicker team, a slow game keeps the difference small.</li>
