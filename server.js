@@ -1015,7 +1015,7 @@ async function runMatchday(store,lg,now){
     const p=byId(T.data,w.pid);if(!p)continue;
     if(p.inj>0){wishLine.set(T.id,`${p.n} is injured, so his wish (${WISHES[w.k]}) is forgotten.`);continue;}
     if(wishGranted(T.data,w)){p.trust=clamp((p.trust||0)+1,-2,2);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you listened: he trusts you more.`);}
-    else{p.mood=wishMood(p);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you did not listen: he is ${p.mood==='angry'?'fuming':p.mood==='nervous'?'anxious':'sulking'}.`);}}
+    else{p.mood=wishMood(p);p.trust=clamp((p.trust||0)-1,-2,2);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you did not listen: he is ${p.mood==='angry'?'fuming':p.mood==='nervous'?'anxious':'sulking'} and trusts you less.`);}}   // 21 Dec 2026 (Harry): an ignored wish costs a step of trust too, the mirror of a granted one
   for(const [A,B] of pairs)playPair(A,B,{lg,cups,pday,playedAt,matches,wishLine,tradeOwn});
   // a rest day: a bye, or a series already decided this week; the players get back what a match off gives
   for(const t of rows)if(t._rest){delete t._rest;for(const p of t.data.players){p.en=clamp(energyOf(p)+(ENERGY.REST+ENERGY.NIGHT)*ageRec(p),1,4);delete p.hurt;delete p.hurtWhen;if(p.inj>0){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}}{const room=t.data.room;weekReset(t.data,false);t.data.room=room;}t.data.rested={league:lg.no,match:lg.match_no};}   // the team talk waits for the next match (14 Dec 2026: a rest day wiped it)

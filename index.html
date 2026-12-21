@@ -420,7 +420,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.20-2124"></script>
+<script src="engine.js?v=2026.12.21-1156"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -722,7 +722,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.20-2124';   // stamped by build.py
+const APP_VERSION='2026.12.21-1156';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1964,7 +1964,7 @@ function renderHelp(){
 <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
 <li><b>The team talk: reading the room.</b> Each of your seven likes the tone, dislikes it or does not care, by his own taste, the same taste he shows you in private. <b>If more like it than dislike it, the whole team plays a little better the next match; if more dislike it, a little worse; if it is level, nothing changes.</b> That is all it does: it moves no mood and no player's dots, which only private talks do. After the talk you see who liked it and who did not. No team talk, no change.</li>
 <li>There are two more moments to talk: the <b>half-time talk</b> (<a class="hgo" data-h="half">Half-time orders</a>) and the <b>trash talk</b> to the other team (<a class="hgo" data-h="trash">Trash talk</a>).</li></ul>
-<p><b>A player asks</b> (from the Spring League 2027). Now and then, about once every two or three weeks, a player wants something for the next league match:</p><ul><li><b>more playing time</b> (start him; if you set the playing time, at least three quarters), <b>to start</b>, <b>to be the star</b>, or <b>a rest</b> (leave him out of the five; if you set the playing time, a quarter at most is enough).</li><li>There is no button: you grant it or not with the usual line-up, as it stands at tip-off. <b>Grant it and he trusts you more. Ignore it and his mood drops before the match.</b></li><li>Granting is not always right: it can break your plan for this opponent or this rule. If he is injured by then, the wish is forgotten.</li></ul>
+<p><b>A player asks</b> (from the Spring League 2027). Now and then, about once every two or three weeks, a player wants something for the next league match:</p><ul><li><b>more playing time</b> (start him; if you set the playing time, at least three quarters), <b>to start</b>, <b>to be the star</b>, or <b>a rest</b> (leave him out of the five; if you set the playing time, a quarter at most is enough).</li><li>There is no button: you grant it or not with the usual line-up, as it stands at tip-off. <b>Grant it and he trusts you more. Ignore it and he trusts you less, and he goes into the match sulking, fuming or anxious.</b> This is settled at tip-off, after your talks: whatever mood your talk gave him is replaced, while the trust your talk won stays.</li><li>Granting is not always right: it can break your plan for this opponent or this rule. If he is injured by then, the wish is forgotten.</li></ul>
 <p><b>The characters</b></p>
 <div class="two">${chars}</div>
 <p><b>The characters at a glance.</b> Every character has tones that help and tones that hurt, about equally strong for everyone; what differs is which tones, and how much care they need. The tones are named as on the buttons; "quiet matches" is how many matches in a row without a talk they take before they feel ignored (<a class="hgo" data-h="talk">Talk to your players</a>).</p>
