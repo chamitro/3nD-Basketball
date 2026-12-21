@@ -20,7 +20,8 @@ on:
     - cron: '0 21 * * 0,3,5'
     - cron: '5 18 * * 1'      # Monday just after 18:00 UTC: a cup round (from the Spring League 2027)
     - cron: '40 18 * * 1'     # again, in case the first run was late or failed
-    - cron: '6 18 * * 4'      # Thursday just after 18:00 UTC: a season league's first week is drawn a day before its first match
+    - cron: '6 18 * * 4'      # Thursday just after 18:00 UTC: a season league's first week is drawn a day before its first match (a league that starts on a Friday)
+    - cron: '6 18 * * 2'      # Tuesday just after 18:00 UTC: a league that starts on a Wednesday: its first week, and its cup, are drawn
     - cron: '41 5 * * *'      # once a day, so the project never pauses for inactivity
   workflow_dispatch:
 jobs:
