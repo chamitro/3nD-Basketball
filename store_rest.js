@@ -36,6 +36,11 @@ function restStore(base,keys,prefix){
     leagueResults:L=>pages('b3_matches?league_no=eq.'+(+L)+'&match_no=lt.900&select=match_no,a,b,score_a,score_b,rule,po:detail->po&order=id',1000),   // every score of one league, with the play-off tag (head-to-head and the series)
     roundMatches:(L,M,limit)=>q('b3_matches?league_no=eq.'+(+L)+'&match_no=eq.'+(+M)+'&select=id,a,b,a_name,b_name,score_a,score_b,rule,detail&order=id&limit='+(+limit)),
     teamMatches:(L,id)=>q('b3_matches?league_no=eq.'+(+L)+'&or=(a.eq.'+encodeURIComponent(id)+',b.eq.'+encodeURIComponent(id)+')&select=id,league_no,match_no,a,b,a_name,b_name,score_a,score_b,rule,detail&order=match_no&limit=60'),   // one team's matches of a league, the season view
+    // head-to-head (21 Dec 2026): every match two teams played against each other, in all leagues. The matches still kept in full, and
+    // the score lines of older leagues (table b3_scores, SQL 8: a match's score line is copied there when the match is deleted). Without that table: the kept ones only
+    pairMatches:async(x,y)=>{const X=encodeURIComponent(x),Y=encodeURIComponent(y),w='or=(and(a.eq.'+X+',b.eq.'+Y+'),and(a.eq.'+Y+',b.eq.'+X+'))&order=id.desc&limit=200&select=id,league_no,match_no,a,b,a_name,b_name,score_a,score_b,rule,';
+      const [now,old]=await Promise.all([q('b3_matches?'+w+'cup:detail->cup,po:detail->po,lname:detail->>lname'),q('b3_scores?'+w+'cup,po,lname').catch(()=>[])]);
+      const seen=new Set((now||[]).map(m=>m.id));return [...(now||[]),...(old||[]).filter(m=>!seen.has(m.id))].sort((a,b)=>b.id-a.id);},
     roundNear:(L,M,dir)=>one('b3_matches?match_no=lt.900&select=league_no,match_no'+(L===null?'':'&or=(league_no.'+(dir<0?'lt':'gt')+'.'+(+L)+',and(league_no.eq.'+(+L)+',match_no.'+(dir<0?'lt':'gt')+'.'+(+M)+'))')
       +'&order=league_no.'+(dir<0?'desc':'asc')+',match_no.'+(dir<0?'desc':'asc')+'&limit=1'),
     insertTeam:async row=>(await q('b3_teams?select='+TEAM,{method:'POST',prefer:'return=representation',body:row}))[0],

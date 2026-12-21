@@ -1299,12 +1299,20 @@ async function teamView(store,lg,req,me){
   const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,cup:d.cup||null,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
   // trades (15 Dec 2026): while both windows are open, a rival's players show their price (never their dots), so an offer can be made
   const canBuy=!fin&&!!me&&me.id!==t.id&&!t.is_house&&tradeOn(lg)&&midOpen(me.data,lg)&&midOpen(t.data,lg);
+  // head-to-head (Harry's friends, 21 Dec 2026): every match of the manager's team against this one, in all leagues, latest first: league, play-off and cup
+  // matches alike. Only scores, which everybody can read in the match reports anyway. A name a team had then is told when it is another one now
+  let h2h=null;
+  if(me&&me.id!==t.id&&store.pairMatches){const ms=await store.pairMatches(me.id,t.id),now=fin?fin.name:t.name,was=[],myWas=[];let w=0,l=0;
+    const list=ms.map(m=>{const mine=m.a===me.id,us=mine?m.score_a:m.score_b,them=mine?m.score_b:m.score_a,mn=mine?m.a_name:m.b_name,on=mine?m.b_name:m.a_name;
+      if(us>them)w++;else l++;if(mn&&mn!==me.name&&!myWas.includes(mn))myWas.push(mn);if(on&&on!==now&&!was.includes(on))was.push(on);
+      return {league:m.league_no,lname:m.lname||'League '+m.league_no,match:m.match_no,cup:m.cup||null,po:m.po?1:null,us,them,rule:m.rule};});
+    h2h={w,l,was,myWas,list};}
   const S0=fin||t;return {id:t.id,trade:canBuy,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
     // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, injury. Not the dots, so that a team is read from its matches (his friends, later that day); no character, gift, mood or energy (pubPlayer). In the
     // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
     squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;if(canBuy)q.v=valueOf(p);return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
     cups:(t.data.history||[]).filter(x=>wonIt(x,t.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null})).concat((t.data.cupsWon||[]).map(x=>({name:x.name,cup:true}))),
-    sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
+    h2h,sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }
 async function roundView(store,req){
   let L=Number.isInteger(req.league)&&req.league>0?req.league:null,M=Number.isInteger(req.match)&&req.match>0?req.match:null;

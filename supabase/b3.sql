@@ -216,3 +216,39 @@ grant execute on function public.b3_attach_to(uuid, bigint, uuid) to service_rol
 
 insert into public.b3_config (key, value) values ('sql', '7'::jsonb)
 on conflict (key) do update set value = excluded.value;
+
+-- 3nD Basketball, SQL 8 (21 Dec 2026): head-to-head. A league's matches still go a week after it ends (SQL 6), but from now on
+-- the SCORE LINE of every match stays for good in a small table of its own, b3_scores: who played, under which names, the
+-- score, the rule, the league and match number. No report, no box score: about 150 bytes a match. The line is written
+-- at the moment the match is deleted, whoever deletes it, so nothing else changes. Run once in Supabase > SQL Editor.
+create table if not exists public.b3_scores (  -- the score line of every match that is no longer kept in full
+  id bigint primary key,                       -- the match's id in b3_matches
+  league_no int not null, match_no int not null,
+  a uuid, b uuid, a_name text, b_name text, score_a int, score_b int,
+  rule text, cup jsonb, po jsonb, lname text,
+  played_at timestamptz
+);
+create index if not exists b3_scores_a on public.b3_scores (a);
+create index if not exists b3_scores_b on public.b3_scores (b);
+create index if not exists b3_matches_a on public.b3_matches (a);
+create index if not exists b3_matches_b on public.b3_matches (b);
+alter table public.b3_scores enable row level security;
+revoke all on public.b3_scores from anon, authenticated;
+grant all on public.b3_scores to service_role;
+
+create or replace function public.b3_keep_matches() returns trigger language plpgsql as $$
+begin
+  if old.league_no < (select no from public.b3_league where id = 1)
+     and (select max(played_at) from public.b3_matches where league_no = old.league_no) < now() - interval '7 days'
+  then                 -- an ended league, over a week ago: the delete goes ahead, the score line stays
+    insert into public.b3_scores (id, league_no, match_no, a, b, a_name, b_name, score_a, score_b, rule, cup, po, lname, played_at)
+    values (old.id, old.league_no, old.match_no, old.a, old.b, old.a_name, old.b_name, old.score_a, old.score_b, old.rule,
+            old.detail->'cup', old.detail->'po', old.detail->>'lname', old.played_at)
+    on conflict (id) do nothing;
+    return old;
+  end if;
+  return null;         -- otherwise the match stays
+end $$;
+
+insert into public.b3_config (key, value) values ('sql', '8'::jsonb)
+on conflict (key) do update set value = excluded.value;
