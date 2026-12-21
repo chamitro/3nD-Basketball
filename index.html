@@ -425,7 +425,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.21-1323"></script>
+<script src="engine.js?v=2026.12.21-2122"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -727,7 +727,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.21-1323';   // stamped by build.py
+const APP_VERSION='2026.12.21-2122';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2004,6 +2004,25 @@ function renderHelp(){
 <li><b>Resting a tired player does not upset them</b> and costs them no form. A player who was not tired and does not get on the court (a named substitute who never comes on counts too) may take it badly: about one time in three after one match, four times in five after two in a row (old hands and loners only from the second, easy-going players never); they start sulking (proud, hot-tempered players and fighters fuming).</li>
 <li>A small battery appears beside the name of a tired player in the gym (from 2.5 dots, nearly empty from 1.5), and your assistant warns you before the match.</li></ul>
 <p>Play the same players every match and they are tired after three matches and worn out after four. You have seven players for a reason.</p>
+<details class="more"><summary>More detail: how energy goes down and comes back, in numbers</summary>
+<p>After every match each player's energy is worked out again: <b>the energy before, minus what the match cost, plus what came back</b>. It never goes under one dot or over four. The dots on the card are rounded, so two players with the same dots can be a little apart.</p>
+<p><b>What a match costs</b> = one dot × the share of the match he played × how hard your plan is × his body.</p>
+<ul><li><b>The share he played:</b> the whole match counts 1, half of it 0.5, not played 0.</li>
+<li><b>How hard your plan is</b>, for the whole team: a fast tempo +20%, a press +20%, crashing the hoop +8%, a slow tempo −15%. They add up: fast with a press and crashing costs 48% more. A First to twenty match costs half.</li>
+<li><b>His body:</b> tiny ×0.9, medium ×1, tall ×1.1, very tall ×1.2, and slim ×0.9, normal weight ×1, fat ×1.2. The two multiply: from 0.81 (tiny, slim) to 1.44 (very tall, fat).</li></ul>
+<p><b>What comes back</b> = (the rest + the night) × his age.</p>
+<ul><li><b>The rest:</b> a player who did not play at all gets <b>1.5 dots</b>. A player who played part of the match gets half a dot for the part he sat out: half the match on the bench gives 0.25.</li>
+<li><b>The night:</b> <b>0.3 dots</b> for everybody between two match days, whatever they did.</li>
+<li><b>His age:</b> +2% for each year under 25, −2% for each year over 25, never less than −10% (from 30 on). An 18-year-old gets 14% more back, a 32-year-old 10% less.</li>
+<li><b>The body does not change what comes back</b>, only what a match costs. So a big body tires faster but rests as well as a small one.</li></ul>
+<p><b>Examples</b>, for a 25-year-old with an ordinary plan (no fast tempo, press or crashing):</p>
+<table class="ht"><tr><th>What he did</th><th>Body</th><th>Change in dots</th></tr>
+<tr><td>Played the whole match</td><td>medium, normal weight</td><td>−1 + 0.3 = <b>−0.7</b></td></tr>
+<tr><td>Played the whole match</td><td>tiny, slim</td><td>−0.81 + 0.3 = <b>−0.5</b></td></tr>
+<tr><td>Played the whole match</td><td>very tall, fat</td><td>−1.44 + 0.3 = <b>−1.1</b></td></tr>
+<tr><td>Played half the match</td><td>medium, normal weight</td><td>−0.5 + 0.25 + 0.3 = <b>about 0</b></td></tr>
+<tr><td>Did not play</td><td>any</td><td>1.5 + 0.3 = <b>+1.8</b></td></tr></table>
+<p>So one match off brings almost any tired player back to fresh: 2 dots become 3.8, and for an 18-year-old 4. A whole team that has no match on a match day (in the play-offs, without a series game) gets the same 1.8 for every player. A player back from injury starts with two dots at most, and the break between two leagues fills everybody up.</p></details>
 <p><b>Injuries.</b></p>
 <ul><li><b>What happens:</b> a player can get hurt during a match. They limp off at once, the best substitute comes on (with nobody on the bench, the team plays on with two), and they miss the next one, two or three matches, then come back with two energy dots at most.</li>
 <li><b>Why:</b> it is mostly your doing. A fresh player almost never gets hurt, one sent out on tired legs often does, a worn-out one much more often, and the risk climbs as the match wears on. A press or a fast game raises it a little.</li>
