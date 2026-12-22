@@ -91,7 +91,7 @@
   .cupb{display:flex;flex-direction:column;gap:16px;margin-top:12px}
   .cupb .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;margin-top:9px}.cupb .cg.one{grid-template-columns:1fr}
   .cupb .ch{font-weight:900;font-size:15px;display:flex;justify-content:space-between;gap:8px;border-bottom:3px solid var(--ink);padding-bottom:3px}
-  .cupb .ch span{font-weight:700;font-size:12px;color:var(--soft);align-self:flex-end}
+  .cupb .ch{white-space:nowrap}.cupb .ch span{font-weight:700;font-size:12px;color:var(--soft);align-self:flex-end;white-space:normal;text-align:right}
   .cupb .sb.mine{background:#fff6d6}.cupb .sb.f{background:#fffbea}
   .srow .sco{font-weight:900;flex:none;min-width:18px;text-align:right}.srow .dvt{flex:none;font-size:10px;font-weight:900;color:var(--soft)}
   @media(min-width:900px){
@@ -425,7 +425,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.21-2215"></script>
+<script src="engine.js?v=2026.12.22-0951"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -558,7 +558,7 @@ const DAY2=()=>{if(!(ONLINE&&V&&V.league&&V.league.days))return 'the match after
 // the next LEAGUE match: its day and its rule. The same as DAY() and S.rule, except before a cup Monday (16 Dec 2026), when the next match is the cup's
 const cupNowOf=()=>ONLINE&&V&&V.league&&V.league.cupNow||null;
 const DAYL=()=>cupNowOf()?new Date(cupNowOf().lat).toLocaleDateString('en',{weekday:'long'}):DAY();
-const cupMine=cn=>cn.a===S.me.id?[cn.wa,cn.wb]:[cn.wb,cn.wa];   // the final's games won: mine, theirs
+const cupMine=cn=>cn.a===S.me.id?[cn.wa,cn.wb]:[cn.wb,cn.wa];   // the games won in a cup series: mine, theirs
 const ruleL=()=>cupNowOf()?cupNowOf().lrule:S.rule;
 const resKey=l=>l?l.league*1000+l.match+(l.cup?0.5:0):0;   // a cup match comes between two league matches
 function myKey(){let k=localStorage.getItem('b3key');if(!/^[a-f0-9]{32}$/.test(k||'')){const b=new Uint8Array(16);crypto.getRandomValues(b);k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('b3key',k);}return k;}
@@ -727,7 +727,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.21-2215';   // stamped by build.py
+const APP_VERSION='2026.12.22-0951';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1649,7 +1649,7 @@ function renderAlert(){
   if(ONLINE&&S.phase==='week'&&!S.out&&V&&V.me){
     const m=S.me.mid,po=poInfo(),mp=V.me.po;
     if(m)h+=`<div class="alert"><div class="at"><b>The mid-season window is open</b>${m.left} change${m.left===1?'':'s'} left until match ${m.until} is played: seven free agents, under your ${money(V.me.capW||CAP_WINDOW)} window cap. They leave when the window closes.</div><button type="button" id="alMid">Go to the window</button></div>`;
-    {const cn=cupNowOf(),o=V.opp;if(cn&&o)h+=`<div class="alert"><div class="at"><b>🏅 Cup match on ${DAY()}: ${cupRn(cn)}</b>${esc(cn.name)}: you play ${esc(o.name)} (${cupWho(o.id)}). ${cn.g===undefined?'One match, the winner goes on.':`First to two wins takes the cup${cn.g?(w=>w[0]===w[1]?`; it is ${w[0]}–${w[1]}, so this game decides`:`; you ${w[0]>w[1]?'lead':'trail'} ${w[0]}–${w[1]}`)(cupMine(cn)):''}.`} Everything you set now is for this match${mp&&mp.role==='cup'?mp.next==='series'?'; your play-offs start on '+DAYL()+'.':'.':'; your next league match is on '+DAYL()+'.'}</div><button type="button" id="alCup">See the cup</button></div>`;}
+    {const cn=cupNowOf(),o=V.opp;if(cn&&o)h+=`<div class="alert"><div class="at"><b>🏅 Cup match on ${DAY()}: ${cupRn(cn)}</b>${esc(cn.name)}: you play ${esc(o.name)} (${cupWho(o.id)}). ${cn.g===undefined?'One match, the winner goes on.':`First to two wins ${cn.k==='f'?'takes the cup':'goes to the final'}${cn.g?(w=>w[0]===w[1]?`; it is ${w[0]}–${w[1]}, so this game decides`:`; you ${w[0]>w[1]?'lead':'trail'} ${w[0]}–${w[1]}`)(cupMine(cn)):''}.`} Everything you set now is for this match${mp&&mp.role==='cup'?mp.next==='series'?'; your play-offs start on '+DAYL()+'.':'.':'; your next league match is on '+DAYL()+'.'}</div><button type="button" id="alCup">See the cup</button></div>`;}
     if(po&&po.day>0&&po.cups){
       const cupName=()=>'play-offs';let t;
       if(mp&&mp.role==='series'){const cup=po.cups.find(c=>c.c===mp.c),ser=cup.series.find(x=>x.k===mp.s),op=ser.hi&&ser.hi.id===S.me.id?ser.lo:ser.hi;t=`You are the ${ord(mp.seed)} seed in the ${cupName(mp.cup)}. ${DAY()}: ${PO_ROUND(mp.s).toLowerCase()}, game ${mp.g+1} against ${esc(op?op.name:'')}, under a rule drawn at random: ${esc(ruleOf(mp.rule)?ruleOf(mp.rule).txt:'')}`;}
@@ -1695,7 +1695,7 @@ function renderTrash(){
   const sent=me.trash!==null&&me.trash!==undefined&&TRASH[me.trash];
   // the season leagues (27 Nov 2026, Dgle's idea): one trash talk a week, one per play-off series, and no ban
   const wk=!!(V&&V.me&&V.me.trashWeek),po=!!(V&&V.me&&V.me.po&&V.me.po.role==='series'),fin=!!(cupNowOf()&&cupNowOf().g!==undefined);
-  if(wk&&!sent&&V.me.trashUsed){el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 0">You have used your trash talk ${fin?'in this final: one for all its games. The league\'s own is not touched.':po?'in this series. One per play-off series: the next one in the next series.':'this week. One a week: the next one after Sunday\'s match, when the new week starts.'}</div></div>`;return;}
+  if(wk&&!sent&&V.me.trashUsed){el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 0">You have used your trash talk ${fin?'in this '+CUP_R(cupNowOf().k)+': one for all its games. The league\'s own is not touched.':po?'in this series. One per play-off series: the next one in the next series.':'this week. One a week: the next one after Sunday\'s match, when the new week starts.'}</div></div>`;return;}
   const price=fin?'<b>One for the whole final</b>, apart from your one of the week in the league.':wk?`<b>One a week</b> (one per play-off series), so choose the match: the week's fixtures are under the game plan.`:`<b>You are banned for the next match:</b> no talks with your players, no team talk, no half-time talk.`;
   el.innerHTML=`<div class="trash"><div class="lab">Trash talk the other dugout</div><div class="small" style="margin:2px 0 4px">One line to ${preDraw()?'your opponent (for now '+esc(op.name)+'; the first week is drawn on '+drawWhen()+')':esc(op.name)}, delivered right before tip-off. Three lines, each heard by their players named for the match: each line rattles three kinds of character and fires up one (the table is in the help, under Trash talk). You do not see their characters, so it is a one-in-three gamble. ${price}</div>
     ${sent?`<div style="margin:6px 0"><b>Sent:</b> "${esc(TRASH[me.trash].txt)}" <button id="trashBack" style="background:#fff">Take it back</button></div>`
@@ -1820,7 +1820,7 @@ function renderHelp(){
   <tr><td>before</td><td><b>Enter the league.</b> The divisions and the <b>cup</b> are drawn 24 hours before the first match</td><td>by Tue 9 March</td></tr>
   <tr><td>1–5</td><td><b>Regular season</b>, matches 1 to 15</td><td>10 March – 11 April</td></tr>
   <tr><td>6–10</td><td><b>Regular season</b>, matches 16 to 30</td><td>14 April – 16 May</td></tr>
-  <tr><td>1–9</td><td><b>The cup</b> on Mondays, if you are in it; the final is first to two wins</td><td>15 and 29 March, 12 April; final 26 April and 3 May, if needed 10 May</td></tr>
+  <tr><td>1–9</td><td><b>The cup</b> on Mondays, if you are in it; the semi-finals and the final are first to two wins</td><td>15 and 29 March; semi-finals 5 and 12 April, if needed 19 April; final 26 April and 3 May, if needed 10 May</td></tr>
   <tr><td>7</td><td><b>Mid-season window</b>: change up to two players, trade</td><td>21 – 25 April</td></tr>
   <tr><td>11–13</td><td><b>Play-offs</b>: quarter-finals, semi-finals, final</td><td>19 May – 6 June</td></tr>
   <tr><td>14</td><td><b>Break</b>: players turn a year older, change one, enter the next league</td><td>7 – 15 June</td></tr></table>
@@ -1859,22 +1859,22 @@ function renderHelp(){
 <li><b>Enter before the draw to keep your place.</b> The divisions are drawn <b>24 hours before the first match</b> (Spring 2027: Tuesday 9 March, ${at18} your time). Every team that has entered by then plays where it finished the last league. <b>A team that enters after the draw starts in the lowest division, whatever it won</b>: finish 9th in Division 1, enter a day late, and you play in Division 2. Your place in Division 1 goes to the next team in line (for Spring 2027: the 17th of Winter's Division 1, then the 18th). New teams start in the lowest division too.</li></ul>
 <details class="more"><summary>How the places are filled at the draw</summary><p>In this order: Division 1's table, then Division 2's, with the ups and downs already made, then the new teams and those that missed the last league, the ones created earliest first. Division 1 takes the first 16 (the first 20 in Spring 2027), Division 2 the next 32, and so on. If a team above you has not entered, everyone below it moves up one place, also across divisions (the next in line then plays in Division 1). If the lowest division is full when you enter late, the next one opens.</p><p><b>The first split, for Spring 2027,</b> comes from the Winter League: places 1 to 16 of its Division 1 (the regular-season table, not the play-offs) and the four semi-finalists of its Division 2 play-offs go to Division 1; after them come Division 1's places 17 to 26 and then the other teams of Division 2, in Division 2 (and in Division 3 once Division 2 has 32). If Division 2 has fewer than eight managers, fewer than four go up and Division 1's next places stay instead. In the Winter table a light red mark shows the teams that would start in Division 2; it appears after the first match.</p></details><details class="more"><summary>Small divisions: computer teams, fewer moves</summary><p>While a division below the first has fewer than 8 managers, computer teams fill it up to 8, so there are always different opponents. A match against one counts for you like any other, but computer teams are not in the table, the leaders, the cup or the play-offs, and they never go up. Each new manager takes the place of one of them. With 8 managers or more there is one computer team only when the number is odd.</p><p>Fewer teams move in a small division, never more than half its managers: with 2 or 3 managers 1 goes up (the champion), with 4 or 5 two (the finalists), with 6 or 7 three (the finalists and the better-placed beaten semi-finalist), with 8 or more four, and just as many come down. A manager who is alone in a division stays there, unless a place above is free at the next draw.</p></details>
   </div></details>
-  <details class="hs" id="h-cup"><summary><i>4</i><span><b>The cup</b><small>Sixteen teams, on Mondays. Lose once and you are out; the final is first to two wins.</small></span></summary><div class="hb">
+  <details class="hs" id="h-cup"><summary><i>4</i><span><b>The cup</b><small>Sixteen teams, on Mondays. One match a round, then the final four first to two wins.</small></span></summary><div class="hb">
 <p>Every league from Spring 2027 on has a cup beside it. It has its own page: <b>Table tab, the Cup button at the top</b>.</p>
-<table class="ht"><tr><th>Step</th><th>When</th><th>Spring 2027</th></tr><tr><td><b>The draw</b></td><td>with the divisions, 24 hours before the first match</td><td>Tue 9 March</td></tr><tr><td><b>Last 16</b></td><td>the first Monday of the league</td><td>Mon 15 March</td></tr><tr><td><b>Quarter-finals</b></td><td>the third Monday</td><td>Mon 29 March</td></tr><tr><td><b>Semi-finals</b></td><td>the fifth Monday</td><td>Mon 12 April</td></tr><tr><td><b>Final</b>, first to two wins</td><td>the seventh and eighth Monday and, if needed, the ninth</td><td>Mon 26 April and 3 May, if needed 10 May</td></tr></table>
+<table class="ht"><tr><th>Step</th><th>When</th><th>Spring 2027</th></tr><tr><td><b>The draw</b></td><td>with the divisions, 24 hours before the first match</td><td>Tue 9 March</td></tr><tr><td><b>Last 16</b></td><td>the first Monday of the league</td><td>Mon 15 March</td></tr><tr><td><b>Quarter-finals</b></td><td>the third Monday</td><td>Mon 29 March</td></tr><tr><td><b>Semi-finals</b>, first to two wins</td><td>the fourth and fifth Monday and, if needed, the sixth</td><td>Mon 5 and 12 April, if needed 19 April</td></tr><tr><td><b>Final</b>, first to two wins</td><td>the seventh and eighth Monday and, if needed, the ninth</td><td>Mon 26 April and 3 May, if needed 10 May</td></tr></table>
 <ul><li><b>Who plays:</b> the <b>first eight of Division 1 and the first eight of Division 2 of the league before</b>, by its table at the end of the regular season: the teams that played its play-offs. So the Spring Cup is played by the first eight of each Winter division. A team keeps its cup place if it went up or down a division.</li>
 <li><b>Enter in time.</b> Only teams that have entered the new league when the cup is drawn are in it. A place left free goes to the next team in the same division's table: the 9th, then the 10th, and so on. Before the draw the Cup page shows who is in it as things stand.</li>
 <li><b>The draw is luck:</b> in the last 16 a Division 1 team meets a Division 2 team. The whole bracket is drawn at once, so you see your road to the final.</li>
-<li><b>One match a round:</b> lose and you are out. A round is played every second Monday, so there is a free Monday between two rounds.</li>
+<li><b>The last 16 and the quarter-finals are one match:</b> lose and you are out. There is a free Monday between them.</li>
 <li><b>It is a match of its own.</b> After the Sunday match your next match is the cup match: opponent, talks, line-up and plan are for Monday, under a rule drawn at random for each cup match (never the same twice for a team). After it you can talk to everybody again, for Wednesday.</li>
-<li><b>The final is first to two wins:</b> two games, and a third if each team has won one. Every game has its own rule, and you have one trash talk for the whole final, apart from your one of the week in the league. It is over a full week before the play-offs start.</li>
+<li><b>The final four are first to two wins:</b> each semi-final and the final is two games, and a third if each team has won one. Every game has its own rule, and you have one trash talk for the whole semi-final and one for the whole final, apart from your one of the week in the league. A semi-final won in two games leaves the third Monday free. The final is over a full week before the play-offs start.</li>
 <li><b>Big-game players</b> shoot better in every cup match, as in every play-off game.</li>
 <li><b>It costs legs.</b> Who plays on Monday is tired on Wednesday, and can get hurt. Who does not play stays as he was: a cup match is no extra day of rest. An injured player misses it, and it counts as one of his matches out.</li>
 <li><b>It does not count</b> in the table, the form, the leaders or the records. Moods, trust and form of your players move as after any match.</li>
 <li><b>This week's fixtures</b> list every match of the week in the order of the days, each marked League or 🏅 Cup.</li>
 <li><b>The prize:</b> a 🏅 flag on your gym wall and on your team's page, for good. No money. <b>Cups so far</b>, on the Table tab, keeps how far your team got in every cup.</li>
 <li><b>The next cup starts now.</b> Finish the regular season in the first eight of your division and you play the cup of the next league. The Cup page shows who is on course.</li></ul>
-<details class="more"><summary>More detail</summary><ul><li><b>Too few teams?</b> If fewer than eight teams of one division have entered, the other division fills the places. With fewer than sixteen in the two together it is a cup of eight (it starts with the quarter-finals, on the third Monday); with fewer than eight there is none. Computer teams never play in it, and neither does a team that had no place in the last league's table.</li><li><b>Trash talk:</b> before the final, your one line of the week may be used in the cup; then there is none left for that week's league matches.</li><li><b>A player's wish</b> is about the league match, not the cup.</li><li><b>Away?</b> Your team plays with its last line-up and plan. If a team has left the league (its manager started a new team), its opponent goes through without a match.</li><li><b>Nobody opened the game on a cup Monday?</b> The cup match is played first, before the next league match, with the plans as they stood.</li></ul></details>
+<details class="more"><summary>More detail</summary><ul><li><b>Too few teams?</b> If fewer than eight teams of one division have entered, the other division fills the places. With fewer than sixteen in the two together it is a cup of eight (it starts with the quarter-finals, on the third Monday); with fewer than eight there is none. Computer teams never play in it, and neither does a team that had no place in the last league's table.</li><li><b>Trash talk:</b> in the last 16 and the quarter-finals, your one line of the week may be used in the cup; then there is none left for that week's league matches.</li><li><b>A player's wish</b> is about the league match, not the cup.</li><li><b>Away?</b> Your team plays with its last line-up and plan. If a team has left the league (its manager started a new team), its opponent goes through without a match.</li><li><b>Nobody opened the game on a cup Monday?</b> The cup match is played first, before the next league match, with the plans as they stood.</li></ul></details>
   </div></details>
   <details class="hs" id="h-playoffs"><summary><i>5</i><span><b>The play-offs</b><small>The first eight of each division, three weeks, best of three.</small></span></summary><div class="hb">
 <p>After the regular season the table is final. The last three weeks belong to the <b>top eight of each division</b>, one round a week. Every series is <b>best of three</b>: game 1 on Wednesday, game 2 on Friday, and game 3 on Sunday only if it is needed.</p>
@@ -2124,7 +2124,7 @@ ${trashHelpTable()}
   </div></details>
   <details class="hs" id="h-new"><summary><i>22</i><span><b>New in the Spring League 2027</b><small>For managers coming from the Winter League.</small></span></summary><div class="hb">
 <ul>
-<li><b>Divisions of 16, 32 and 64</b> (Division 1 has 20 in Spring 2027), with teams going up and down (<a class="hgo" data-h="divisions">Divisions</a>).</li><li><b>The cup</b> on Mondays, with a final of first to two wins (<a class="hgo" data-h="cup">The cup</a>).</li>
+<li><b>Divisions of 16, 32 and 64</b> (Division 1 has 20 in Spring 2027), with teams going up and down (<a class="hgo" data-h="divisions">Divisions</a>).</li><li><b>The cup</b> on Mondays, with semi-finals and a final of first to two wins (<a class="hgo" data-h="cup">The cup</a>).</li>
 <li><b>Thirteen weeks and a week's break:</b> 30 regular matches instead of 26 (<a class="hgo" data-h="league">The league year</a>).</li>
 <li><b>Trades</b> between managers while the mid-season window is open (<a class="hgo" data-h="change">Changing players</a>).</li>
 <li><b>Players ask for something</b> now and then (<a class="hgo" data-h="talk">Talk to your players</a>).</li>
@@ -2369,21 +2369,25 @@ function leadersHtml(see){const dv=see&&V&&(V.divs||[]).find(x=>x.d===see),L=ONL
     <div class="small" style="margin-top:6px">From every regular-season match's box score. A player needs at least ${L.minG} game${L.minG===1?'':'s'} (half of the most anyone has played) to be listed; a player who leaves the squad leaves the list.</div>`;}
 // ───────────────────────── the cup (Harry, 16 Dec 2026) ─────────────────────────
 // The play-off teams of the league before (the first eight of Division 1 and of Division 2), drawn with the first week (Harry and his
-// friends, 21 Dec 2026); one match a round, every second Monday, the final first to two wins. Its own page in the Table tab.
+// friends, 21 Dec 2026); the last 16 and the quarter-finals one match, the final four first to two wins (22 Dec 2026). Its own page in the Table tab.
 const CUP_R=k=>k==='f'?'final':k[0]==='s'?'semi-final':k[0]==='q'?'quarter-final':'last 16';
-const cupRn=c=>CUP_R(c.k)+(c.g===undefined?'':', game '+(c.g+1));   // the final is a series of games
-const cupFin=(st,t)=>t.k==='f'&&st.at.length>t.r+1;                    // ...in every cup drawn since 17 Dec 2026
+const cupRn=c=>CUP_R(c.k)+(c.g===undefined?'':', game '+(c.g+1));   // a semi-final and the final are series of games
+// read from the cup's days: `cupOne` rounds of one match, then rounds of three days (so an older cup still reads as it was drawn)
+const cupOne=st=>{const R=Math.max(...st.ties.map(t=>t.r))+1;return R-(st.at.length-R)/2;};
+const cupFin=(st,t)=>t.r>=cupOne(st);                                  // this tie is a series, first to two wins
+const cupD0=(st,r)=>{const o=cupOne(st);return r<o?r:o+3*(r-o);};      // the first cup day of a round
+const cupDR=(st,d)=>{const o=cupOne(st);return d<o?d:Math.min(Math.max(...st.ties.map(t=>t.r)),o+Math.floor((d-o)/3));};   // the round of a cup day
 const CUP_RS={a:'Last 16',q:'Quarter-finals',s:'Semi-finals',f:'Final'};
 const cupInfo=()=>ONLINE&&V&&V.league&&V.league.cup||null;
 const cupDay=t=>new Date(t).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 const cupDays=a=>{const f=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'long'});return `Mondays ${f(a[0])}, ${f(a[1])} and, if needed, ${f(a[2])}`;};
 const cupWho=id=>{const c=cupInfo(),t=c&&c.state&&c.state.teams[id];return t?ord(t.p)+' of Division '+t.d+' last league':'';};
-// the cup day of this week, if there is one up to the week's last league match: {at,k,g (the game of the final, else null),maybe,ties,mine}
+// the cup day of this week, if there is one up to the week's last league match: {at,k,g (the game of a series, else null),maybe,ties,mine}
 function cupWeek(w){const c=cupInfo(),st=c&&c.state;if(!st||st.win||st.r>=st.at.length||!w||!w.days||!w.days.length)return [];
-  const end=w.days[w.days.length-1].at,last=Math.max(...st.ties.map(t=>t.r)),out=[];
-  for(let d=st.r;d<st.at.length&&st.at[d]<=end;d++){const r=Math.min(d,last);if(d>st.r&&r!==Math.min(st.r,last))break;
+  const end=w.days[w.days.length-1].at,out=[];
+  for(let d=st.r;d<st.at.length&&st.at[d]<=end;d++){const r=cupDR(st,d);if(d>st.r&&r!==cupDR(st,st.r))break;
     const ties=st.ties.filter(t=>t.r===r&&t.w===undefined&&t.a&&t.b);if(!ties.length)continue;const my=S.me&&ties.find(t=>t.a===S.me.id||t.b===S.me.id);
-    out.push({at:st.at[d],k:ties[0].k,g:cupFin(st,ties[0])?d-last:null,maybe:d-last===2&&d>st.r,ties,mine:my?st.teams[my.a===S.me.id?my.b:my.a].n:null});}
+    out.push({at:st.at[d],k:ties[0].k,g:cupFin(st,ties[0])?d-cupD0(st,r):null,maybe:cupFin(st,ties[0])&&d-cupD0(st,r)===2&&d>st.r,ties,mine:my?st.teams[my.a===S.me.id?my.b:my.a].n:null});}
   return out;}
 // one cup day in the week's fixtures
 function cupWeekHtml(d){const c=cupInfo(),st=c.state,pair=t=>`${esc(st.teams[t.a].n)} v ${esc(st.teams[t.b].n)}${(t.g||[]).length?' <span class="small" style="margin:0">('+(t.sa||0)+'–'+(t.sb||0)+' in games)</span>':''}`,my=S.me&&d.ties.find(t=>t.a===S.me.id||t.b===S.me.id);
@@ -2392,9 +2396,9 @@ function cupTie(st,t,i){
   const mine=S.me&&[t.a,t.b].includes(S.me.id),done=t.w!==undefined,from=st.ties.filter(x=>x.r===t.r-1),j=st.ties.filter(x=>x.r===t.r).indexOf(t);
   const row=(id,sc,k)=>{const x=id&&st.teams[id];if(!x){const f=from[2*j+k];return `<div class="srow tbd"><span class="nm">${f&&f.w===null?'nobody':f?'winner of match '+(st.ties.indexOf(f)+1):''}</span></div>`;}
     return `<div class="srow ${done?(t.w===id?'won':'lost'):''} ${S.me&&id===S.me.id?'me':''}">${kitChip(x.k)}<span class="nm">${esc(x.n)}</span><span class="dvt">D${x.d}</span><span class="sco">${sc===undefined?'':sc}</span></div>`;};
-  return `<div class="cw"><button type="button" class="sb ${mine?'mine':''} ${t.k==='f'?'f':''} ${!done&&(t.r===st.r||cupFin(st,t)&&st.r>t.r)&&t.a&&t.b?'live':''}" data-ct="${t.k}"><div class="lbl"><span>match ${i+1}</span><span>${t.wo?'no match':cupFin(st,t)?'first to two':done?'played':''}</span></div>${row(t.a,t.sa,0)}${row(t.b,t.sb,1)}</button></div>`;}
+  return `<div class="cw"><button type="button" class="sb ${mine?'mine':''} ${t.k==='f'?'f':''} ${!done&&st.r<st.at.length&&cupDR(st,st.r)===t.r&&t.a&&t.b?'live':''}" data-ct="${t.k}"><div class="lbl"><span>match ${i+1}</span><span>${t.wo?'no match':cupFin(st,t)?'first to two':done?'played':''}</span></div>${row(t.a,t.sa,0)}${row(t.b,t.sb,1)}</button></div>`;}
 function cupBracket(st){const rounds=[...new Set(st.ties.map(t=>t.r))];
-  return `<div class="cupb">${rounds.map(r=>{const ts=st.ties.filter(t=>t.r===r);return `<div class="cr"><div class="ch">${CUP_RS[ts[0].k[0]]}<span>${cupFin(st,ts[0])?cupDays(st.at.slice(r)):cupDay(st.at[r])}</span></div><div class="cg ${ts.length===1?'one':''}">${ts.map(t=>cupTie(st,t,st.ties.indexOf(t))).join('')}</div></div>`;}).join('')}</div>`;}
+  return `<div class="cupb">${rounds.map(r=>{const ts=st.ties.filter(t=>t.r===r);return `<div class="cr"><div class="ch">${CUP_RS[ts[0].k[0]]}<span>${cupFin(st,ts[0])?cupDays(st.at.slice(cupD0(st,r))):cupDay(st.at[cupD0(st,r)])}</span></div><div class="cg ${ts.length===1?'one':''}">${ts.map(t=>cupTie(st,t,st.ties.indexOf(t))).join('')}</div></div>`;}).join('')}</div>`;}
 const cupTrophy=st=>{const w=st.win&&st.teams[st.win];return w?`<div class="trophy"><span class="big">🏅</span><span>${kitChip(w.k)} ${esc(w.n)} won the ${esc(st.name)}</span></div>`:'';};
 // two columns of teams: who is in the cup as things stand, or who is on course for the next one
 function cupLists(x){const li=a=>a.map(x=>`<div class="srow ${S.me&&x.id===S.me.id?'me':''}"><span class="seed">${x.p}</span>${kitChip(x.k)}<span class="nm">${esc(x.n)}</span></div>`).join('');
@@ -2405,15 +2409,15 @@ function cupCourseHtml(c){if(!c.course||!(c.course.a.length+c.course.b.length))r
   return `<div class="card" style="margin-bottom:16px"><h3>${over?'They play the '+esc(c.nextName||c.name):'On course for the '+esc(c.nextName||c.name)}</h3><div class="small" style="margin:0 0 8px">The cup of the next league is played by ${cupRule}. ${over?'The regular season is over: these are the places.':'As the tables stand now:'}</div>${cupLists(c.course)}</div>`;}
 function cupHtml(){
   const c=cupInfo();if(!c)return '';const st=c.state;
-  if(c.ahead)return cupCourseHtml(c)+`<div class="card" style="margin-bottom:16px"><h3>🏅 How the cup works</h3><div class="small" style="margin:0;color:var(--ink)">It is drawn together with the first week of the next league: in the last 16 a Division 1 team meets a Division 2 team, by luck, and the whole road to the final is drawn with it. <b>One match a round</b>, every second Monday evening: lose and you are out. <b>The final is first to two wins</b>, on three Mondays, and is over a week before the play-offs. More in the help, under The cup.</div></div>`;
+  if(c.ahead)return cupCourseHtml(c)+`<div class="card" style="margin-bottom:16px"><h3>🏅 How the cup works</h3><div class="small" style="margin:0;color:var(--ink)">It is drawn together with the first week of the next league: in the last 16 a Division 1 team meets a Division 2 team, by luck, and the whole road to the final is drawn with it. On Monday evenings. <b>The last 16 and the quarter-finals are one match</b>: lose and you are out. <b>The semi-finals and the final are first to two wins.</b> The final is over a week before the play-offs. More in the help, under The cup.</div></div>`;
   let h=`<div class="card" style="margin-bottom:16px"><h3>🏅 ${esc(c.name)}</h3>`;
   if(st){const me=S.me&&st.teams[S.me.id],my=me&&st.ties.filter(t=>t.a===S.me.id||t.b===S.me.id),nx=my&&my.find(t=>t.w===undefined),out=my&&my.find(t=>t.w!==undefined&&t.w!==S.me.id);
     h+=cupTrophy(st);
-    if(me&&!st.win)h+=`<div class="note" style="margin:8px 0 0">${nx?(()=>{const o=st.teams[nx.a===S.me.id?nx.b:nx.a];return `<b>Your next cup match:</b> the ${CUP_R(nx.k)}${cupFin(st,nx)?', game '+(Math.max(0,st.r-nx.r)+1):''}, ${cupDay(st.at[Math.max(nx.r,cupFin(st,nx)?st.r:0)])}${o?', against <b>'+esc(o.n)+'</b> ('+ord(o.p)+' of Division '+o.d+' last league)':', opponent not known yet'}.`;})():out?`You went out in the ${CUP_R(out.k)}.`:''}</div>`;
+    if(me&&!st.win)h+=`<div class="note" style="margin:8px 0 0">${nx?(()=>{const o=st.teams[nx.a===S.me.id?nx.b:nx.a];return `<b>Your next cup match:</b> the ${CUP_R(nx.k)}${cupFin(st,nx)?', game '+((nx.g||[]).length+1):''}, ${cupDay(st.at[Math.max(cupD0(st,nx.r),cupDR(st,st.r)===nx.r?st.r:0)])}${o?', against <b>'+esc(o.n)+'</b> ('+ord(o.p)+' of Division '+o.d+' last league)':', opponent not known yet'}.`;})():out?`You went out in the ${CUP_R(out.k)}.`:''}</div>`;
     h+=cupBracket(st);
-    h+=`<div class="small" style="margin-top:10px">One match a round, the winner goes on; the final is first to two wins. Tap a match for its rule and its report. D1 and D2: the division of the team last league. Cup matches do not count in the table.</div></div>`;
+    h+=`<div class="small" style="margin-top:10px">The last 16 and the quarter-finals are one match; the semi-finals and the final are first to two wins. Tap a match for its rule and its report. D1 and D2: the division of the team last league. Cup matches do not count in the table.</div></div>`;
     h+=cupCourseHtml(c);}
-  else{h+=`<div style="margin:0 0 8px">${c.drawn?'There is no cup this league: fewer than eight of last league\'s play-off teams had entered when it was drawn.':`The draw is made with the first week's fixtures, on <b>${drawWhen()}</b>. In it: ${cupRule.replace('at the end of the regular season','of last league').replace('the next league','this league').replace('the teams that play the play-offs','the teams that played its play-offs')}. One match a round, on Mondays${c.days?(x=>': '+x.slice(0,-3).join(', ')+'. The final is first to two wins: '+x[x.length-3]+', '+x[x.length-2]+' and, if needed, '+x[x.length-1])(c.days.map(t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'long'}))):''}.`}</div>`;
+  else{h+=`<div style="margin:0 0 8px">${c.drawn?'There is no cup this league: fewer than eight of last league\'s play-off teams had entered when it was drawn.':`The draw is made with the first week's fixtures, on <b>${drawWhen()}</b>. In it: ${cupRule.replace('at the end of the regular season','of last league').replace('the next league','this league').replace('the teams that play the play-offs','the teams that played its play-offs')}. On Mondays${c.days?(x=>{const n=x.length,ser=i=>x[i]+', '+x[i+1]+' and, if needed, '+x[i+2];return ': '+(n>7?'the last 16 on '+x[0]+' and ':'')+'the quarter-finals on '+x[n-7]+', one match each. The semi-finals are first to two wins: '+ser(n-6)+'. So is the final: '+ser(n-3);})(c.days.map(t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'long'}))):''}.`}</div>`;
     if(c.now&&!c.drawn)h+=`<div class="lab" style="margin:10px 0 4px">In it as things stand (${c.now.n} teams)</div>${cupLists(c.now)}`;
     else if(!c.drawn)h+=`<div class="small" style="margin:0">Fewer than eight of last league's play-off teams have entered so far.</div>`;
     h+='</div>';
@@ -2421,14 +2425,14 @@ function cupHtml(){
   return h;}
 function cupSheet(k,old){
   const c=cupInfo(),st=c&&(old?c.old:c.state),t=st&&st.ties.find(x=>x.k===k);if(!t)return;const A=st.teams[t.a],B=st.teams[t.b],nm=x=>x?esc(x.n):'to be decided',done=t.w!==undefined;
-  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${esc(st.name)} · ${CUP_R(k)} · ${cupFin(st,t)?'first to two wins · '+cupDays(st.at.slice(t.r)):cupDay(st.at[t.r])}</div><h3 style="margin:2px 0 0">${nm(A)} v ${nm(B)}</h3></div><button type="button" id="poX">Close</button></div>`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="small" style="margin:0">${esc(st.name)} · ${CUP_R(k)} · ${cupFin(st,t)?'first to two wins · '+cupDays(st.at.slice(cupD0(st,t.r))):cupDay(st.at[cupD0(st,t.r)])}</div><h3 style="margin:2px 0 0">${nm(A)} v ${nm(B)}</h3></div><button type="button" id="poX">Close</button></div>`;
   for(const [id,x] of [[t.a,A],[t.b,B]])if(x)h+=`<div style="font-size:16px;font-weight:900;display:flex;gap:6px;align-items:center">${kitChip(x.k)}${esc(x.n)} <span class="small" style="margin:0">${ord(x.p)} of Division ${x.d} last league</span>${old?'':`<button type="button" data-tm="${id}" style="font-size:13px;padding:3px 10px;margin-left:auto">Their team</button>`}</div>`;
   const rep=m=>old?'':`<button type="button" data-cr="${m}" style="font-size:13px;padding:3px 10px;margin-left:4px">Match report</button>`;
-  // the final: a line for every game played, then what is left
-  if(cupFin(st,t)&&(t.g||[]).length){h+=t.g.map((x,i)=>`<div class="pogame"><div class="small" style="margin:0">Game ${i+1} · rule: ${esc(ruleOf(x.rule)?ruleOf(x.rule).txt:x.rule)}</div><div style="font-size:18px;font-weight:900">${nm(A)} ${x.sa}–${x.sb} ${nm(B)}</div><div class="small" style="margin:0">${rep(901+t.r+i)}</div></div>`).join('')
-    +`<div class="pogame ${done?'':'todo'}"><div style="font-weight:900">${done?`${nm(st.teams[t.w])} won the cup${t.wo?': the other team had left the league':', '+Math.max(t.sa,t.sb)+'–'+Math.min(t.sa,t.sb)+' in games'}.`:`Game ${t.g.length+1}: ${cupDay(st.at[st.r])}. ${t.sa}–${t.sb} in games.`}</div></div>`;}
+  // a series: a line for every game played, then what is left
+  if(cupFin(st,t)&&(t.g||[]).length){h+=t.g.map((x,i)=>`<div class="pogame"><div class="small" style="margin:0">Game ${i+1} · rule: ${esc(ruleOf(x.rule)?ruleOf(x.rule).txt:x.rule)}</div><div style="font-size:18px;font-weight:900">${nm(A)} ${x.sa}–${x.sb} ${nm(B)}</div><div class="small" style="margin:0">${rep(901+cupD0(st,t.r)+i)}</div></div>`).join('')
+    +`<div class="pogame ${done?'':'todo'}"><div style="font-weight:900">${done?`${nm(st.teams[t.w])} ${k==='f'?'won the cup':'went through'}${t.wo?': the other team had left the league':', '+Math.max(t.sa,t.sb)+'–'+Math.min(t.sa,t.sb)+' in games'}.`:`Game ${t.g.length+1}: ${cupDay(st.at[st.r])}. ${t.sa}–${t.sb} in games.`}</div></div>`;}
   else h+=done?(t.wo?`<div class="pogame">${t.w?nm(st.teams[t.w])+' went through without a match: the other team had left the league.':'Not played: nobody was left on this side.'}</div>`
-    :`<div class="pogame"><div class="small" style="margin:0">Rule: ${esc(ruleOf(t.rule)?ruleOf(t.rule).txt:t.rule)}</div><div style="font-size:18px;font-weight:900">${nm(A)} ${t.sa}–${t.sb} ${nm(B)}</div><div class="small" style="margin:0">${nm(st.teams[t.w])} ${k==='f'?'won the cup':'went through'}. ${rep(901+t.r)}</div></div>`)
+    :`<div class="pogame"><div class="small" style="margin:0">Rule: ${esc(ruleOf(t.rule)?ruleOf(t.rule).txt:t.rule)}</div><div style="font-size:18px;font-weight:900">${nm(A)} ${t.sa}–${t.sb} ${nm(B)}</div><div class="small" style="margin:0">${nm(st.teams[t.w])} ${k==='f'?'won the cup':'went through'}. ${rep(901+cupD0(st,t.r))}</div></div>`)
     :`<div class="pogame todo"><div style="font-weight:900">${A&&B?'To play':'Waiting for the round before'}</div><div class="small" style="margin:0">The rule is drawn at random; the two managers see it as soon as this is their next match.</div></div>`;
   const v=document.createElement('div');v.className='poveil';const sh=document.createElement('div');sh.className='posheet';sh.setAttribute('role','dialog');sh.innerHTML=`<div class="in">${h}</div>`;
   const close=()=>{v.remove();sh.remove();};v.onclick=close;document.body.append(v,sh);sh.querySelector('#poX').onclick=close;

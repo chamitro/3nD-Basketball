@@ -1304,15 +1304,15 @@ const CFG={
   WISH_P:0.17,           // the chance after a match that one player of a team has a wish for the next one (about every 2-3 weeks)
   // The cup (Harry, 16 Dec 2026; in this form 21 Dec 2026). THE SWITCH: CUP_FROM is the first league with a cup (3 = Spring 2027; 0 = never).
   // The play-off teams of the league before (the first eight of Division 1 and of Division 2 of its final table) that have entered are
-  // drawn with the first week into a knockout of one match a round, every second Monday at the match hour, and a final of first to two
-  // wins on three Mondays, over a full week before the play-offs start.
+  // drawn with the first week into a knockout on Mondays at the match hour: the last 16 and the quarter-finals are one match, the
+  // semi-finals and the final are first to two wins (the final four; Harry, 22 Dec 2026), over a full week before the play-offs start.
   CUP_FROM:3,
   RETIRE_FROM:3,RETIRE_ODDS:[[33,0.2],[34,0.35],[35,0.55],[36,1]],
   DIV_IDLE_DAYS:21,       // a team whose manager had not been seen for this long when the regular season ended starts the next league after everyone
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='d89f5808';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='d764e4a1';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1783,7 +1783,7 @@ const drawRule=(key,from)=>from[ruleHash(key)%from.length];
 function ruleHand(key,rounds,r){return RULES.map(x=>x.k).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%rounds===r);}
 // the games of one tie: each draws from what the earlier ones left in the hand
 function handRule(key,hand,g){const had=[];for(let i=0;i<=g;i++)had.push(drawRule(key+':'+i,hand.filter(k=>!had.includes(k))));return had[g];}
-function cupRule(no,k,r,g=0){return handRule(no+':cup:'+k,ruleHand(no+':cup',4,r),g);}   // the cup: four rounds at most, up to three games in the final
+function cupRule(no,k,r,g=0){return handRule(no+':cup:'+k,ruleHand(no+':cup',4,r),g);}   // the cup: four rounds at most, up to three games in a semi-final and in the final
 function seriesRule(no,c,s,g){return handRule(no+':'+c+':'+s,ruleHand(no+':'+c,3,s==='f'?2:s[0]==='s'?1:0),g);}
 // ───────────────────────── the week's fixtures (Harry, 23 Nov 2026, season leagues) ─────────────────────────
 // After a Sunday match the next week (Wednesday, Friday, Sunday; the first week of a league is shorter) is drawn for everybody
@@ -2096,14 +2096,14 @@ function playPair(A,B,C){
         const rd=ps.s==='f'?'final':ps.s[0]==='s'?'semi-final':ps.s[0]==='q'?'quarter-final':'round one';
         lines.unshift(`${cupName(ps.c,lg.no)}, ${rd}, game ${ps.g+1}: series ${my}–${th}.`+(my===2?(ps.s==='f'?(divOfCup(ps.c)>1?' YOU WON '+divName(divOfCup(ps.c)).toUpperCase()+'!':' YOU ARE THE CHAMPIONS!'):' You are through!'):th===2?(ps.s==='f'?' You lost the final.':' You are out.'):''));}
       else if(cup&&cup.g!==undefined){const my=(X===A?cup.wa:cup.wb)+(won?1:0),th=(X===A?cup.wb:cup.wa)+(won?0:1);
-        lines.unshift(`${cup.name}, final, game ${cup.g+1}: ${my}–${th} in games. `+(my===2?'YOU WON THE CUP!':th===2?'You lost the final.':my===th?'The next game decides.':my>th?'One more win and the cup is yours.':'You must win the next game.'));}
+        const F=cup.k==='f';lines.unshift(`${cup.name}, ${cupRound(cup.k)}, game ${cup.g+1}: ${my}–${th} in games. `+(my===2?(F?'YOU WON THE CUP!':'You are in the final!'):th===2?(F?'You lost the final.':'You are out.'):my===th?'The next game decides.':my>th?(F?'One more win and the cup is yours.':'One more win and you are in the final.'):'You must win the next game.'));}
       else if(cup)lines.unshift(`${cup.name}, ${cupRound(cup.k)}: `+(won?(cup.k==='f'?'YOU WON THE CUP!':'you are through!'):(cup.k==='f'?'you lost the final.':'you are out.')));
       else if(pday)lines.unshift('A friendly: it does not count in the table.');
       // trash talk, as the manager hears of it (the sender's ban starts now, a ban served this match ends)
       const sent=trash[X===A?'a':'b'],got=trash[X===A?'b':'a'],who=a=>a.length?a.join(', ')+(a.length>1?' were':' was'):'';
       if(got)lines.unshift(`Before the match ${got.by} trash-talked you: "${got.line}" ${got.rattled.length?who(got.rattled)+' rattled. ':''}${got.fired.length?who(got.fired)+' fired up. ':''}${!got.rattled.length&&!got.fired.length?'Nobody cared.':''}`.trim());
       if(sent)lines.unshift(`Your trash talk: "${sent.line}" ${sent.rattled.length?who(sent.rattled)+' rattled. ':''}${sent.fired.length?who(sent.fired)+' fired up. ':''}${!sent.rattled.length&&!sent.fired.length?'Nobody cared. ':''}${CFG.TRASH_BAN||!isSeasonal(lg.no)?'You are banned for the next match: no talks with your players, no half-time talk.':''}`.trim());   // 14 Dec 2026: no ban in a season league, so no word of one
-      if(!X.is_house){if(wasBanned[X===A?'a':'b']){X.data.ban=0;X.data.banFor=null;}if(sent&&(CFG.TRASH_BAN||!isSeasonal(lg.no))){X.data.ban=1;X.data.banFor=Y.name;}if(sent&&cup&&cup.g!==undefined)X.data.trashCup=lg.no;   // the final has its own line, one for all its games; the week's stays
+      if(!X.is_house){if(wasBanned[X===A?'a':'b']){X.data.ban=0;X.data.banFor=null;}if(sent&&(CFG.TRASH_BAN||!isSeasonal(lg.no))){X.data.ban=1;X.data.banFor=Y.name;}if(sent&&cup&&cup.g!==undefined)X.data.trashCup=lg.no+':'+cup.k[0];   // a cup series has its own line, one for all its games; the week's stays
         else if(sent)X.data.trashUsed={lg:lg.no,key:ps?'p'+ps.c+ps.s:weekKey(cup?lg.next_match_at:playedAt)};}   // the sender is banned for the next match (Harry, 22 Nov 2026: the ban stays)
       // the half-time as everybody may read it: score, the order that fired (with the player's name), what was left for the other cases
       const leftWords=o=>{if(!o)return null;const a=[orderWords(o,X.data),o.talk?'talk: '+TONE_LABEL[o.talk].toLowerCase():''].filter(Boolean);return a.length?a.join(' + '):null;};
@@ -2128,7 +2128,7 @@ function playPair(A,B,C){
 }
 // ───────────────────────── the cup (Harry, 16 Dec 2026) ─────────────────────────
 // The state of the cup is kept with the league row, in lg.final.cup (saved in one go with the match days; no new table):
-// {lg, name, n (16 or 8), r (the cup day to play next, from 0), at:[a time for each round, three for the final], teams:{id:{n,k,d,p}}, ties:[{k,r,a,b,sa,sb,w,wo}], win}
+// {lg, name, n (16 or 8), r (the cup day to play next, from 0), at:[a time for each cup day: one for the last 16 and for the quarter-finals, three each for the semi-finals and the final], teams:{id:{n,k,d,p}}, ties:[{k,r,a,b,sa,sb,w,wo}], win}
 // One match a round; the final is first to two wins: at has three times for it, r goes on counting its games, its sa and sb are the wins, g its games [{sa,sb,rule}]
 // After the league has ended it stays there until the next cup is drawn, so the last bracket can still be read.
 const CUP_NO=900;   // cup matches are kept with the league's matches as match 901, 902... so no league count sees them (the readers stop at CUP_NO)
@@ -2138,19 +2138,24 @@ const cupNextAt=lg=>{const c=cupState(lg);return c&&c.r<c.at.length?c.at[c.r]:nu
 const cupToday=lg=>{const at=cupNextAt(lg);return at!==null&&at<lg.next_match_at;};   // the next thing to be played is a cup day
 const cupDue=(lg,now)=>cupToday(lg)&&now>=cupNextAt(lg);
 const cupLast=c=>Math.max(...c.ties.map(t=>t.r));                     // the round of the final
-const cupTieR=c=>Math.min(c.r,cupLast(c));                             // the round being played: r counts the games of the final too
+// the final four are series (Harry, 22 Dec 2026): `one` rounds of one match, then the semi-finals and the final with three Mondays each.
+// Read from the days themselves, so a cup drawn in the earlier form (only the final a series) plays on as it was drawn
+const cupOne=c=>{const R=cupLast(c)+1;return R-(c.at.length-R)/2;};
+const cupDayR=(c,day)=>{const o=cupOne(c);return day<o?day:Math.min(cupLast(c),o+Math.floor((day-o)/3));};   // the round of a cup day
+const cupFirstDay=(c,r)=>{const o=cupOne(c);return r<o?r:o+3*(r-o);};                                       // the first day of a round
+const cupTieR=c=>cupDayR(c,c.r);                                       // the round being played: r counts the cup's days, the games of a series too
 const cupRound=k=>k==='f'?'final':k[0]==='s'?'semi-final':k[0]==='q'?'quarter-final':'last 16';
 const cupTitle=(no,at)=>leagueName(no,at).replace(' League',' Cup');
 const lastPlace=d=>{const l=d.last||{};return {place:l.place,of:l.of,div:l.div};};   // the place in the table does not change with a cup match
 // The cup days, from the league's first match `at`: Mondays, counted from the first Monday after that match (Harry, 21 Dec 2026: the cup
-// starts with the league). The final, first to two wins, is on the 7th and 8th Monday and, at 1-1, the 9th, so it is over a full week
-// before the play-offs. The rounds before it are one match each, every second Monday: with sixteen teams the last 16 on Monday 1, the
-// quarter-finals on Monday 3, the semi-finals on Monday 5; eight teams start with the quarter-finals. Null if it would not end before the play-offs.
+// starts with the league). The last 16 is on Monday 1 and the quarter-finals on Monday 3, one match each. The semi-finals, first to two
+// wins, are on Mondays 4 and 5 and, at 1-1, 6; the final on Mondays 7 and 8 and, at 1-1, 9, so it is over a full week before the
+// play-offs. Eight teams start with the quarter-finals. Null if it would not end before the play-offs.
 function cupDays(lg,at,rounds){const P=poLen(lg);if(!P)return null;
   let m=at;do{m+=DAY_MS;}while(new Date(m).getUTCDay()!==1);
   const M=i=>m+7*(i-1)*DAY_MS,days=[];
-  for(let r=0;r<rounds-1;r++)days.push(M(1+2*(r+4-rounds)));
-  days.push(M(7),M(8),M(9));
+  if(rounds>3)days.push(M(1));
+  days.push(M(3),M(4),M(5),M(6),M(7),M(8),M(9));
   let e=at;for(let k=1;k<=P.reg;k++)e=nextMatchTime(e,lg.no);   // the first play-off match
   return days[days.length-1]<e?days:null;}
 // eight of Division 1 and eight of Division 2 from two lists in table order. If one is short the other fills its places; with
@@ -2183,8 +2188,8 @@ function cupLine(c,id){if(!c||!c.teams||!c.teams[id])return null;const my=c.ties
 const cupLogAdd=(t,c)=>{const x=cupLine(c,t.id);if(x)t.data.cupLog=[...(t.data.cupLog||[]).filter(y=>y.league!==x.league),x].slice(-40);};
 // what the page shows: the kept lines, and the last cup's if it was played before they were kept
 function cupLog(d,id,lg){const l=d.cupLog||[],x=cupLine(lg.final&&lg.final.cup,id);return x&&!l.some(y=>y.league===x.league)?[...l,x]:l;}
-// the final is a series: which game this is and the wins so far (a: the team whose wins `wa` are). Nothing for the other rounds
-const cupGame=(c,t)=>t.k==='f'?{g:(t.g||[]).length,wa:t.sa||0,wb:t.sb||0,a:t.a}:{};
+// a semi-final or the final is a series: which game this is and the wins so far (a: the team whose wins `wa` are). Nothing for the other rounds
+const cupGame=(c,t)=>t.r>=cupOne(c)?{g:(t.g||[]).length,wa:t.sa||0,wb:t.sb||0,a:t.a}:{};
 // this team's cup match, if the next match day is a cup Monday, its tie is not decided and both teams are still in the league
 async function cupNow(store,lg,row){
   if(!cupToday(lg)||row.league_no!==lg.no)return null;const c=cupState(lg),t=c.ties.find(t=>t.r===cupTieR(c)&&t.w===undefined&&(t.a===row.id||t.b===row.id));
@@ -2210,7 +2215,7 @@ async function runCupday(store,now){
   for(const t of played)cupLogAdd(t,c);
   const now2=c.ties.filter(t=>t.r===r),next=c.ties.filter(t=>t.r===r+1),over=now2.every(t=>t.w!==undefined);
   if(over){next.forEach((t,j)=>{t.a=now2[2*j].w||null;t.b=now2[2*j+1].w||null;});if(!next.length)c.win=now2[0].w||null;}
-  c.r=!next.length&&over?c.at.length:day+1;   // a final won in two games leaves its third Monday free
+  c.r=!over?day+1:next.length?cupFirstDay(c,r+1):c.at.length;   // a round of series won in two games each leaves its third Monday free
   lg.final={...lg.final,cup:c};lg.busy_until=null;
   await store.commit({league:lg,teams:played,matches,reset:false});
   await notifyResults(store,played,lg.no,lg.match_no-1);
@@ -2522,7 +2527,7 @@ async function makeView(store,row,lg,now,extra){
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined}:null,po:pv.info,cup:cupView(lg,groups),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,...(ct.g===undefined?{}:{g:ct.g,wa:ct.wa,wb:ct.wb,a:ct.a}),name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
     me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
-      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
+      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no+':'+ct.k[0]:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
       rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,
@@ -2734,7 +2739,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
     if(out)return {error:'Your team is not in the league yet.'};
     if(req.i===null||req.i===undefined){d.trash=null;dirty=true;}
     else{if(!Number.isInteger(req.i)||!TRASH[req.i])return {error:'bad line'};const ct=await cupNow(store,lg,row);if(!ct&&!row.next_opp)return {error:'No opponent yet.'};
-      if(CFG.TRASH_LIMIT==='week'&&ct&&ct.g!==undefined){if(d.trashCup===lg.no)return {error:'You have used your trash talk in this final: one for all its games.'};}
+      if(CFG.TRASH_LIMIT==='week'&&ct&&ct.g!==undefined){if(d.trashCup===lg.no+':'+ct.k[0])return {error:'You have used your trash talk in this '+cupRound(ct.k)+': one for all its games.'};}
       else if(CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)){const key=await trashKey(store,lg,row.id),u=d.trashUsed;
         if(u&&u.lg===lg.no&&u.key===key)return {error:key[0]==='p'?'You have used your trash talk in this series: one per play-off series.':'You have used your trash talk this week: one a week.'};}
       d.trash={league:lg.no,match:ct?ct.no:lg.match_no,opp:ct?ct.opp.id:row.next_opp,i:req.i,v:3};dirty=true;}   // v:3 = an index into the three lines of 25 Nov 2026
