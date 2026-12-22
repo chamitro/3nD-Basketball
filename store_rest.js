@@ -41,6 +41,10 @@ function restStore(base,keys,prefix){
     pairMatches:async(x,y)=>{const X=encodeURIComponent(x),Y=encodeURIComponent(y),w='or=(and(a.eq.'+X+',b.eq.'+Y+'),and(a.eq.'+Y+',b.eq.'+X+'))&order=id.desc&limit=200&select=id,league_no,match_no,a,b,a_name,b_name,score_a,score_b,rule,';
       const [now,old]=await Promise.all([q('b3_matches?'+w+'cup:detail->cup,po:detail->po,lname:detail->>lname'),q('b3_scores?'+w+'cup,po,lname').catch(()=>[])]);
       const seen=new Set((now||[]).map(m=>m.id));return [...(now||[]),...(old||[]).filter(m=>!seen.has(m.id))].sort((a,b)=>b.id-a.id);},
+    // every match a team has played, in all leagues, as score lines (the derbies, 22 Dec 2026): read once for a team
+    teamScores:async id=>{const X=encodeURIComponent(id),w='or=(a.eq.'+X+',b.eq.'+X+')&order=id.desc&limit=1000&select=id,a,b,score_a,score_b';
+      const [now,old]=await Promise.all([q('b3_matches?'+w),q('b3_scores?'+w).catch(()=>[])]);
+      const seen=new Set((now||[]).map(m=>m.id));return [...(now||[]),...(old||[]).filter(m=>!seen.has(m.id))];},
     roundNear:(L,M,dir)=>one('b3_matches?match_no=lt.900&select=league_no,match_no'+(L===null?'':'&or=(league_no.'+(dir<0?'lt':'gt')+'.'+(+L)+',and(league_no.eq.'+(+L)+',match_no.'+(dir<0?'lt':'gt')+'.'+(+M)+'))')
       +'&order=league_no.'+(dir<0?'desc':'asc')+',match_no.'+(dir<0?'desc':'asc')+'&limit=1'),
     insertTeam:async row=>(await q('b3_teams?select='+TEAM,{method:'POST',prefer:'return=representation',body:row}))[0],

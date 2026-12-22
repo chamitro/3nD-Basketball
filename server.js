@@ -20,6 +20,9 @@ const CFG={
   IDLE_DAYS:0,            // 0: an absent manager's team keeps playing with its last line-up and plan until the league ends (Harry, 13 Nov 2026); before, 21 days of silence left a team out until its manager returned
   DB_LIMIT_MB:500,        // the room the free Supabase plan gives the database; `ping` reports how much is used
   HALL_SIZE:50,           // how many teams the all-time list of league winners shows
+  // A derby (Harry, 22 Dec 2026): two teams that have met at least DERBY_MIN times in all leagues (league, play-off and cup matches) and
+  // whose wins are no more than DERBY_GAP apart. A mark in the fixtures and on the pages; it changes nothing in a match.
+  DERBY_MIN:4,DERBY_GAP:1,
   HOUSE_NAME:'The House Team',
   LEAGUE_START:{2:Date.UTC(2026,11,11,18,0)},
   // A week's break between leagues (Harry, 10 Dec 2026: with divisions a manager who enters late loses the division, and there were only
@@ -267,7 +270,11 @@ function leadCard(prev,no,X,players,g){const same=prev&&prev.lg===no,c={lg:no,p:
   if(g){c.f=(c.f+(g.won?'W':'L')).slice(-5);
     for(const p of players){const z=X.st[p.id];if(!z||!(z.min>0))continue;const st=(z.dg||0)-(z.da||0);
       if(!c.r.pts||(z.pts||0)>c.r.pts[0])c.r.pts=[z.pts||0,p.n,g.opp,g.m];if(!c.r.stops||st>c.r.stops[0])c.r.stops=[st,p.n,g.opp,g.m];}
-    if(g.won&&(!c.r.win||g.us-g.them>c.r.win[0]))c.r.win=[g.us-g.them,g.us,g.them,g.opp,g.m];}
+    if(g.won&&(!c.r.win||g.us-g.them>c.r.win[0]))c.r.win=[g.us-g.them,g.us,g.them,g.opp,g.m];
+    // the longest run of wins in the regular season (the hall of fame, 22 Dec 2026): `s` the run now; before it was kept, the wins at the end of the form
+    const s0=same&&prev.s!==undefined?prev.s:same&&prev.f?prev.f.length-prev.f.replace(/W+$/,'').length:0;c.s=g.won?s0+1:0;
+    if(c.s>1&&(!c.r.run||c.s>c.r.run[0]))c.r.run=[c.s,g.m];}
+  else if(same&&prev.s!==undefined)c.s=prev.s;
   for(const p of players){const z=X.st[p.id];if(!z||!(z.min>0))continue;const o=c.p[p.id]||[p.n,0,0,0,0,0,0];
     c.p[p.id]=[p.n,o[1]+1,o[2]+(z.pts||0),o[3]+((z.dg||0)-(z.da||0)),o[4]+(z.stl||0),o[5]+(z.reb||0),o[6]+(z.dg||0)];}
   const ids=new Set(players.map(p=>String(p.id)));for(const id of Object.keys(c.p))if(!ids.has(String(id)))delete c.p[id];
@@ -281,7 +288,7 @@ function leadersOf(tbl,no){const all=[];
   for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)continue;
     for(const [id,v] of Object.entries(ld.p||{}))all.push({id:+id,n:v[0],team:t.name,tid:t.id,kit:kitOf(t.pub.kit,t.name),g:v[1],pts:v[2],stops:v[3],stl:v[4],reb:v[5],gd:v[6]});}
   const recs={};for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no||!ld.r)continue;
-    for(const k of ['pts','stops','win']){const v=ld.r[k];if(v&&(!recs[k]||v[0]>recs[k].v[0]||(v[0]===recs[k].v[0]&&v[v.length-1]<recs[k].v[recs[k].v.length-1])))recs[k]={v,team:t.name,tid:t.id};}}
+    for(const k of ['pts','stops','win','run']){const v=ld.r[k];if(v&&(!recs[k]||v[0]>recs[k].v[0]||(v[0]===recs[k].v[0]&&v[v.length-1]<recs[k].v[recs[k].v.length-1])))recs[k]={v,team:t.name,tid:t.id};}}
   if(!all.length)return null;const minG=Math.ceil(Math.max(...all.map(x=>x.g))/2),ok=all.filter(x=>x.g>=minG&&x.g>0);
   const r1=v=>Math.round(v*10)/10,top=(f,tie)=>[...ok].sort((a,b)=>f(b)-f(a)||tie(b)-tie(a)||(a.n<b.n?-1:1)).slice(0,10);
   return {minG,recs,scorers:top(x=>x.pts/x.g,x=>x.pts).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,pts:x.pts,ppg:r1(x.pts/x.g)})),
@@ -883,12 +890,43 @@ function playPair(A,B,C){
       // pub.sc: this team's league so far in numbers (one small record, updated after each match)
       X.pub={...X.pub,ls:mine.sheet,lw:won,st:mine.st,ball:mine.ball,sc:cup?X.pub.sc:seasonCard(X.pub.sc,lg.no,xs,ys,won),ld:X.is_house||pday>0||cup?X.pub.ld:leadCard(X.pub.ld,lg.no,xs,X.data.players,{won,us:xs.score,them:ys.score,opp:Y.name,m:lg.match_no}),rep:{league:lg.no,match:mno,opp:Y.name,us:xs.score,them:ys.score,rule,pros:reps.get(X).pros,cons:reps.get(X).cons,half,trash:sent?sent.line:null}};
       rec.detail[X===A?'a':'b']={kit:kitOf(X.pub.kit,X.name),sheet:mine.sheet,half,trash:sent?{line:sent.line,rattled:sent.rattled,fired:sent.fired}:null,lines,pros:reps.get(X).pros,cons:reps.get(X).cons,box:boxOf(xs)};
+      vsAdd(X,Y,won);   // the record against this opponent, in all leagues (the derbies)
     }
     if(!cup)for(const X of [A,B])if(!X.is_house&&X.data.last&&X.data.last.match===lg.match_no&&X.data.last.league===lg.no){
       const add=[...(wishLine.has(X.id)?[wishLine.get(X.id)]:[]),...(tradeOwn.get(X.id)||[])];if(add.length)X.data.last.lines=[...add,...X.data.last.lines];}
     if(A.is_house&&B.is_house){rec.detail.hh=true;delete rec.detail.a;delete rec.detail.b;}   // two computer teams: kept only so the draw knows who has met whom, shown nowhere
     matches.push(rec);
 }
+// ───────────────────────── the hall of fame and the derbies (Harry, 22 Dec 2026) ─────────────────────────
+// The hall of fame is kept with the league row, in lg.final.fame, and goes on from league to league:
+// {leagues:[{no,name,ch:[[team,division (0: before the divisions)]],cup:[winner,loser]|null}], recs:{pts,stops,win,run:{v,team,lg}}}
+// `recs`: the best of all leagues, each as the league's own record line (leadCard) with the team and the league's name.
+const fameBetter=(a,b)=>!b||a.v[0]>b.v[0];   // level: the older one stays
+function fameRecs(old,groups,no,name){const out={...(old||{})};
+  for(const g of groups){const L=leadersOf(g.tbl,no);if(!L)continue;for(const k of Object.keys(L.recs)){const x={v:L.recs[k].v,team:L.recs[k].team,lg:name};if(fameBetter(x,out[k]))out[k]=x;}}
+  return out;}
+// before the first league that ends with it: what is known from the teams' own histories (every title a team keeps)
+function fameSeed(teams,before){const by=new Map();
+  for(const t of teams)for(const x of (t.data&&t.data.history)||[])if(x.league<before&&wonIt(x,t.name)){const e=by.get(x.league)||{no:x.league,name:x.name||'League '+x.league,ch:[],cup:null};e.ch.push([x.as||t.name,x.div||0]);by.set(x.league,e);}
+  return {leagues:[...by.values()].sort((a,b)=>a.no-b.no).map(e=>({...e,ch:e.ch.sort((a,b)=>a[1]-b[1])})),recs:{}};}
+const fameCup=c=>{if(!c||!c.win||!c.teams[c.win])return null;const f=c.ties.find(t=>t.k==='f'),o=f&&c.teams[f.a===c.win?f.b:f.a];return [c.teams[c.win].n,o?o.n:null];};
+// the hall of fame as the page shows it now: the kept one, the cup of this league once it is won, and this league's records so far
+function fameView(lg,groups){const F=lg.final||{},kept=F.fame||{leagues:F.champion?[{no:F.no,name:F.name,ch:[[F.champion,0]],cup:null}]:[],recs:{}};
+  const c=cupState(lg),cw=fameCup(c),name=leagueName(lg.no,lg.next_match_at);
+  return {leagues:[...kept.leagues,...(cw?[{no:lg.no,name,ch:[],cup:cw,now:true}]:[])],recs:fameRecs(kept.recs,groups,lg.no,name)};}
+// the record of a team against every other team it has met, in all leagues: data.vs {opponent id:[won,lost]}. Filled once from the
+// kept matches and score lines (the same ones the head-to-head reads), then every match adds to it. pub.dby: the derbies among them
+const derbyIs=v=>!!v&&v[0]+v[1]>=CFG.DERBY_MIN&&Math.abs(v[0]-v[1])<=CFG.DERBY_GAP;
+const derbyPub=t=>{const d=Object.entries(t.data.vs||{}).filter(([,v])=>derbyIs(v)).map(([id,v])=>[id,v[0],v[1]]);t.pub={...t.pub,dby:d.length?d.slice(0,60):undefined};};
+function vsAdd(X,Y,won){if(X.is_house||Y.is_house||!X.data.vs)return;const v=X.data.vs[Y.id]||[0,0];X.data.vs={...X.data.vs,[Y.id]:[v[0]+(won?1:0),v[1]+(won?0:1)]};derbyPub(X);}
+async function vsFill(store,teams){const need=teams.filter(t=>!t.is_house&&!t.data.vs);if(!need.length||!store.teamScores)return;
+  for(let i=0;i<need.length;i+=8)await Promise.all(need.slice(i,i+8).map(async t=>{let ms;try{ms=await store.teamScores(t.id);}catch(e){return;}   // not read: tried again at the next match
+    const vs={};for(const m of ms||[]){if(m.score_a===m.score_b)continue;const mine=m.a===t.id,o=mine?m.b:m.a,won=mine?m.score_a>m.score_b:m.score_b>m.score_a;if(!o)continue;const v=vs[o]||(vs[o]=[0,0]);v[won?0:1]++;}
+    t.data.vs=vs;derbyPub(t);}));}
+// the derbies among the teams of a league, once each: {a,b (ids),an,bn (names),w,l (a's wins and losses against b)}
+function derbiesOf(rows){const by=new Map(rows.map(t=>[String(t.id),t])),out=[];
+  for(const t of rows)for(const [id,w,l] of (t.pub&&t.pub.dby)||[]){const o=by.get(String(id));if(o&&!o.is_house&&!t.is_house&&String(t.id)<String(id))out.push({a:t.id,b:o.id,an:t.name,bn:o.name,w,l});}
+  return out;}
 // ───────────────────────── the cup (Harry, 16 Dec 2026) ─────────────────────────
 // The state of the cup is kept with the league row, in lg.final.cup (saved in one go with the match days; no new table):
 // {lg, name, n (16 or 8), r (the cup day to play next, from 0), at:[a time for each cup day: one for the last 16 and for the quarter-finals, three each for the semi-finals and the final], teams:{id:{n,k,d,p}}, ties:[{k,r,a,b,sa,sb,w,wo}], win}
@@ -967,7 +1005,7 @@ async function runCupday(store,now){
   const c=cupState(lg),day=c.r,r=cupTieR(c),at=c.at[day],no=CUP_NO+day+1,played=[],matches=[];   // day: the cup's Monday; r: the round
   for(const t of c.ties.filter(t=>t.r===r&&t.w===undefined)){
     const get=async id=>{const x=id?await store.teamById(id):null;return x&&x.league_no===lg.no?x:null;},A=await get(t.a),B=await get(t.b);
-    if(A&&B){const gm=cupGame(c,t),job={k:t.k,r:day,...gm,no,at,name:c.name,rule:cupRule(lg.no,t.k,r,gm.g||0)};
+    if(A&&B){await vsFill(store,[A,B]);const gm=cupGame(c,t),job={k:t.k,r:day,...gm,no,at,name:c.name,rule:cupRule(lg.no,t.k,r,gm.g||0)};
       playPair(A,B,{lg,cups:null,pday:0,playedAt:at,matches,wishLine:new Map(),tradeOwn:new Map(),cup:job});
       const m=matches[matches.length-1];played.push(A,B);
       if(gm.g===undefined){t.sa=m.score_a;t.sb=m.score_b;t.rule=m.rule;t.w=m.score_a>m.score_b?A.id:B.id;}
@@ -1039,6 +1077,7 @@ async function runMatchday(store,lg,now){
     if(p.inj>0){wishLine.set(T.id,`${p.n} is injured, so his wish (${WISHES[w.k]}) is forgotten.`);continue;}
     if(wishGranted(T.data,w)){p.trust=clamp((p.trust||0)+1,-2,2);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you listened: he trusts you more.`);}
     else{p.mood=wishMood(p);p.trust=clamp((p.trust||0)-1,-2,2);wishLine.set(T.id,`${p.n} asked for ${WISHES[w.k]} and you did not listen: he is ${p.mood==='angry'?'fuming':p.mood==='nervous'?'anxious':'sulking'} and trusts you less.`);}}   // 21 Dec 2026 (Harry): an ignored wish costs a step of trust too, the mirror of a granted one
+  await vsFill(store,pairs.flat());   // once for a team: its record against every opponent so far
   for(const [A,B] of pairs)playPair(A,B,{lg,cups,pday,playedAt,matches,wishLine,tradeOwn});
   // a rest day: a bye, or a series already decided this week; the players get back what a match off gives
   for(const t of rows)if(t._rest){delete t._rest;for(const p of t.data.players){p.en=clamp(energyOf(p)+(ENERGY.REST+ENERGY.NIGHT)*ageRec(p),1,4);delete p.hurt;delete p.hurtWhen;if(p.inj>0){p.inj--;if(!p.inj){delete p.inj;p.en=Math.min(energyOf(p),INJ.back);}}}{const room=t.data.room;weekReset(t.data,false);t.data.room=room;}t.data.rested={league:lg.no,match:lg.match_no};}   // the team talk waits for the next match (14 Dec 2026: a rest day wiped it)
@@ -1148,7 +1187,10 @@ async function runMatchday(store,lg,now){
       t:(t.data.history||[]).filter(x=>wonIt(x,t.name)).slice(-30).map(x=>[x.name||'League '+x.league,x.div||0])}))   // `t`: which leagues, and in which division (0: before the divisions; Harry, 16 Dec 2026). `was`: the name before a rename, so a title won under it is recognised
       .sort((a,b)=>b.won-a.won||b.t.length-a.t.length||a.played-b.played||(a.name<b.name?-1:1)).slice(0,CFG.HALL_SIZE);
     const cupKept=lg.final&&lg.final.cup||undefined;   // the last cup stays readable until the next draw
-    lg.final={no:lg.no,name:endedName,cup:cupKept,champion:champ,top,fresh:redraft||undefined,table:groups.flatMap(g=>g.tbl.map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,...(divsNow?{dv:g.d,mv:moveOf(t.id)}:{})}))).slice(0,300),hall,
+    // the hall of fame goes on: this league's champions, its cup, and its records where they beat the best so far
+    const fame0=(lg.final&&lg.final.fame)||fameSeed(all,lg.no);
+    const fame={leagues:[...fame0.leagues.filter(e=>e.no!==lg.no),{no:lg.no,name:endedName,ch:groups.map(g=>[g.champ,divsNow?g.d:0]).filter(x=>x[0]),cup:fameCup(cupKept&&cupKept.lg===lg.no?cupKept:null)}].slice(-400),recs:fameRecs(fame0.recs,groups,lg.no,endedName)};
+    lg.final={no:lg.no,name:endedName,cup:cupKept,champion:champ,top,fresh:redraft||undefined,table:groups.flatMap(g=>g.tbl.map(t=>({id:t.id,name:t.name,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,...(divsNow?{dv:g.d,mv:moveOf(t.id)}:{})}))).slice(0,300),hall,fame,
       ...(divsNow?{divs:groups.map(g=>({d:g.d,n:g.tbl.length,champion:g.champ,top:g.top}))}:{})};   // the whole table (4 Dec 2026), each team openable while its matches are kept
     // Everyone goes back to zero, and nobody is in the next league yet: a team is in it once its manager enters it.
     // (league_no of a manager's team is the last league it entered; only the house team moves on by itself)
@@ -1288,7 +1330,7 @@ async function makeView(store,row,lg,now,extra){
         starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep?{...o.pub.rep,half:halfOut(o.pub.rep.half)}:null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
-    league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined}:null,po:pv.info,cup:cupView(lg,groups),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,...(ct.g===undefined?{}:{g:ct.g,wa:ct.wa,wb:ct.wb,a:ct.a}),name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
+    league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined,fame:undefined}:null,po:pv.info,cup:cupView(lg,groups),fame:fameView(lg,groups),derbies:derbiesOf(groups.flatMap(g=>g.tbl)),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,...(ct.g===undefined?{}:{g:ct.g,wa:ct.wa,wb:ct.wb,a:ct.a}),name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
     me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no+':'+ct.k[0]:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
       rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},

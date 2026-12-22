@@ -283,6 +283,7 @@
   .rd summary::-webkit-details-marker{display:none}
   .rd summary::before{content:'▸';font-size:14px}.rd[open] summary::before{content:'▾'}
   .h2h{border:3px solid var(--ink);border-radius:12px;padding:8px 10px;margin:0 0 10px;background:#fffdf5}
+  .dby{font-weight:900;color:#c2410c;white-space:nowrap}
   .h2h .h2t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800;margin-bottom:4px}
   .h2h .h2r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;padding:3px 0;border-top:2px dashed #e8dcc0}
   .h2h .scb{border:3px solid var(--ink);border-radius:10px;padding:0 8px;background:#eee;white-space:nowrap}
@@ -425,7 +426,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.22-1506"></script>
+<script src="engine.js?v=2026.12.22-1730"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -727,7 +728,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.22-1506';   // stamped by build.py
+const APP_VERSION='2026.12.22-1730';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1606,12 +1607,17 @@ function myWeekHtml(){const w=ONLINE&&V&&V.week;
     return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>The first week is drawn on ${drawWhen()}</b>, a day before the first match, for every team that has entered by then. Until then the opponent shown may change as managers enter; after it, a manager who enters plays the computer team's fixtures, or another newcomer, until the next Sunday draw.</div>`;}
   if(!w||!w.days||!w.days.length)return '';
   return `<div class="small" style="margin:8px 0 0;color:var(--ink)"><b>Your week:</b> ${[...cupWeek(w).filter(d=>d.mine).map(d=>({at:d.at,t:`${wkDay(d.at)} 🏅 <b>cup</b>${d.g===null?'':', game '+(d.g+1)+(d.maybe?' (if 1–1)':'')} v <b>${esc(d.mine)}</b>`})),...w.days.map(d=>({at:d.at,t:`${wkDay(d.at)} league ${d.opp?'v <b>'+esc(d.opp)+'</b>':'no match'}`}))].sort((a,b)=>a.at-b.at).map(x=>x.t).join(' · ')}. The whole week is drawn after each Sunday match; a new manager takes the computer team's place.</div>`;}
+// a derby (Harry, 22 Dec 2026): two teams that have met at least four times in all leagues, their wins no more than one apart.
+// derbyBy(x,y): by id or by name, x's wins and losses against y, or null
+const derbyBy=(x,y)=>{const d=ONLINE&&V&&V.league&&(V.league.derbies||[]).find(d=>(d.a===x||d.an===x)&&(d.b===y||d.bn===y)||(d.a===y||d.an===y)&&(d.b===x||d.bn===x));return d?(d.a===x||d.an===x?[d.w,d.l]:[d.l,d.w]):null;};
+const derbyMark=(x,y)=>derbyBy(x,y)?' <span class="dby" title="A derby">🔥</span>':'';
+const derbyMine=o=>{const d=S.me&&derbyBy(S.me.id,o);return d?` <span class="dby">🔥 Derby · ${d[0]}–${d[1]}</span>`:'';};
 function weekHtml(see){const dw=see&&V&&(V.divs||[]).find(x=>x.d===see),w=ONLINE&&V&&(see?dw&&dw.week:V.week);if(!w||!w.days||!w.days.length)return '';
   // the manager's own match stands first and is lit up (10 Dec 2026: it was lost among the others); a tap on the opponent opens their squad, the computer team's too
   const me=S.me.name,op=V.opp||{},tb=V.table||[],chip=k=>k?kitChip(k):'';
   const mineOf=d=>{if(see||!d.opp)return '';const t=tb.find(t=>d.oid?t.id===d.oid:t.name===d.opp),id=d.oid||(t?t.id:op.house&&/^the computer team$/i.test(d.opp)?op.id:null),kit=t?kitOf(t.kit,t.name):id&&id===op.id?op.kit:null;
     return `<div class="fxme"><span class="fxn">${chip(KIT())}<b>${esc(me)}</b></span><span>v</span>${id?`<button type="button" class="fxn fxo" data-opp="${id}" data-nm="${esc(d.opp)}">${chip(kit)}<b>${esc(d.opp)}</b></button>`:`<span class="fxn"><b>${esc(d.opp)}</b></span>`}</div>`;};
-  return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures${V.divs&&V.divs.length>1?' · Division '+(see||V.div):''}</h3>${[...(see?[]:cupWeek(w).map(d=>({at:d.at,h:cupWeekHtml(d)}))),...w.days.map(d=>({at:d.at,h:`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">League · match ${d.m}</span>${mineOf(d)}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.pairs.filter(p=>!p.includes(me)).map(p=>`<span class="fxp">${esc(p[0])} v ${esc(p[1])}</span>`).join(' · ')}</div></div>`}))].sort((a,b)=>a.at-b.at).map(x=>x.h).join('')}<div class="small">Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
+  return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures${V.divs&&V.divs.length>1?' · Division '+(see||V.div):''}</h3>${[...(see?[]:cupWeek(w).map(d=>({at:d.at,h:cupWeekHtml(d)}))),...w.days.map(d=>({at:d.at,h:`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">League · match ${d.m}${see||!d.opp?'':derbyMine(d.oid||d.opp)}</span>${mineOf(d)}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.pairs.filter(p=>!p.includes(me)).map(p=>`<span class="fxp">${esc(p[0])} v ${esc(p[1])}${derbyMark(p[0],p[1])}</span>`).join(' · ')}</div></div>`}))].sort((a,b)=>a.at-b.at).map(x=>x.h).join('')}<div class="small">${(V.league.derbies||[]).length?'🔥 A derby: the two teams have met at least four times and their wins are level or one apart. ':''}Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
 function poHtml(){
   const po=poInfo();if(!po)return '';
   if(!po.cups){if(S.sunday<=po.reg-9)return '';
@@ -1774,7 +1780,7 @@ function renderPlan(){
   {const myW=(ONLINE&&V&&V.me&&V.me.capW)||CAP_WINDOW,sv=squadValue(S.me.players);$('capNote').innerHTML=`Squad value <b>${money(sv)}</b>. Window cap <b>${money(myW)}</b>${BASEW()<CAP_WINDOW?' (your division\'s budget '+money(BASEW())+(myW>BASEW()?', plus '+money(myW-BASEW())+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):')'):myW>CAP_WINDOW?' ('+money(myW-CAP_WINDOW)+(S.me.mid?' extra: your team is in the lower half of the table)':' extra for finishing in the lower half)'):''}: ${sv>myW?'over it by '+money(sv-myW)+', so your next change must shed value':'room for '+money(myW-sv)+' at the next change'}.`;}
   $('subNote').innerHTML=(sn.length?`Substitutes: <b>${sn.join('</b> and <b>')}</b>. They come on when a starter tires, if they are worth more on the court than the tired starter.`:'No substitutes. Your starters play the whole game and will tire. Pick up to two.')+(idle.length?` <span style="color:var(--soft)">Not playing: ${idle.join(', ')}.</span>`:'');
   const op=nextOpp();if(!op)$('oppNote').innerHTML='';if(op){const ov=oppView(op);
-    $('oppNote').innerHTML=`${DAY()}'s opponent${preDraw()?', for now':''}: ${ONLINE&&op.id?`<button type="button" id="oppTap" class="opptap">${kitChip(op.kit)}<span>${esc(op.name)}</span><i>see their players ›</i></button>`:`<b>${op.name}</b>`} (${op.house?(/\d$/.test(op.name)?'a computer team: they fill Division '+V.div+' until more managers join':'the computer team, here because the number of managers is odd'):cupNowOf()?cupWho(op.id):ord(placeOf(op))}). Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
+    $('oppNote').innerHTML=`${DAY()}'s opponent${preDraw()?', for now':''}: ${ONLINE&&op.id?`<button type="button" id="oppTap" class="opptap">${kitChip(op.kit)}<span>${esc(op.name)}</span><i>see their players ›</i></button>`:`<b>${op.name}</b>`} (${op.house?(/\d$/.test(op.name)?'a computer team: they fill Division '+V.div+' until more managers join':'the computer team, here because the number of managers is odd'):cupNowOf()?cupWho(op.id):ord(placeOf(op))})${(d=>d?` <b>🔥 A derby:</b> you have met ${d[0]+d[1]} times, ${d[0]}–${d[1]}`:'')(ONLINE&&op.id&&!op.house&&derbyBy(S.me.id,op.id))}. Their best three: ${profile(op)}. Their star is <b>${ov.star.n}</b> (attack ${Math.round(ov.star.sh)} of 4).${ov.last?' Last time they played <b>'+sheetWords(ov.last)+'</b>.':' Nobody has seen them play yet.'}`
       +myWeekHtml()+(ONLINE&&op.sc&&op.sc.n>=2?leagueSoFarHtml(op.sc):'')
       +(ONLINE&&op.rep&&((op.rep.pros||[]).length||(op.rep.cons||[]).length)?`<div class="rdt" style="margin-top:8px;font-weight:600"><b>Their last match:</b> ${op.rep.us>op.rep.them?'beat':'lost to'} ${esc(op.rep.opp)} ${op.rep.us}–${op.rep.them}.${halfWords(op.rep.half)}${repLines(op.rep)}<div class="small" style="margin-top:4px">All match reports are in the Table tab.</div></div>`:'');}
   if($('oppTap'))$('oppTap').onclick=()=>scoutOpp(op);
@@ -1846,7 +1852,7 @@ function renderHelp(){
 <li><b>The marks:</b> a teal mark is a play-off place, ▼ a place that goes down a division if the regular season ended now, ▲ a team that goes up.</li>
 <li><b>Level on PCT?</b> First the matches between the teams, then wins, then the difference between points scored and conceded, then points scored.</li>
 <li>Only regular-season matches count in it: no cup, no play-offs.</li></ul>
-<details class="more"><summary>League leaders and records</summary><ul><li><b>Leaders</b> (Table tab, under the table), <b>each division its own</b>: the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li></ul></details>
+<details class="more"><summary>League leaders, records, the hall of fame and derbies</summary><ul><li><b>Leaders</b> (Table tab, under the table), <b>each division its own</b>: the top ten <b>scorers</b> (points a game) and the top ten <b>defenders</b> (stops, the shots a player guarded that missed, plus steals, a game) of the regular season, from every match's box score. A player needs at least half the games of the busiest player to be listed; a player who leaves the squad leaves the list; the computer team is not in it. Under them, <b>League records</b>: the most points and the most stops by one player in one match, and the biggest win, of the regular season so far (the first to set a record keeps it until someone beats it). They are numbers only: they change nothing in a match.</li><li><b>Hall of fame</b> (Table tab, at the bottom): the champions of every league and division and the winner of every cup, league by league; every team's titles; and the <b>records of all leagues</b>: most points and most stops by a player in one match, the biggest win and the longest run of wins, of regular-season matches in any division. The records are kept since the Winter League 2026/27 and each stands until it is beaten.</li><li><b>🔥 A derby:</b> two teams that have met <b>at least four times</b> in all leagues (league, play-off and cup matches) and whose wins are <b>level or one apart</b>, for example 2–2 or 3–2. The mark stands in the week's fixtures, above your opponent in the locker room and on the head-to-head of a team's page. It is a label only: it changes nothing in a match, and it goes when one team gets two wins ahead.</li></ul></details>
   </div></details>
   <details class="hs" id="h-divisions"><summary><i>3</i><span><b>Divisions</b><small>Division 1, Division 2 and so on. Each league four go up and four go down.</small></span></summary><div class="hb">
 <p>The league is split into divisions. Each has its own fixtures, table, leaders, play-offs and champion. All play on the same days, under the same rule of the week.</p>
@@ -2234,7 +2240,7 @@ function drawFlags(g,cs,N,t){
 function h2hHtml(tv){const x=tv.h2h;if(!x||!S.me)return '';
   const nm=(n,was)=>esc(n)+(was&&was.length?` <span class="small" style="margin:0">(previously ${esc(was.join(', '))})</span>`:'');
   if(!x.list.length)return `<div class="lab" style="margin:10px 0 6px">Head-to-head</div><div class="small" style="margin:0 0 8px">${nm(S.me.name)} vs ${nm(tv.name)}: you have not met yet.</div>`;
-  return `<div class="lab" style="margin:10px 0 6px">Head-to-head</div><div class="h2h"><div class="h2t"><span>${nm(S.me.name,x.myWas)} vs ${nm(tv.name,x.was)}</span><span class="scb">${x.w}–${x.l}</span></div>${x.list.map(m=>`<div class="h2r"><span class="scb ${m.us>m.them?'w':'l'}">${m.us}–${m.them}</span><span>${m.us>m.them?'won':'lost'} · ${esc(m.lname)} · ${m.cup?'🏅 cup, '+cupRn(m.cup):(m.po?'play-offs, ':'')+'match '+m.match}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule)?ruleOf(m.rule).txt:m.rule||'')}</span></div>`).join('')}<div class="small" style="margin:6px 0 0">Every match between the two teams, in all leagues: league, play-off and cup matches. The big score is your wins and your losses.</div></div>`;}
+  return `<div class="lab" style="margin:10px 0 6px">Head-to-head</div><div class="h2h"><div class="h2t"><span>${nm(S.me.name,x.myWas)} vs ${nm(tv.name,x.was)}</span><span class="scb">${x.w}–${x.l}</span>${derbyBy(S.me.id,tv.id)?'<span class="dby">🔥 Derby</span>':''}</div>${x.list.map(m=>`<div class="h2r"><span class="scb ${m.us>m.them?'w':'l'}">${m.us}–${m.them}</span><span>${m.us>m.them?'won':'lost'} · ${esc(m.lname)} · ${m.cup?'🏅 cup, '+cupRn(m.cup):(m.po?'play-offs, ':'')+'match '+m.match}</span><span class="small" style="margin:0">${esc(ruleOf(m.rule)?ruleOf(m.rule).txt:m.rule||'')}</span></div>`).join('')}<div class="small" style="margin:6px 0 0">Every match between the two teams, in all leagues: league, play-off and cup matches. The big score is your wins and your losses.</div></div>`;}
 function teamSeasonHtml(){
   if(!TV)return '';
   if(TV.wait)return `<div class="card" style="margin-bottom:16px"><h3>${esc(TV.wait)}</h3><div class="small" style="margin:0">Looking at their players…</div></div>`;
@@ -2344,21 +2350,39 @@ function hallHtml(){
   if(!ONLINE||!V)return '';
   const hall=((V.league.final&&V.league.final.hall)||[]).filter(t=>t.won>0||(t.t||[]).length);   // only teams that have won a league (Harry, 23 Nov 2026), a lower division too (16 Dec 2026)
   const F=V.league.final||{},titles=t=>t.t?t.t.map(([name,div])=>({name,div})):F.champion===t.name&&t.won===1?[{name:F.name,div:0}]:null;   // a list from before 16 Dec 2026 does not say which leagues: the last one's champion is known
-  let h=`<div class="card" style="margin-top:16px"><h3>Leagues won · all teams</h3>`;
-  if(!hall.length)return h+`<div class="small" style="margin:0">No league has been won yet. When one ends, its champion is listed here.</div></div>`;
-  h+=`<table><tr><th>#</th><th>team</th><th>won</th><th class="n">leagues played</th></tr>`;
-  hall.forEach((t,i)=>{h+=`<tr class="${t.id===S.me.id?'me':''}"><td>${i+1}</td><td>${esc(t.name)}${t.was?` <span class="small" style="margin:0">(formerly ${esc(t.was)})</span>`:''}</td><td>${titles(t)?titles(t).map(c=>`<div>${c.div>1?'🥈':'🏆'} <b>${esc(c.name)}</b>${c.div?' · Division '+c.div:''}</div>`).join(''):`<b>${t.won}</b>`}</td><td class="n">${t.played}</td></tr>`;});
-  return h+`</table><div class="small">🏆 the champion of a league (since the Winter League 2026/27: the winner of Division 1). 🥈 the winner of a lower division. Written when a league ends; a team keeps its record from league to league.</div></div>`;
+  // the hall of fame (Harry, 22 Dec 2026): the champions of every league and cup, the titles by team, the records of all leagues
+  const fame=V.league.fame||{leagues:[],recs:{}},lgs=[...fame.leagues].reverse(),R=fame.recs||{},me=S.me?S.me.name:null,mine=n=>n===me?' class="me"':'';
+  let h=`<div class="card" style="margin-top:16px"><h3>🏛️ Hall of fame</h3>`;
+  if(!hall.length&&!lgs.length)return h+`<div class="small" style="margin:0">No league has been won yet. When one ends, its champion is listed here.</div></div>`;
+  if(lgs.length){h+=`<div class="lab" style="margin:4px 0 4px">Champions, league by league</div><table>`;
+    for(const e of lgs){const rows=[...e.ch.map(([n,d])=>[d>1?'🥈':'🏆',n,d?'Division '+d:'']),...(e.cup?[['🏅',e.cup[0],'cup'+(e.cup[1]?', final against '+e.cup[1]:'')]]:[])];
+      rows.forEach((r,i)=>{h+=`<tr${mine(r[1])}><td>${i?'':'<b>'+esc(e.name)+'</b>'+(e.now?' <span class="small" style="margin:0">(being played)</span>':'')}</td><td>${r[0]} <b>${esc(r[1])}</b>${r[2]?` <span class="small" style="margin:0">${esc(r[2])}</span>`:''}</td></tr>`;});}
+    h+=`</table>`;}
+  // titles by team: the leagues a team has won, and its cups (by its name then, or the one before a rename)
+  const cupsOfT=t=>lgs.filter(e=>e.cup&&(e.cup[0]===t.name||t.was&&e.cup[0]===t.was)).map(e=>e.name.replace(' League',' Cup')),seen=new Set(hall.flatMap(t=>[t.name,t.was]));
+  const only=[...new Set(lgs.filter(e=>e.cup&&!seen.has(e.cup[0])).map(e=>e.cup[0]))].map(n=>({name:n,cupOnly:true}));
+  if(hall.length||only.length){h+=`<div class="lab" style="margin:12px 0 4px">Titles by team</div><table><tr><th>#</th><th>team</th><th>won</th><th class="n">leagues played</th></tr>`;
+    [...hall,...only].forEach((t,i)=>{const cs=t.cupOnly?lgs.filter(e=>e.cup&&e.cup[0]===t.name).map(e=>e.name.replace(' League',' Cup')):cupsOfT(t),ts=t.cupOnly?[]:titles(t);
+      h+=`<tr class="${t.id&&t.id===S.me.id||t.name===me?'me':''}"><td>${i+1}</td><td>${esc(t.name)}${t.was?` <span class="small" style="margin:0">(formerly ${esc(t.was)})</span>`:''}</td><td>${ts?ts.map(c=>`<div>${c.div>1?'🥈':'🏆'} <b>${esc(c.name)}</b>${c.div?' · Division '+c.div:''}</div>`).join(''):`<b>${t.won}</b>`}${cs.map(c=>`<div>🏅 <b>${esc(c)}</b></div>`).join('')}</td><td class="n">${t.cupOnly?'':t.played}</td></tr>`;});
+    h+=`</table>`;}
+  if(R.pts||R.stops||R.win||R.run){const row=(lab,x,txt)=>x?`<tr${mine(x.team)}><td>${lab}</td><td><b>${txt}</b><div class="small" style="margin:2px 0 0">${esc(x.lg)}</div></td></tr>`:'';
+    h+=`<div class="lab" style="margin:12px 0 4px">Records of all leagues</div><table>
+    ${row('Most points in a match',R.pts,R.pts&&`${R.pts.v[0]}: ${esc(R.pts.v[1])} (${esc(R.pts.team)}) against ${esc(R.pts.v[2])}, match ${R.pts.v[3]}`)}
+    ${row('Most stops in a match',R.stops,R.stops&&`${R.stops.v[0]}: ${esc(R.stops.v[1])} (${esc(R.stops.team)}) against ${esc(R.stops.v[2])}, match ${R.stops.v[3]}`)}
+    ${row('Biggest win',R.win,R.win&&`by ${R.win.v[0]}: ${esc(R.win.team)} ${R.win.v[1]}–${R.win.v[2]} ${esc(R.win.v[3])}, match ${R.win.v[4]}`)}
+    ${row('Longest run of wins',R.run,R.run&&`${R.run.v[0]} in a row: ${esc(R.run.team)}, up to match ${R.run.v[1]}`)}</table>`;}
+  return h+`<div class="small">🏆 the champion of a league (since the Winter League 2026/27: the winner of Division 1). 🥈 the winner of a lower division. 🏅 the cup. The records are of regular-season matches in every division, kept since the Winter League 2026/27; a record stands until it is beaten. A team keeps its titles from league to league.</div></div>`;
 }
 // form (7 Dec 2026): the last five regular-season results, a green dot a win, a red one a loss, newest on the right
 const formDots=f=>f?[...f].map(c=>`<i class="${c==='W'?'fw':'fl'}" title="${c==='W'?'won':'lost'}"></i>`).join(''):'<span class="small" style="margin:0">–</span>';
 // league leaders (7 Dec 2026): the top ten scorers and defenders of the regular season, from every match's box score
-function recordsHtml(R,me,dn){if(!R||!(R.pts||R.stops||R.win))return '';const row=(lab,x,txt)=>x?`<tr class="${x.tid===me?'me':''}"><td>${lab}</td><td><b>${txt}</b></td></tr>`:'';
+function recordsHtml(R,me,dn){if(!R||!(R.pts||R.stops||R.win||R.run))return '';const row=(lab,x,txt)=>x?`<tr class="${x.tid===me?'me':''}"><td>${lab}</td><td><b>${txt}</b></td></tr>`:'';
   return `<div class="card" style="margin-top:14px"><h3>${dn} records (one match)</h3><table>
     ${row('Most points',R.pts,R.pts&&`${R.pts.v[0]}: ${esc(R.pts.v[1])} (${esc(R.pts.team)}) against ${esc(R.pts.v[2])}, match ${R.pts.v[3]}`)}
     ${row('Most stops',R.stops,R.stops&&`${R.stops.v[0]}: ${esc(R.stops.v[1])} (${esc(R.stops.team)}) against ${esc(R.stops.v[2])}, match ${R.stops.v[3]}`)}
     ${row('Biggest win',R.win,R.win&&`by ${R.win.v[0]}: ${esc(R.win.team)} ${R.win.v[1]}–${R.win.v[2]} ${esc(R.win.v[3])}, match ${R.win.v[4]}`)}
-  </table><div class="small">The best single games of the regular season so far. The first to set a record keeps it until someone beats it.</div></div>`;}
+    ${row('Longest run of wins',R.run,R.run&&`${R.run.v[0]} in a row: ${esc(R.run.team)}, up to match ${R.run.v[1]}`)}
+  </table><div class="small">The best single games and the longest run of wins of the regular season so far. The first to set a record keeps it until someone beats it.</div></div>`;}
 function leadersHtml(see){const dv=see&&V&&(V.divs||[]).find(x=>x.d===see),L=ONLINE&&V&&(dv?dv.leaders:V.leaders),dn=V&&V.div?'Division '+(see||V.div):'League';if(!L||(!L.scorers.length&&!L.defenders.length))return '';const me=S.me?S.me.id:null;
   const who=x=>`<td><b>${esc(x.n)}</b><div class="small" style="margin:2px 0 0">${kitChip(x.kit)}<span class="tlink" data-team="${x.tid}">${esc(x.team)}</span></div></td>`;
   const sc=L.scorers.map((x,i)=>`<tr class="${x.tid===me?'me':''}"><td>${i+1}</td>${who(x)}<td class="n">${x.g}</td><td class="n">${x.pts}</td><td class="n"><b>${x.ppg.toFixed(1)}</b></td></tr>`).join('');
@@ -2390,8 +2414,8 @@ function cupWeek(w){const c=cupInfo(),st=c&&c.state;if(!st||st.win||st.r>=st.at.
     out.push({at:st.at[d],k:ties[0].k,g:cupFin(st,ties[0])?d-cupD0(st,r):null,maybe:cupFin(st,ties[0])&&d-cupD0(st,r)===2&&d>st.r,ties,mine:my?st.teams[my.a===S.me.id?my.b:my.a].n:null});}
   return out;}
 // one cup day in the week's fixtures
-function cupWeekHtml(d){const c=cupInfo(),st=c.state,pair=t=>`${esc(st.teams[t.a].n)} v ${esc(st.teams[t.b].n)}${(t.g||[]).length?' <span class="small" style="margin:0">('+(t.sa||0)+'–'+(t.sb||0)+' in games)</span>':''}`,my=S.me&&d.ties.find(t=>t.a===S.me.id||t.b===S.me.id);
-  return `<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">🏅 Cup · ${CUP_R(d.k)}${d.g===null?'':', game '+(d.g+1)+(d.maybe?', only if it is 1–1':'')}</span>${my?`<div class="fxme"><span class="fxn">${kitChip(KIT())}<b>${esc(S.me.name)}</b></span><span>v</span><span class="fxn">${kitChip(st.teams[my.a===S.me.id?my.b:my.a].k)}<b>${esc(d.mine)}</b></span></div>`:''}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.ties.filter(t=>t!==my).map(t=>`<span class="fxp">${pair(t)}</span>`).join(' · ')}</div></div>`;}
+function cupWeekHtml(d){const c=cupInfo(),st=c.state,pair=t=>`${esc(st.teams[t.a].n)} v ${esc(st.teams[t.b].n)}${derbyMark(t.a,t.b)}${(t.g||[]).length?' <span class="small" style="margin:0">('+(t.sa||0)+'–'+(t.sb||0)+' in games)</span>':''}`,my=S.me&&d.ties.find(t=>t.a===S.me.id||t.b===S.me.id);
+  return `<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">🏅 Cup · ${CUP_R(d.k)}${d.g===null?'':', game '+(d.g+1)+(d.maybe?', only if it is 1–1':'')}${my?derbyMine(my.a===S.me.id?my.b:my.a):''}</span>${my?`<div class="fxme"><span class="fxn">${kitChip(KIT())}<b>${esc(S.me.name)}</b></span><span>v</span><span class="fxn">${kitChip(st.teams[my.a===S.me.id?my.b:my.a].k)}<b>${esc(d.mine)}</b></span></div>`:''}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.ties.filter(t=>t!==my).map(t=>`<span class="fxp">${pair(t)}</span>`).join(' · ')}</div></div>`;}
 function cupTie(st,t,i){
   const mine=S.me&&[t.a,t.b].includes(S.me.id),done=t.w!==undefined,from=st.ties.filter(x=>x.r===t.r-1),j=st.ties.filter(x=>x.r===t.r).indexOf(t);
   const row=(id,sc,k)=>{const x=id&&st.teams[id];if(!x){const f=from[2*j+k];return `<div class="srow tbd"><span class="nm">${f&&f.w===null?'nobody':f?'winner of match '+(st.ties.indexOf(f)+1):''}</span></div>`;}
