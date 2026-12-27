@@ -426,7 +426,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.22-1730"></script>
+<script src="engine.js?v=2026.12.27-1100"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -728,7 +728,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.22-1730';   // stamped by build.py
+const APP_VERSION='2026.12.27-1100';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1802,6 +1802,13 @@ document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{if(e
 $('play').onclick=()=>playSunday();
 function helpGo(k){const d=$('h-'+k);if(!d)return;d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});}
 function renderHelp(){
+  // every character and every tone, straight from the reaction table of the engine (TEMPS), so the help can never say less or
+  // other than the game does (27 Dec 2026: a friend found 18 of the 81 pairs missing or different in the hand-written table).
+  // Good and bad as on the player's card: bad = sulking, anxious, fuming (not a fighter) or less trust; good = buzzing, locked in, more trust.
+  const toneFull=['veteran','easygoing','loner','fighter','worrier','pleaser','showoff','hothead','joker'].map(k=>{const g=[],b=[],m=[];
+    for(const t of TONES){const r=TEMPS[k].r[t],bad=r[1]==='sad'||r[1]==='nervous'||(r[1]==='angry'&&k!=='fighter')||r[2]<0,good=!bad&&(r[1]==='happy'||r[1]==='cool'||r[1]==='angry'||r[2]>0);
+      const nm=TONE_LABEL[t]+(Math.abs(r[2])>=2?' ★':'')+(k==='hothead'&&t==='calm'?' (only when already fuming: otherwise it backfires)':'');(bad?b:good?g:m).push(nm);}
+    return `<tr><td><span class="chr" style="background:${CHAR[k][1]}">${CHAR[k][0]}</span></td><td><div>✓ ${g.join(', ')||'none'}</div><div>✗ ${b.join(', ')||'none'}</div><div>~ ${m.join(', ')||'none'}</div></td></tr>`;}).join('');
   const chars=Object.keys(CHAR).map(k=>`<div class="hrow"><span class="chr" style="background:${CHAR[k][1]}">${CHAR[k][0]}</span><span>${CHAR[k][2]}</span></div>`).join('');
   const moods=['happy','cool','ok','nervous','sad','angry'].map(m=>{const i=MOODTIP[m].indexOf(':');return `<li><b>${MOODTIP[m].slice(0,i)}</b>${MOODTIP[m].slice(i)}</li>`;}).join('');
   const at18=(()=>{const d=new Date();d.setUTCHours(18,0,0,0);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});})();
@@ -1983,7 +1990,7 @@ function renderHelp(){
 <p><b>A player asks</b> (from the Spring League 2027). Now and then, about once every two or three weeks, a player wants something for the next league match:</p><ul><li><b>more playing time</b> (start him; if you set the playing time, at least three quarters), <b>to start</b>, <b>to be the star</b>, or <b>a rest</b> (leave him out of the five; if you set the playing time, a quarter at most is enough).</li><li>There is no button: you grant it or not with the usual line-up, as it stands at tip-off. <b>Grant it and he trusts you more. Ignore it and he trusts you less, and he goes into the match sulking, fuming or anxious.</b> This is settled at tip-off, after your talks: whatever mood your talk gave him is replaced, while the trust your talk won stays.</li><li>Granting is not always right: it can break your plan for this opponent or this rule. If he is injured by then, the wish is forgotten.</li></ul>
 <p><b>The characters</b></p>
 <div class="two">${chars}</div>
-<p><b>The characters at a glance.</b> Every character has tones that help and tones that hurt, about equally strong for everyone; what differs is which tones, and how much care they need. The tones are named as on the buttons; "quiet matches" is how many matches in a row without a talk they take before they feel ignored (<a class="hgo" data-h="talk">Talk to your players</a>).</p>
+<p><b>The characters at a glance.</b> Every character has tones that help and tones that hurt, about equally strong for everyone; what differs is which tones, and how much care they need. This table names the main ones; <b>every tone for every character is in the fold under it</b>. The tones are named as on the buttons; "quiet matches" is how many matches in a row without a talk they take before they feel ignored (<a class="hgo" data-h="talk">Talk to your players</a>).</p>
 <table class="ht"><tr><th>Character</th><th>Right talk</th><th>Needs</th><th>Weak spot</th></tr>
 <tr><td>Old hand</td><td>Challenge, Demand more, Be honest</td><td>little: 3 quiet matches</td><td>Praise after a bad game</td></tr>
 <tr><td>Easy-going</td><td>Be honest, Joke</td><td>almost nothing: 4 quiet matches</td><td>talks move them less</td></tr>
@@ -1992,8 +1999,9 @@ function renderHelp(){
 <tr><td>Worrier</td><td>Comfort, Calm down, Be honest</td><td>a talk before every match: anxious after a loss; 2 quiet matches</td><td>Shout, Give space, the last minutes of a close game</td></tr>
 <tr><td>People-pleaser</td><td>Praise, Comfort, Calm down</td><td>a talk before every match: anxious after a loss; 2 quiet matches</td><td>Shout, Demand more, Give space, the last minutes of a close game</td></tr>
 <tr><td>Proud (show-off)</td><td>Praise, Challenge</td><td>a start: fumes on the bench; 2 quiet matches</td><td>Shout, Give space, being ignored</td></tr>
-<tr><td>Hot-tempered</td><td>Comfort, Joke, Give space</td><td>calm handling; 2 quiet matches</td><td>Challenge, Demand more, Shout, Calm down</td></tr>
+<tr><td>Hot-tempered</td><td>Comfort, Joke, Give space</td><td>calm handling; 2 quiet matches</td><td>Challenge, Demand more, Shout, Be honest; Calm down unless already fuming</td></tr>
 <tr><td>Joker</td><td>Joke, Praise, Comfort</td><td>fun; 2 quiet matches</td><td>Demand more, Shout, Give space</td></tr></table>
+<details class="more"><summary>More detail: every character and every tone</summary><p>What each of the nine talks does to each character, before his secret soft and sore spot. ✓ works, ✗ backfires, ~ nothing much, the same marks as on the player's card. A ★ after a tone means it moves trust twice as much: the best and the worst thing you can say to him.</p><table class="ht"><tr><th>Character</th><th>The nine talks</th></tr>${toneFull}</table><ul><li><b>Reading the card.</b> A ✗ on a tone that is listed here as backfiring is the character, not his sore spot. His <b>sore spot</b> shows as a ✗ on a tone that should work or do nothing; his <b>soft spot</b> as a ✓ on a tone that should not work.</li><li><b>Praise after a bad game</b> (he made fewer than one in four of at least four shots) backfires with old hands, loners, hot-tempered players and fighters, whatever the list says.</li><li><b>Shouting at a sulking player</b> always costs a lot of trust, except with a fighter.</li><li><b>Saying the same thing twice in a row</b> falls flat with everyone.</li></ul></details>
 <p class="small">Which trash-talk line rattles or fires up each character: <a class="hgo" data-h="trash">Trash talk</a>. It follows these same reactions.</p>
   </div></details>
   <details class="hs" id="h-moods"><summary><i>13</i><span><b>Moods, trust and form</b><small>How a player feels decides how he plays.</small></span></summary><div class="hb">
