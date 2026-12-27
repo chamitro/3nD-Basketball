@@ -511,7 +511,7 @@ function enforceRule(team,rule){
   cleanOrders(team,rule);cleanMins(team);
   if(team.ball&&!team.starters.includes(team.ball))team.ball=null;
 }
-function weekReset(team,first){for(const p of team.players){p.talked=false;p.lastRes='';if(!first)fadeForm(p);if(!first&&R()<0.3&&p.mood!=='ok'&&!p.ignored)p.mood='ok';}team.teamTalked=false;team.room=0;}
+function weekReset(team,first){for(const p of team.players){p.talked=false;p.lastRes='';if(!first)fadeForm(p);if(!first&&R()<0.3&&p.mood!=='ok'&&!p.ignored)p.mood='ok';}team.teamTalked=false;team.room=0;team.roomRep=false;}
 
 // ───────────────────────── bots ─────────────────────────
 function botPrepare(team,opp,rule,oppLast){
@@ -1058,8 +1058,13 @@ const likesTone=(p,tone)=>{const r=replyTo(p,tone),m=r[1];
   if(m==='happy'||m==='cool'||(m==='angry'&&p.temp==='fighter'))return 1;
   if(m==='sad'||m==='nervous'||m==='angry')return -1;
   return Math.sign(r[2]);};
+// the same team talk as last time falls flat (Harry, 27 Dec 2026): as in private, a repeat is the same tone as the last team talk,
+// however long ago; it changes nothing for the match. Until then the best tone could be used before every match of a season.
+const ROOM_REPEAT='You said that last time, coach. The room shrugs: nothing changes.';
 const roomLine=r=>r>0?'The room is with you: the team will play a little better next match.':r<0?'The room is against you: the team will play a little worse next match.':'The room is split: nothing changes.';
 function teamTalkTo(team,tone){
+  if(team.lastTeamTone===tone){team.teamTalked=true;team.room=0;team.roomRep=true;return {liked:[],hated:[],changed:[],room:0,repeat:true,msg:ROOM_REPEAT};}
+  team.lastTeamTone=tone;team.roomRep=false;
   const liked=[],hated=[],changed=[];let sum=0;
   for(const p of team.players){const v=likesTone(p,tone);sum+=v;if(v>0)liked.push(p.n);if(v<0)hated.push(p.n);}
   team.teamTalked=true;team.room=Math.sign(sum);   // one effect only (Harry, 13 Dec 2026): more like it +1, more dislike it -1, level 0; no mood, trust or stat moves
@@ -1315,7 +1320,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='48db97e7';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='d8b3c360';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -2569,7 +2574,7 @@ async function makeView(store,row,lg,now,extra){
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined,fame:undefined}:null,po:pv.info,cup:cupView(lg,groups),fame:fameView(lg,groups),derbies:derbiesOf(groups.flatMap(g=>g.tbl)),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,...(ct.g===undefined?{}:{g:ct.g,wa:ct.wa,wb:ct.wb,a:ct.a}),name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
     me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
-      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no+':'+ct.k[0]:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
+      sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no+':'+ct.k[0]:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,roomRep:!!(d.teamTalked&&d.roomRep),lastTeam:d.lastTeamTone||null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
       rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
     opp,week:weekView(lg,tbl,row,housesIn(await housesLite(store),myDiv||1)),leaders:isSeasonal(lg.no)?leadersOf(tbl,lg.no):null,table:tbl.slice(0,300).map(tRow),teams:tbl.length,

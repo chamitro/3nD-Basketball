@@ -508,7 +508,7 @@ function enforceRule(team,rule){
   cleanOrders(team,rule);cleanMins(team);
   if(team.ball&&!team.starters.includes(team.ball))team.ball=null;
 }
-function weekReset(team,first){for(const p of team.players){p.talked=false;p.lastRes='';if(!first)fadeForm(p);if(!first&&R()<0.3&&p.mood!=='ok'&&!p.ignored)p.mood='ok';}team.teamTalked=false;team.room=0;}
+function weekReset(team,first){for(const p of team.players){p.talked=false;p.lastRes='';if(!first)fadeForm(p);if(!first&&R()<0.3&&p.mood!=='ok'&&!p.ignored)p.mood='ok';}team.teamTalked=false;team.room=0;team.roomRep=false;}
 
 // ───────────────────────── bots ─────────────────────────
 function botPrepare(team,opp,rule,oppLast){
@@ -1055,8 +1055,13 @@ const likesTone=(p,tone)=>{const r=replyTo(p,tone),m=r[1];
   if(m==='happy'||m==='cool'||(m==='angry'&&p.temp==='fighter'))return 1;
   if(m==='sad'||m==='nervous'||m==='angry')return -1;
   return Math.sign(r[2]);};
+// the same team talk as last time falls flat (Harry, 27 Dec 2026): as in private, a repeat is the same tone as the last team talk,
+// however long ago; it changes nothing for the match. Until then the best tone could be used before every match of a season.
+const ROOM_REPEAT='You said that last time, coach. The room shrugs: nothing changes.';
 const roomLine=r=>r>0?'The room is with you: the team will play a little better next match.':r<0?'The room is against you: the team will play a little worse next match.':'The room is split: nothing changes.';
 function teamTalkTo(team,tone){
+  if(team.lastTeamTone===tone){team.teamTalked=true;team.room=0;team.roomRep=true;return {liked:[],hated:[],changed:[],room:0,repeat:true,msg:ROOM_REPEAT};}
+  team.lastTeamTone=tone;team.roomRep=false;
   const liked=[],hated=[],changed=[];let sum=0;
   for(const p of team.players){const v=likesTone(p,tone);sum+=v;if(v>0)liked.push(p.n);if(v<0)hated.push(p.n);}
   team.teamTalked=true;team.room=Math.sign(sum);   // one effect only (Harry, 13 Dec 2026): more like it +1, more dislike it -1, level 0; no mood, trust or stat moves
