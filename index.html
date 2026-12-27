@@ -426,7 +426,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.27-1413"></script>
+<script src="engine.js?v=2026.12.27-1817"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -588,7 +588,7 @@ function applyView(v){
   keepPlan(S.me,me,v);
   if(S.me)for(const p of me.players){const o=S.me.players.find(q=>q.id===p.id);if(o){p.x=o.x;p.y=o.y;p.s=o.s;}}   // keep them where they stand in the gym
   S.me=me;S.pool=[];
-  S.teams=v.table.map(t=>t.id===me.id?Object.assign(me,{fm:t.fm||''}):{id:t.id,name:t.name,kit:t.kit,w:t.w,l:t.l,pf:t.pf,pa:t.pa,fm:t.fm||'',players:[],human:false});
+  S.teams=v.table.map(t=>t.id===me.id?Object.assign(me,{fm:t.fm||'',hh:t.hh}):{id:t.id,name:t.name,kit:t.kit,w:t.w,l:t.l,pf:t.pf,pa:t.pa,fm:t.fm||'',hh:t.hh,players:[],human:false});   // hh: the head-to-head mark for teams level on PCT (28 Dec 2026: it was dropped here, so the page ranked ties by +/- again)
   S.poPos=v.league.po&&v.league.po.cups?new Map(v.table.filter(t=>t.po).map(t=>[t.id,t.po])):null;   // after the regular season the table keeps its final order
   S.out=!!me.out;   // the running league is one this team has not entered
   if(!S.teams.includes(me)&&!S.out)S.teams.push(me);
@@ -728,7 +728,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.27-1413';   // stamped by build.py
+const APP_VERSION='2026.12.27-1817';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
