@@ -370,7 +370,7 @@ const CHAR_VALUE={veteran:1,easygoing:0.5,hothead:-1,worrier:-0.5};
 // the balance knobs: see the comment above `DOT` further down
 // 14 Dec 2026 (Harry, "more like in real life"): mood 0.45->0.40, dot 2.5->2.9, tempoFit 0.2->0.28 (core_study mix 3, 167 leagues): private talks
 // 31.7%->28.7% of the differences in wins, squad dots 5.5->7.6%, the plan 5.3->6.6%, resting 6.3->7.1%, team talk 3.1->1.4% (+1.2 wins)
-const BAL={room:0.08,mood:0.40,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.9,tempoFit:0.28,starFit:0.25,three:0.27,sh3:0.074,press3:-0.08,pressIn:0.09,man3:-0.03,zone3:0.08,playZone:0.5,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
+const BAL={room:0.08,mood:0.40,trust:0.04,neglect:0.3,talkStat:0.45,dot:2.9,tempoFit:0.28,starFit:0.25,three:0.27,sh3:0.074,press3:-0.08,pressIn:0.09,man3:-0.03,zone3:0.08,playZone:0.5,fastTire:0.001,setPlay:0.03,zone:0.025,shadow:0.02,shBase:0.025,shDf:0.075,shTire:0.006,shotTire:0.03,dnTire:0.008,speedBy:[0,0.3,1],spPrice:0.9,hPrice:10,priceK:1.98};   // speedBy: the speed edge by tempo (slow, steady, fast); spPrice, priceK: the price of a dot of speed and the price scale   // shadow: a cost on every shot under a shadow (the stopper's dots count more since dot 2.5)   // setPlay: a flat edge for set plays when they are run
 // speed is priced closer to the other dots (Harry, 24 Nov 2026: at 0.6 a slow squad bought more attack and defence for the same
 // money and slow squads playing slow were the strongest teams in 1000 simulated leagues); x1.98 keeps the average price as it was
 function valueOf(p){const b=p.base||p;const dots=(b.sh||p.sh)*1.2+(b.df||p.df)+(b.sp||p.sp)*BAL.spPrice;
@@ -452,19 +452,30 @@ const energyOf=p=>p.en===undefined?4:p.en;
 // (GB), ranked by PCT. A team that has played fewer than half the regular season (13 of 26 in the Winter League) is ranked after
 // the teams that have, so a hot late start cannot take a play-off place; while nobody has played that many, nobody is held back
 // and all are ranked by PCT alone (until 13 Dec 2026 the bar was then the most matches anyone had played, so a team one match
-// behind, e.g. Sicarias del cierzo at 1-0 after match 2, was put below even teams without a win). Ties: head-to-head (when the results are given), wins,
-// +/-, points scored. League 1 keeps its points table to the end.
+// behind, e.g. Sicarias del cierzo at 1-0 after match 2, was put below even teams without a win). Ties: see rankTeams below. League 1 keeps its points table to the end.
 const PO_MIN_SHARE=0.5;
 const pctOf=t=>((t.w||0)+(t.l||0))?(t.w||0)/((t.w||0)+(t.l||0)):0;
 function tableNeed(ts,reg){const most=Math.max(0,...ts.map(t=>(t.w||0)+(t.l||0))),half=Math.ceil((reg||0)*PO_MIN_SHARE);return half&&most>=half?half:0;}
-function rankTeams(ts,reg,results){
+// Ties (Harry, 27 Dec 2026, as in the NBA): teams level on PCT are ranked by their winning percentage in the matches among
+// themselves, two teams or five alike; then +/-, then points scored. Until then: head-to-head wins (only when the seeds were made),
+// wins, +/-, points. The server works the percentages out after every match day (tieMarks, kept in pub.hh = {lg,p}), so the table
+// shows the same order all season that the seeds will have; with `results` given they are counted afresh.
+const hhOf=(t,no)=>{const h=t.hh!==undefined?t.hh:t.pub&&t.pub.hh;return h&&typeof h.p==='number'&&(no===undefined||h.lg===no)?h.p:0.5;};
+function tieGroups(ts,reg){
   const need=tableNeed(ts,reg),short=t=>((t.w||0)+(t.l||0))<need?1:0;
   const s=[...ts].sort((a,b)=>short(a)-short(b)||pctOf(b)-pctOf(a));const out=[];
-  for(let i=0;i<s.length;){let j=i;while(j<s.length&&short(s[j])===short(s[i])&&Math.abs(pctOf(s[j])-pctOf(s[i]))<1e-9)j++;const g=s.slice(i,j);
-    if(g.length>1){const w=new Map();
-      if(results){const ids=new Set(g.map(t=>t.id));for(const m of results)if(ids.has(m.a)&&ids.has(m.b)){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);}}
-      g.sort((a,b)=>(w.get(b.id)||0)-(w.get(a.id)||0)||(b.w||0)-(a.w||0)||((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1));}
-    out.push(...g);i=j;}
+  for(let i=0;i<s.length;){let j=i;while(j<s.length&&short(s[j])===short(s[i])&&Math.abs(pctOf(s[j])-pctOf(s[i]))<1e-9)j++;out.push(s.slice(i,j));i=j;}
+  return out;}
+// the winning percentage of each team of a tied group in the matches among them (0.5 for a team that has met none of them)
+function tiePct(g,results){const ids=new Set(g.map(t=>t.id)),w=new Map(),n=new Map();
+  for(const m of results||[])if(ids.has(m.a)&&ids.has(m.b)&&m.score_a!==m.score_b){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);n.set(m.a,(n.get(m.a)||0)+1);n.set(m.b,(n.get(m.b)||0)+1);}
+  return new Map(g.map(t=>[t.id,n.get(t.id)?(w.get(t.id)||0)/n.get(t.id):0.5]));}
+function tieMarks(ts,reg,results){const out=new Map();for(const g of tieGroups(ts,reg))if(g.length>1)for(const [id,p] of tiePct(g,results))out.set(id,p);return out;}
+function rankTeams(ts,reg,results,no){const out=[];
+  for(const g of tieGroups(ts,reg)){
+    if(g.length>1){const hp=results?tiePct(g,results):new Map(g.map(t=>[t.id,hhOf(t,no)]));
+      g.sort((a,b)=>hp.get(b.id)-hp.get(a.id)||((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1));}
+    out.push(...g);}
   return out;}
 const gamesBehind=(t,lead)=>lead?(((lead.w||0)-(t.w||0))+((t.l||0)-(lead.l||0)))/2:0;
 const pctText=t=>{const g=(t.w||0)+(t.l||0);if(!g)return '.000';const p=pctOf(t);return p>=1?'1.000':p.toFixed(3).replace(/^0/,'');};
@@ -720,7 +731,8 @@ function playMatch(A,B,ruleKey){
     if(shooter.temp==='fighter'&&shooter.mood==='angry')pm+=0.08;   // a fighter shoots better when angry (0.11 until 14 Nov 2026: challenging a fighter was worth more than any other talk, and trash talk at fighters cost the sender 11 points; Harry: unfair)
     if(late){if(shooter.mood==='happy'||shooter.mood==='cool')pm+=0.04;if(shooter.mood==='nervous'&&!shooter.clutch)pm-=0.08;if(shooter.temp==='showoff')pm+=0.04;if(shooter.clutch)pm+=GIFT.clutch;}   // a clutch player rises in crunch time and never freezes
     if(O.poGame&&shooter.biggame)pm+=GIFT.big;   // a big-game player in a play-off game   // a proud player rises to the big moment (narcissism and performance under pressure)
-    sst.fga++;if(three)sst.a3++;if(late)sst.lateA=(sst.lateA||0)+1;const dst=D.st[def.id];dst.dg++;   // lateA: shots taken in crunch time (14 Dec 2026, shown under the box score)
+    sst.fga++;if(BAL.shotTire)sst.f=Math.min(1,sst.f+BAL.shotTire);   // shooting tires you (Harry, 27 Dec 2026: a player on 60 with teammates on 2 to 5 was not basketball): every shot adds to the tiredness of this match, so a player who takes most of his team's shots misses more as it goes on and defends worse; 240 leagues: 50+ games 0.93% to 0.53%, the core holds (BALANCE.md)
+    if(three)sst.a3++;if(late)sst.lateA=(sst.lateA||0)+1;const dst=D.st[def.id];dst.dg++;   // lateA: shots taken in crunch time (14 Dec 2026, shown under the box score)
     if(R()<clamp(pm,0.05,0.9)){dst.da++;
       let pts=three?(rule==='three5'?RULE_FX.long:rule==='paint'?2:3):(rule==='paint'?3:2);
       if(rule==='three5'&&three)O.rb+=RULE_FX.long-3;if(rule==='paint'&&!three)O.rb+=1;
@@ -1320,7 +1332,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='d8b3c360';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='4f12ad18';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1635,7 +1647,7 @@ async function ensureHouses(store,lg,n,now){
 const inSeason=(lg,rows)=>{if(!movesOn(lg.no))return 0;const on=rows.filter(t=>poOf(t,lg.no));return on.length?on.length:rows.length;};
 const standing=(a,b)=>b.pts-a.pts||(b.pf-b.pa)-(a.pf-a.pa)||(a.name<b.name?-1:1);
 // the table of a league: points in League 1, winning percentage in the season leagues (Harry, 26 Nov 2026)
-const tableOf=(lg,rows)=>isSeasonal(lg.no)?rankTeams(rows,(poLen(lg)||{reg:leagueLength(lg)}).reg):[...rows].sort(standing);
+const tableOf=(lg,rows)=>isSeasonal(lg.no)?rankTeams(rows,(poLen(lg)||{reg:leagueLength(lg)}).reg,undefined,lg.no):[...rows].sort(standing);
 
 // Who meets whom next. Everyone should meet everyone: a team is paired first with teams it has not met yet in
 // this league, then with those it has met least often; among those, teams on similar points meet, and nobody
@@ -2332,7 +2344,13 @@ async function runMatchday(store,lg,now){
   let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pick(RULES).k;   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
   // the table as it stands now (teams not in play this time keep their points)
   // with divisions: one table per division, places counted inside it
-  const groups=divGroups(lg.no,(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
+  const tblRows=(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t);
+  // teams level on PCT: their winning percentage among themselves, worked out now and kept for the table until the next match day (27 Dec 2026)
+  if(isSeasonal(lg.no)&&!(pday>0)){let res=null;try{res=[...(poRes.length?poRes:await store.leagueResults(lg.no)).filter(m=>!m.po&&m.match_no!==playedMatch),...matches.filter(m=>!m.detail.po).map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}))];}catch(e){res=null;}   // not read: the marks stay as they were
+    if(res){const regN=(poLen(lg)||{reg:leagueLength(lg)}).reg;
+      for(const g of divGroups(lg.no,tblRows)){const mk=tieMarks(g.rows,regN,res);
+        for(const t of g.rows){const p=mk.get(t.id),old=t.pub&&t.pub.hh;if(p!==undefined)t.pub={...t.pub,hh:{lg:lg.no,p:Math.round(p*1000)/1000}};else if(old){const q={...t.pub};delete q.hh;t.pub=q;}}}}}
+  const groups=divGroups(lg.no,tblRows).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
   const tbl=groups.flatMap(g=>g.tbl),gOf=id=>groups.find(g=>g.tbl.some(t=>t.id===id))||null;
   const placeOf=id=>{const g=gOf(id);return g?g.tbl.findIndex(t=>t.id===id)+1:0;},sizeOf=id=>{const g=gOf(id);return g?g.tbl.length:0;};
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no)));   // the divisions are drawn
@@ -2538,7 +2556,7 @@ async function poView(store,lg,tbl,row){
   return {info,me};
 }
 async function makeView(store,row,lg,now,extra){
-  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
+  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),hh:t.pub.hh&&t.pub.hh.lg===lg.no?{p:t.pub.hh.p}:undefined,fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
   const vapid=await getVapid(store);
   // only the teams that entered this league; with divisions the manager's own division (the others are sent as `divs`)
   const groups=divGroups(lg.no,await store.tableRows(lg.no)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));

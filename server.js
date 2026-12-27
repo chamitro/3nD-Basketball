@@ -393,7 +393,7 @@ async function ensureHouses(store,lg,n,now){
 const inSeason=(lg,rows)=>{if(!movesOn(lg.no))return 0;const on=rows.filter(t=>poOf(t,lg.no));return on.length?on.length:rows.length;};
 const standing=(a,b)=>b.pts-a.pts||(b.pf-b.pa)-(a.pf-a.pa)||(a.name<b.name?-1:1);
 // the table of a league: points in League 1, winning percentage in the season leagues (Harry, 26 Nov 2026)
-const tableOf=(lg,rows)=>isSeasonal(lg.no)?rankTeams(rows,(poLen(lg)||{reg:leagueLength(lg)}).reg):[...rows].sort(standing);
+const tableOf=(lg,rows)=>isSeasonal(lg.no)?rankTeams(rows,(poLen(lg)||{reg:leagueLength(lg)}).reg,undefined,lg.no):[...rows].sort(standing);
 
 // Who meets whom next. Everyone should meet everyone: a team is paired first with teams it has not met yet in
 // this league, then with those it has met least often; among those, teams on similar points meet, and nobody
@@ -1090,7 +1090,13 @@ async function runMatchday(store,lg,now){
   let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pick(RULES).k;   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
   // the table as it stands now (teams not in play this time keep their points)
   // with divisions: one table per division, places counted inside it
-  const groups=divGroups(lg.no,(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
+  const tblRows=(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t);
+  // teams level on PCT: their winning percentage among themselves, worked out now and kept for the table until the next match day (27 Dec 2026)
+  if(isSeasonal(lg.no)&&!(pday>0)){let res=null;try{res=[...(poRes.length?poRes:await store.leagueResults(lg.no)).filter(m=>!m.po&&m.match_no!==playedMatch),...matches.filter(m=>!m.detail.po).map(m=>({a:m.a,b:m.b,score_a:m.score_a,score_b:m.score_b}))];}catch(e){res=null;}   // not read: the marks stay as they were
+    if(res){const regN=(poLen(lg)||{reg:leagueLength(lg)}).reg;
+      for(const g of divGroups(lg.no,tblRows)){const mk=tieMarks(g.rows,regN,res);
+        for(const t of g.rows){const p=mk.get(t.id),old=t.pub&&t.pub.hh;if(p!==undefined)t.pub={...t.pub,hh:{lg:lg.no,p:Math.round(p*1000)/1000}};else if(old){const q={...t.pub};delete q.hh;t.pub=q;}}}}}
+  const groups=divGroups(lg.no,tblRows).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
   const tbl=groups.flatMap(g=>g.tbl),gOf=id=>groups.find(g=>g.tbl.some(t=>t.id===id))||null;
   const placeOf=id=>{const g=gOf(id);return g?g.tbl.findIndex(t=>t.id===id)+1:0;},sizeOf=id=>{const g=gOf(id);return g?g.tbl.length:0;};
   const divsNow=divOn(lg.no)&&groups.some(g=>g.tbl.some(t=>divOf(t,lg.no)));   // the divisions are drawn
@@ -1296,7 +1302,7 @@ async function poView(store,lg,tbl,row){
   return {info,me};
 }
 async function makeView(store,row,lg,now,extra){
-  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
+  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),hh:t.pub.hh&&t.pub.hh.lg===lg.no?{p:t.pub.hh.p}:undefined,fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
   const vapid=await getVapid(store);
   // only the teams that entered this league; with divisions the manager's own division (the others are sent as `divs`)
   const groups=divGroups(lg.no,await store.tableRows(lg.no)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
