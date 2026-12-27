@@ -463,21 +463,34 @@ function tieGroups(ts,reg){
   const s=[...ts].sort((a,b)=>short(a)-short(b)||pctOf(b)-pctOf(a));const out=[];
   for(let i=0;i<s.length;){let j=i;while(j<s.length&&short(s[j])===short(s[i])&&Math.abs(pctOf(s[j])-pctOf(s[i]))<1e-9)j++;out.push(s.slice(i,j));i=j;}
   return out;}
-// the winning percentage of each team of a tied group in the matches among them (0.5 for a team that has met none of them)
-function tiePct(g,results){const ids=new Set(g.map(t=>t.id)),w=new Map(),n=new Map();
-  for(const m of results||[])if(ids.has(m.a)&&ids.has(m.b)&&m.score_a!==m.score_b){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);n.set(m.a,(n.get(m.a)||0)+1);n.set(m.b,(n.get(m.b)||0)+1);}
+// THE NBA'S TIE-BREAK PROCEDURE (Harry, 27 Dec 2026: "exactly the same"; nba.com/standings, paragraphs L.2.a to L.2.c), with a 3nD
+// division standing for the NBA's division and conference at once, so the criteria on division and conference records fall away
+// (they are the overall PCT, already level) and so does "division winner". What is left, for two teams and for more alike:
+//   1. the winning percentage in the matches among the tied teams (this league's regular season)
+//   2. the winning percentage against the teams in a play-off place, teams level with the last such place included
+//   3. the points difference against all opponents
+// Applied in order. As soon as a criterion splits the group, the better go above, and every set of teams it left level starts
+// again from criterion 1 among themselves only (L.2.c.2). The NBA then draws lots; here: points scored, then the name.
+// A team with no such match counts as half (the NBA has no rule for it: there everybody has met).
+const tieLast=(a,b)=>(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1);
+function tiePct(g,results,opp){const ids=opp||new Set(g.map(t=>t.id)),w=new Map(),n=new Map();   // opp: the opponents that count (default: the tied teams themselves)
+  const mine=new Set(g.map(t=>t.id));
+  for(const m of results||[]){if(m.score_a===m.score_b)continue;
+    for(const [me,o,won] of [[m.a,m.b,m.score_a>m.score_b],[m.b,m.a,m.score_b>m.score_a]])if(mine.has(me)&&ids.has(o)){n.set(me,(n.get(me)||0)+1);if(won)w.set(me,(w.get(me)||0)+1);}}
   return new Map(g.map(t=>[t.id,n.get(t.id)?(w.get(t.id)||0)/n.get(t.id):0.5]));}
-// a tied group in order: by that percentage; teams still level start again among themselves only (the NBA restart, Harry, 27 Dec
-// 2026: A and B level in a four-way tie are split by their own matches); when nothing splits them any more: +/-, points scored
-const tieLast=(a,b)=>((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1);
-function tieOrder(g,results){if(g.length<2)return g;
-  const hp=tiePct(g,results),s=[...g].sort((a,b)=>hp.get(b.id)-hp.get(a.id)),parts=[];
-  for(let i=0;i<s.length;){let j=i;while(j<s.length&&Math.abs(hp.get(s[j].id)-hp.get(s[i].id))<1e-9)j++;parts.push(s.slice(i,j));i=j;}
-  return parts.length<2?s.sort(tieLast):parts.flatMap(p=>tieOrder(p,results));}
+// the teams in a play-off place by their record: the first 8 (6, 4, 2 in a small table) and everybody level with the last of them
+function tieElig(ts,reg){const need=tableNeed(ts,reg),ok=ts.filter(t=>((t.w||0)+(t.l||0))>=need).sort((a,b)=>pctOf(b)-pctOf(a)),n=ok.length,k=n>=8?8:n>=6?6:n>=4?4:n>=2?2:0;
+  if(!k)return new Set();const bar=pctOf(ok[k-1]);return new Set(ok.filter(t=>pctOf(t)>=bar-1e-9).map(t=>t.id));}
+function tieOrder(g,results,elig){if(g.length<2)return g;
+  const crit=[()=>tiePct(g,results),()=>tiePct(g,results,elig||new Set()),()=>new Map(g.map(t=>[t.id,(t.pf||0)-(t.pa||0)]))];
+  for(const c of crit){const v=c(),s=[...g].sort((a,b)=>v.get(b.id)-v.get(a.id)),parts=[];
+    for(let i=0;i<s.length;){let j=i;while(j<s.length&&Math.abs(v.get(s[j].id)-v.get(s[i].id))<1e-9)j++;parts.push(s.slice(i,j));i=j;}
+    if(parts.length>1)return parts.flatMap(p=>tieOrder(p,results,elig));}   // split: those still level start again from the top
+  return [...g].sort(tieLast);}
 // the marks the server keeps for the table: a team's place inside its tied group as a number, the first the highest
-function tieMarks(ts,reg,results){const out=new Map();for(const g of tieGroups(ts,reg))if(g.length>1)tieOrder(g,results).forEach((t,i)=>out.set(t.id,(g.length-i)/g.length));return out;}
-function rankTeams(ts,reg,results,no){const out=[];
-  for(const g of tieGroups(ts,reg))out.push(...(g.length<2?g:results?tieOrder(g,results):[...g].sort((a,b)=>hhOf(b,no)-hhOf(a,no)||tieLast(a,b))));
+function tieMarks(ts,reg,results){const out=new Map(),el=tieElig(ts,reg);for(const g of tieGroups(ts,reg))if(g.length>1)tieOrder(g,results,el).forEach((t,i)=>out.set(t.id,(g.length-i)/g.length));return out;}
+function rankTeams(ts,reg,results,no){const out=[],el=results?tieElig(ts,reg):null;
+  for(const g of tieGroups(ts,reg))out.push(...(g.length<2?g:results?tieOrder(g,results,el):[...g].sort((a,b)=>hhOf(b,no)-hhOf(a,no)||((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||tieLast(a,b))));
   return out;}
 const gamesBehind=(t,lead)=>lead?(((lead.w||0)-(t.w||0))+((t.l||0)-(lead.l||0)))/2:0;
 const pctText=t=>{const g=(t.w||0)+(t.l||0);if(!g)return '.000';const p=pctOf(t);return p>=1?'1.000':p.toFixed(3).replace(/^0/,'');};
