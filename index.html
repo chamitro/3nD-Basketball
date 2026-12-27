@@ -426,7 +426,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.27-1100"></script>
+<script src="engine.js?v=2026.12.27-1104"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -728,7 +728,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.27-1100';   // stamped by build.py
+const APP_VERSION='2026.12.27-1104';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1982,7 +1982,7 @@ function renderHelp(){
 <ul><li>The same words do not work on everyone. Praise makes one player buzz and another anxious. Study each personality.</li>
 <li>Every player also has a secret <b>soft spot</b> (one talk that almost always works; an older player may still just nod) and a <b>sore spot</b> (one that always backfires). They count before the character's usual reaction, and you find them only by trying.</li>
 <li>The player's card remembers what you tried: ✓ worked, ✗ backfired, ~ nothing much.</li>
-<li>Saying the same thing to the same player two matches in a row falls flat.</li>
+<li>Saying the same thing to the same player twice running falls flat: he shrugs it off (more under the table of characters).</li>
 <li><b>Silence costs you.</b> A player you do not talk to for two matches in a row starts to feel ignored: they start sulking (proud and hot-tempered players fuming), now and then trust you a little less, and play worse until you talk to them again. That is the rule for most characters; <b>old hands and fighters last three matches, easy-going players four, and loners never mind</b> (the table below). A talk to the whole team counts as half a talk: a player who hears only team talks lasts twice as long, four matches instead of two.</li>
 <li>A talk changes the player's <b>mood</b>, how much they <b>trust</b> you, and one of their stats a little: up when it goes down well, down when it backfires.</li>
 <li><b>The team talk: reading the room.</b> Each of your seven likes the tone, dislikes it or does not care, by his own taste, the same taste he shows you in private. <b>If more like it than dislike it, the whole team plays a little better the next match; if more dislike it, a little worse; if it is level, nothing changes.</b> That is all it does: it moves no mood and no player's dots, which only private talks do. After the talk you see who liked it and who did not. No team talk, no change.</li>
@@ -2001,7 +2001,7 @@ function renderHelp(){
 <tr><td>Proud (show-off)</td><td>Praise, Challenge</td><td>a start: fumes on the bench; 2 quiet matches</td><td>Shout, Give space, being ignored</td></tr>
 <tr><td>Hot-tempered</td><td>Comfort, Joke, Give space</td><td>calm handling; 2 quiet matches</td><td>Challenge, Demand more, Shout, Be honest; Calm down unless already fuming</td></tr>
 <tr><td>Joker</td><td>Joke, Praise, Comfort</td><td>fun; 2 quiet matches</td><td>Demand more, Shout, Give space</td></tr></table>
-<details class="more"><summary>More detail: every character and every tone</summary><p>What each of the nine talks does to each character, before his secret soft and sore spot. ✓ works, ✗ backfires, ~ nothing much, the same marks as on the player's card. A ★ after a tone means it moves trust twice as much: the best and the worst thing you can say to him.</p><table class="ht"><tr><th>Character</th><th>The nine talks</th></tr>${toneFull}</table><ul><li><b>Reading the card.</b> A ✗ on a tone that is listed here as backfiring is the character, not his sore spot. His <b>sore spot</b> shows as a ✗ on a tone that should work or do nothing; his <b>soft spot</b> as a ✓ on a tone that should not work.</li><li><b>Praise after a bad game</b> (he made fewer than one in four of at least four shots) backfires with old hands, loners, hot-tempered players and fighters, whatever the list says.</li><li><b>Shouting at a sulking player</b> always costs a lot of trust, except with a fighter.</li><li><b>Saying the same thing twice in a row</b> falls flat with everyone.</li></ul></details>
+<details class="more"><summary>More detail: every character and every tone</summary><p>What each of the nine talks does to each character, before his secret soft and sore spot. ✓ works, ✗ backfires, ~ nothing much, the same marks as on the player's card. A ★ after a tone means it moves trust twice as much: the best and the worst thing you can say to him.</p><table class="ht"><tr><th>Character</th><th>The nine talks</th></tr>${toneFull}</table><ul><li><b>Reading the card.</b> A ✗ on a tone that is listed here as backfiring is the character, not his sore spot. His <b>sore spot</b> shows as a ✗ on a tone that should work or do nothing; his <b>soft spot</b> as a ✓ on a tone that should not work.</li><li><b>Praise after a bad game</b> (he made fewer than one in four of at least four shots) backfires with old hands, loners, hot-tempered players and fighters, whatever the list says.</li><li><b>Shouting at a sulking player</b> always costs a lot of trust, except with a fighter.</li><li><b>Saying the same thing twice running</b> falls flat with everyone, his soft spot and his sore spot included. "Twice running" means the same tone as your last private talk to him, even if you skipped a match in between; a talk to the whole team does not count. He answers "You said that last time": his mood goes back to <b>neutral</b> (a good mood is lost, a bad one is cleared), trust and dots do not move, and the card keeps its old mark. It still counts as a talk, so he does not feel ignored. Two tones he likes, taken in turns, work every time.</li></ul></details>
 <p class="small">Which trash-talk line rattles or fires up each character: <a class="hgo" data-h="trash">Trash talk</a>. It follows these same reactions.</p>
   </div></details>
   <details class="hs" id="h-moods"><summary><i>13</i><span><b>Moods, trust and form</b><small>How a player feels decides how he plays.</small></span></summary><div class="hb">
