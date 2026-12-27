@@ -454,7 +454,7 @@ const PO_MIN_SHARE=0.5;
 const pctOf=t=>((t.w||0)+(t.l||0))?(t.w||0)/((t.w||0)+(t.l||0)):0;
 function tableNeed(ts,reg){const most=Math.max(0,...ts.map(t=>(t.w||0)+(t.l||0))),half=Math.ceil((reg||0)*PO_MIN_SHARE);return half&&most>=half?half:0;}
 // Ties (Harry, 27 Dec 2026, as in the NBA): teams level on PCT are ranked by their winning percentage in the matches among
-// themselves, two teams or five alike; then +/-, then points scored. Until then: head-to-head wins (only when the seeds were made),
+// themselves, two teams or five alike; teams still level start again among themselves only; then +/-, then points scored. Until then: head-to-head wins (only when the seeds were made),
 // wins, +/-, points. The server works the percentages out after every match day (tieMarks, kept in pub.hh = {lg,p}), so the table
 // shows the same order all season that the seeds will have; with `results` given they are counted afresh.
 const hhOf=(t,no)=>{const h=t.hh!==undefined?t.hh:t.pub&&t.pub.hh;return h&&typeof h.p==='number'&&(no===undefined||h.lg===no)?h.p:0.5;};
@@ -467,12 +467,17 @@ function tieGroups(ts,reg){
 function tiePct(g,results){const ids=new Set(g.map(t=>t.id)),w=new Map(),n=new Map();
   for(const m of results||[])if(ids.has(m.a)&&ids.has(m.b)&&m.score_a!==m.score_b){const x=m.score_a>m.score_b?m.a:m.b;w.set(x,(w.get(x)||0)+1);n.set(m.a,(n.get(m.a)||0)+1);n.set(m.b,(n.get(m.b)||0)+1);}
   return new Map(g.map(t=>[t.id,n.get(t.id)?(w.get(t.id)||0)/n.get(t.id):0.5]));}
-function tieMarks(ts,reg,results){const out=new Map();for(const g of tieGroups(ts,reg))if(g.length>1)for(const [id,p] of tiePct(g,results))out.set(id,p);return out;}
+// a tied group in order: by that percentage; teams still level start again among themselves only (the NBA restart, Harry, 27 Dec
+// 2026: A and B level in a four-way tie are split by their own matches); when nothing splits them any more: +/-, points scored
+const tieLast=(a,b)=>((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1);
+function tieOrder(g,results){if(g.length<2)return g;
+  const hp=tiePct(g,results),s=[...g].sort((a,b)=>hp.get(b.id)-hp.get(a.id)),parts=[];
+  for(let i=0;i<s.length;){let j=i;while(j<s.length&&Math.abs(hp.get(s[j].id)-hp.get(s[i].id))<1e-9)j++;parts.push(s.slice(i,j));i=j;}
+  return parts.length<2?s.sort(tieLast):parts.flatMap(p=>tieOrder(p,results));}
+// the marks the server keeps for the table: a team's place inside its tied group as a number, the first the highest
+function tieMarks(ts,reg,results){const out=new Map();for(const g of tieGroups(ts,reg))if(g.length>1)tieOrder(g,results).forEach((t,i)=>out.set(t.id,(g.length-i)/g.length));return out;}
 function rankTeams(ts,reg,results,no){const out=[];
-  for(const g of tieGroups(ts,reg)){
-    if(g.length>1){const hp=results?tiePct(g,results):new Map(g.map(t=>[t.id,hhOf(t,no)]));
-      g.sort((a,b)=>hp.get(b.id)-hp.get(a.id)||((b.pf||0)-(b.pa||0))-((a.pf||0)-(a.pa||0))||(b.pf||0)-(a.pf||0)||(a.name<b.name?-1:1));}
-    out.push(...g);}
+  for(const g of tieGroups(ts,reg))out.push(...(g.length<2?g:results?tieOrder(g,results):[...g].sort((a,b)=>hhOf(b,no)-hhOf(a,no)||tieLast(a,b))));
   return out;}
 const gamesBehind=(t,lead)=>lead?(((lead.w||0)-(t.w||0))+((t.l||0)-(lead.l||0)))/2:0;
 const pctText=t=>{const g=(t.w||0)+(t.l||0);if(!g)return '.000';const p=pctOf(t);return p>=1?'1.000':p.toFixed(3).replace(/^0/,'');};
