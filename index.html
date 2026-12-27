@@ -426,7 +426,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.27-1303"></script>
+<script src="engine.js?v=2026.12.27-1413"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -728,7 +728,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.27-1303';   // stamped by build.py
+const APP_VERSION='2026.12.27-1413';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2019,7 +2019,7 @@ function renderHelp(){
 <ul><li><b>Playing costs energy.</b> A whole match costs about one dot. A fast tempo or a press costs more, a slow tempo less. A substitute who plays only part of the match pays less.</li>
 <li><b>A match off gives a dot and a half back.</b> And every player gets about a third of a dot back between two match days whatever they did, so a starter who plays every match in full goes 4, 3.3, 2.6, 1.9 over a week of three matches, and a team that shares the quarters barely tires. A player who sits a whole match out gets the dot and a half plus the third: 2 becomes about 3.8.</li>
 <li><b>A tired player plays worse.</b> Shooting, defending, ball handling and running all drop below the dots.</li>
-<li><b>Shooting tires you during the match.</b> Every shot a player takes wears him out a little for the rest of that match, on top of the running. A player who takes most of his team's shots misses more as the match goes on and defends worse: after about 20 shots he makes about 7 in 100 fewer close shots and 5 in 100 fewer long ones. Time on the bench gives part of it back. It lasts only for that match and does not touch the Energy dots. So share the ball, or give your scorer a breather.</li>
+<li><b>Shooting tires you during the match.</b> Every shot a player takes wears him out a little for the rest of that match, on top of the running. A player who takes most of his team's shots misses more as the match goes on and defends worse: after about 20 shots he makes about 7 in 100 fewer close shots and 5 in 100 fewer long ones. Time on the bench gives part of it back. It lasts only for that match and does not touch the Energy dots. It does count for <b>injuries</b>: the risk of getting hurt looks at how tired a player is in the match, so a scorer who takes shot after shot, above all one who was already tired before the match, gets hurt a little more often (over a season about one injury in fifteen more for a team). The coach's own substitutions see it too and take him off for a breather a little sooner. So share the ball, or give your scorer a rest.</li>
 <li><b>A worn-out player who is still made to play turns sour.</b> Most start sulking or fuming, and at one dot they stop trusting you. Loners and easy-going players tire just the same but do not turn sour.</li>
 <li><b>Resting a tired player does not upset them</b> and costs them no form. A player who was not tired and does not get on the court (a named substitute who never comes on counts too) may take it badly: about one time in three after one match, four times in five after two in a row (old hands and loners only from the second, easy-going players never); they start sulking (proud, hot-tempered players and fighters fuming).</li>
 <li>A small battery appears beside the name of a tired player in the gym (from 2.5 dots, nearly empty from 1.5), and your assistant warns you before the match.</li></ul>
