@@ -234,12 +234,12 @@
   .capline{font-weight:800;margin:6px 0}.capline.over{color:var(--red)}
   .kit.kitsvg{border:0;background:none;border-radius:0;overflow:visible}
   .kit{position:relative}
-  .kst{position:absolute;left:50%;bottom:calc(100% - .22em);transform:translateX(-50%);display:flex;align-items:flex-start;white-space:nowrap;pointer-events:none;z-index:1;font-size:11px;font-style:normal}
-  .kit:not(.kitsvg)>.kst{bottom:calc(100% + 2px)}   /* a plain round badge has a border: the stars clear it */
-  .kst svg{display:block;flex:none;width:1em;height:1em;margin-left:-.12em}
+  .kst{position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);display:flex;align-items:flex-start;white-space:nowrap;pointer-events:none;z-index:1;font-size:12px;font-style:normal}
+  .kit:not(.kitsvg)>.kst{bottom:calc(100% + 3.5px)}   /* a plain round badge has a border: the stars clear it */
+  .kit.hasst{margin-top:13px}   /* room for the stars: they stand clear above the badge, never on it */
+  .kst svg{display:block;flex:none;width:1em;height:1em;margin-left:-.1em}
   .kst svg:first-child{margin-left:0}
   .kst i{font:900 .9em/1 system-ui,sans-serif;font-style:normal;color:var(--ink);margin:.08em .1em 0 0;-webkit-text-stroke:2.5px #fff;paint-order:stroke fill}
-  .tbl .tn .kit,.srow .kit{margin-top:3px}
   .kit{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2.5px solid var(--ink);font-size:12px;line-height:1;vertical-align:middle;margin-right:6px;flex:none;font-style:normal}
   .kitpick .kitsvg>.kit{margin:0;width:26px;height:26px}
   .kitpick .sw{display:flex;flex-wrap:wrap;gap:7px;margin:5px 0 12px}
@@ -433,7 +433,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.29-1142"></script>
+<script src="engine.js?v=2026.12.29-1151"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -735,7 +735,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.29-1142';   // stamped by build.py
+const APP_VERSION='2026.12.29-1151';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -957,7 +957,7 @@ const EMOJI_FS=[12,11.5,10,11.5,9.5,13,12,9,11,11.5,11,12,11.5,10,12,11.5];
 const emojiSvg=k=>{const si=k.s||0,p=BADGE_PATHS[si],B=KIT_COLS[k.b],fs=EMOJI_FS[si];
   const seams=si===8?`<path d="M1.6 12h20.8M12 1.6v20.8M5.2 4.2q5 7.8 0 15.6M18.8 4.2q-5 7.8 0 15.6" fill="none" stroke="${B}" stroke-width="1.1" opacity=".7"/>`:'';
   return `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-label="${k.m!==undefined?MASCOTS[k.m]:BADGES[k.g]}">${badgeFill(p,KIT_COLS[k.a],B,k.q)}${seams}<path d="${p}" fill="none" stroke="#2b2233" stroke-width="1.2"/>${k.m!==undefined?mascotG(k.m,12,BADGE_TEXT_Y[si],fs*1.42):`<text x="12" y="${(BADGE_TEXT_Y[si]+fs*0.36).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-family='${EMOJI}'>${BADGES[k.g]}</text>`}</svg>`;};
-const kitChip=k=>{if(!k)return '';const st=starsHtml(k.st);k=kitOf(k,'');if(k.t)return `<i class="kit kitsvg">${badgeSvg(k)}${st}</i>`;if(k.s||k.q)return `<i class="kit kitsvg">${emojiSvg(k)}${st}</i>`;return `<i class="kit" style="background:linear-gradient(135deg,${KIT_COLS[k.a]} 50%,${KIT_COLS[k.b]} 50%)">${k.m!==undefined?`<svg viewBox="0 0 24 24" width="100%" height="100%" aria-label="${MASCOTS[k.m]}">${mascotG(k.m,12,12,23)}</svg>`:BADGES[k.g]}${st}</i>`;};
+const kitChip=k=>{if(!k)return '';const st=starsHtml(k.st);k=kitOf(k,'');if(k.t)return `<i class="kit kitsvg${st?' hasst':''}">${badgeSvg(k)}${st}</i>`;if(k.s||k.q)return `<i class="kit kitsvg${st?' hasst':''}">${emojiSvg(k)}${st}</i>`;return `<i class="kit${st?' hasst':''}" style="background:linear-gradient(135deg,${KIT_COLS[k.a]} 50%,${KIT_COLS[k.b]} 50%)">${k.m!==undefined?`<svg viewBox="0 0 24 24" width="100%" height="100%" aria-label="${MASCOTS[k.m]}">${mascotG(k.m,12,12,23)}</svg>`:BADGES[k.g]}${st}</i>`;};
 // the three choices of a kit: shirt colour, trim colour, badge. `set` is called with the new kit.
 const patCss=(A,B,i)=>[A,`repeating-linear-gradient(90deg,${A} 0 6px,${B} 6px 11px)`,`repeating-linear-gradient(0deg,${A} 0 6px,${B} 6px 11px)`,`linear-gradient(135deg,${A} 38%,${B} 38% 62%,${A} 62%)`][i]||A;   // the pattern buttons, in the team's colours
 function kitPickerHtml(k){k=kitOf(k,'');const sw=(f,other)=>KIT_COLS.map((c,i)=>`<button type="button" class="${i===k[f]?'on':''}" data-f="${f}" data-i="${i}" style="background:${c}" ${i===other?'disabled':''} aria-label="colour ${i+1}"></button>`).join('');
