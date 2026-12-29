@@ -1356,7 +1356,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='b3ad3812';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='00f93292';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -2632,12 +2632,13 @@ async function makeView(store,row,lg,now,extra){
 const ROUND_MAX=60;   // matches sent for one match day
 // one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
 // did this team win that league? The play-offs decide, not the place in the table (10 Dec 2026); before them the first of the table
-// stars above the badge (Harry, 29 Dec 2026): a gold star for every league title (the champion of 3nD: Division 1, or the only
-// division), a silver one for every cup. Counted from the team's own history into pub.tw=[gold,silver] ("titles won") at every match
-// day and cup day, and sent with the kit wherever a badge is shown; a lower division's title keeps its own mark in the list of
-// leagues won. NOT pub.st: that is the starters of the last match (the first release of the same day used it by mistake and
-// showed their ids as stars; no match day ran on it, so nothing was lost).
-function starPub(t){if(!t||t.is_house||!t.data)return;const g=(t.data.history||[]).filter(x=>wonIt(x,t.name)&&!(x.div>1)).length,c=(t.data.cupsWon||[]).length,o=t.pub&&t.pub.tw;
+// stars above the badge (Harry, 29 Dec 2026): a GOLD star for every league title (the champion of 3nD: Division 1, or the only
+// division), a SILVER one for every title of a lower division (Harry, 29 Dec evening: "cup winner will not get a silver, div2 winners
+// will get a silver"; a cup gives no star, it keeps its medal in the list of trophies). Counted from the team's own history into
+// pub.tw=[gold,silver] ("titles won") at every match day and cup day and whenever the manager opens the game, and sent with the kit
+// wherever a badge is shown. NOT pub.st: that is the starters of the last match (the first release of the same day used it by mistake
+// and showed their ids as stars; no match day ran on it, so nothing was lost).
+function starPub(t){if(!t||t.is_house||!t.data)return;const won=(t.data.history||[]).filter(x=>wonIt(x,t.name)),c=won.filter(x=>x.div>1).length,g=won.length-c,o=t.pub&&t.pub.tw;
   if(g||c){if(!o||o[0]!==g||o[1]!==c)t.pub={...t.pub,tw:[g,c]};}else if(o){const p={...t.pub};delete p.tw;t.pub=p;}}
 const starsOf=s=>Array.isArray(s)&&s.length===2&&s.every(n=>Number.isInteger(n)&&n>=0&&n<1000)&&(s[0]||s[1])?[s[0],s[1]]:null;
 const kitPub=t=>{const k=kitOf(t.pub&&t.pub.kit,t.name),s=starsOf(t.pub&&t.pub.tw);return s?{...k,st:s}:k;};
