@@ -429,7 +429,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.29-1102"></script>
+<script src="engine.js?v=2026.12.29-1110"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -731,7 +731,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.29-1102';   // stamped by build.py
+const APP_VERSION='2026.12.29-1110';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -928,7 +928,7 @@ const BADGE_PAT_D=[null,'M12 0h12v24H12Z','M12 0h12v12H12ZM0 12h12v12H0Z','M4.8 
 const badgeFill=(p,A,B,q)=>{const base=`<path d="${p}" fill="${A}" stroke="${B}" stroke-width="3.2"/>`;if(!q||!BADGE_PAT_D[q])return base;const id='bq'+(++BADGE_UID);
   return `${base}<clipPath id="${id}"><path d="${p}"/></clipPath><path d="${BADGE_PAT_D[q]}" fill="${B}" clip-path="url(#${id})"/>`;};
 // the stars above a badge: gold for league titles, silver for cups (st=[gold,silver], sent by the server with the kit)
-const starsHtml=st=>{if(!st)return '';const g=st[0]||0,c=st[1]||0;if(!g&&!c)return '';
+const starsHtml=st=>{if(!Array.isArray(st)||st.length!==2)return '';const g=st[0]|0,c=st[1]|0;if(g<0||c<0||g>999||c>999||(!g&&!c))return '';   // anything else is not a count of titles
   const row=(n,cl)=>n?`<span class="${cl}">${g+c<=5?'★'.repeat(n):'★'+n}</span>`:'';
   return `<b class="kst" title="${g?g+' league title'+(g>1?'s':''):''}${g&&c?', ':''}${c?c+' cup'+(c>1?'s':''):''}">${row(g,'g')}${row(c,'s')}</b>`;};
 const BALL_SEAMS='M.4 5h9.2M5 .4v9.2M1.9 1.6q2.6 3.4 0 6.8M8.1 1.6q-2.6 3.4 0 6.8';
