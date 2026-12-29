@@ -1533,6 +1533,7 @@ async function handle2(store,req,a,h,now,hash){   // `hash` is needed again for 
   }
   const d=row.data;let extra=null,dirty=false;
   if(seasonBanGone(d,lg.no))dirty=true;
+  {const tw=JSON.stringify(row.pub&&row.pub.tw);starPub(row);if(JSON.stringify(row.pub&&row.pub.tw)!==tw)dirty=true;}   // the stars above the badge are also counted when the manager opens the game, not only at a match day
   {const taken=()=>takenNames(store,true);   // players of an older generation waiting for this team (POOL_GEN): new ones in their place
     if(d.redraft&&stalePool({players:d.redraft.pool})){d.redraft={...d.redraft,pool:fairPool([...await taken()],CAP)};dirty=true;}
     if(Array.isArray(d.agents)&&d.agents.length&&stalePool({players:d.agents})){d.agents=newPlayers(d.agents.length,[...await taken()]);dirty=true;}
