@@ -392,12 +392,18 @@ const BADGE_SYMS=['ball','star','crown','flame','bolt','wing','moon','heart',
   'sun','paw','trophy','mountain','pine tree','fish','anchor','skull','cat','clover','rocket','gem','music note','snowflake','sword','drop'];   // the last sixteen added 10 Dec 2026; only ever add at the end: teams keep the number
 // shirt patterns (Harry, 14 Dec 2026: "it is fun"): plain, vertical stripes, hoops, a sash, in the team's two colours; looks only
 const KIT_PATS=['plain','stripes','hoops','sash'];
+// drawn mascots (Harry, 29 Dec 2026): a badge drawn in the game's own style, the same on every phone (an emoji looks different on each).
+// `m` = its number; it stands where the emoji would. Only ever add at the end: teams keep the number. The drawings are in index.html.
+const MASCOTS=['owl','lion','wolf','eagle','bear','bee','shark','dragon','fox','frog','tiger','panda'];
+// a pattern inside the badge (29 Dec 2026), `q` = its number, in the team's two colours; 0 (plain) is not stored
+const BADGE_PATS=['plain','halves','quarters','stripes','hoops','sash'];
 function cleanKit(k){if(!k||typeof k!=='object')return null;const a=k.a,b=k.b,g=k.g;
   if(!Number.isInteger(a)||!Number.isInteger(b)||!Number.isInteger(g)||a<0||b<0||g<0||a>=KIT_COLS.length||b>=KIT_COLS.length||g>=BADGES.length||a===b)return null;
   const out={a,b,g};
   if(Number.isInteger(k.p)&&k.p>0&&k.p<KIT_PATS.length)out.p=k.p;   // 0 (plain) is not stored
   if(k.t!==undefined&&k.t!==null&&k.t!==''){const t=String(k.t).toUpperCase();if(!/^[A-Z0-9]{1,3}$/.test(t))return null;out.t=t;out.s=Number.isInteger(k.s)&&k.s>=0&&k.s<BADGE_SHAPES.length?k.s:0;if(Number.isInteger(k.y)&&k.y>=0&&k.y<BADGE_SYMS.length)out.y=k.y;}
-  else if(Number.isInteger(k.s)&&k.s>0&&k.s<BADGE_SHAPES.length)out.s=k.s;   // an emoji on a shape (10 Dec 2026); no shape or 0: the two-colour circle, as always
+  else{if(Number.isInteger(k.s)&&k.s>0&&k.s<BADGE_SHAPES.length)out.s=k.s;if(Number.isInteger(k.m)&&k.m>=0&&k.m<MASCOTS.length)out.m=k.m;}   // an emoji on a shape (10 Dec 2026); no shape or 0: the two-colour circle, as always
+  if(Number.isInteger(k.q)&&k.q>0&&k.q<BADGE_PATS.length)out.q=k.q;
   return out;}
 function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codePointAt(0))%1000003;const a=x%KIT_COLS.length;let b=Math.floor(x/20)%KIT_COLS.length;if(b===a)b=(b+7)%KIT_COLS.length;return {a,b,g:Math.floor(x/400)%24};}   // always the first 24 emojis: a team that never chose a badge must not see it change when emojis are added
 const kitOf=(kit,name)=>cleanKit(kit)||nameKit(name);

@@ -395,12 +395,18 @@ const BADGE_SYMS=['ball','star','crown','flame','bolt','wing','moon','heart',
   'sun','paw','trophy','mountain','pine tree','fish','anchor','skull','cat','clover','rocket','gem','music note','snowflake','sword','drop'];   // the last sixteen added 10 Dec 2026; only ever add at the end: teams keep the number
 // shirt patterns (Harry, 14 Dec 2026: "it is fun"): plain, vertical stripes, hoops, a sash, in the team's two colours; looks only
 const KIT_PATS=['plain','stripes','hoops','sash'];
+// drawn mascots (Harry, 29 Dec 2026): a badge drawn in the game's own style, the same on every phone (an emoji looks different on each).
+// `m` = its number; it stands where the emoji would. Only ever add at the end: teams keep the number. The drawings are in index.html.
+const MASCOTS=['owl','lion','wolf','eagle','bear','bee','shark','dragon','fox','frog','tiger','panda'];
+// a pattern inside the badge (29 Dec 2026), `q` = its number, in the team's two colours; 0 (plain) is not stored
+const BADGE_PATS=['plain','halves','quarters','stripes','hoops','sash'];
 function cleanKit(k){if(!k||typeof k!=='object')return null;const a=k.a,b=k.b,g=k.g;
   if(!Number.isInteger(a)||!Number.isInteger(b)||!Number.isInteger(g)||a<0||b<0||g<0||a>=KIT_COLS.length||b>=KIT_COLS.length||g>=BADGES.length||a===b)return null;
   const out={a,b,g};
   if(Number.isInteger(k.p)&&k.p>0&&k.p<KIT_PATS.length)out.p=k.p;   // 0 (plain) is not stored
   if(k.t!==undefined&&k.t!==null&&k.t!==''){const t=String(k.t).toUpperCase();if(!/^[A-Z0-9]{1,3}$/.test(t))return null;out.t=t;out.s=Number.isInteger(k.s)&&k.s>=0&&k.s<BADGE_SHAPES.length?k.s:0;if(Number.isInteger(k.y)&&k.y>=0&&k.y<BADGE_SYMS.length)out.y=k.y;}
-  else if(Number.isInteger(k.s)&&k.s>0&&k.s<BADGE_SHAPES.length)out.s=k.s;   // an emoji on a shape (10 Dec 2026); no shape or 0: the two-colour circle, as always
+  else{if(Number.isInteger(k.s)&&k.s>0&&k.s<BADGE_SHAPES.length)out.s=k.s;if(Number.isInteger(k.m)&&k.m>=0&&k.m<MASCOTS.length)out.m=k.m;}   // an emoji on a shape (10 Dec 2026); no shape or 0: the two-colour circle, as always
+  if(Number.isInteger(k.q)&&k.q>0&&k.q<BADGE_PATS.length)out.q=k.q;
   return out;}
 function nameKit(name){let x=7;for(const ch of String(name||''))x=(x*31+ch.codePointAt(0))%1000003;const a=x%KIT_COLS.length;let b=Math.floor(x/20)%KIT_COLS.length;if(b===a)b=(b+7)%KIT_COLS.length;return {a,b,g:Math.floor(x/400)%24};}   // always the first 24 emojis: a team that never chose a badge must not see it change when emojis are added
 const kitOf=(kit,name)=>cleanKit(kit)||nameKit(name);
@@ -1350,7 +1356,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='a347241d';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='8b758977';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
@@ -1558,7 +1564,7 @@ function topScorer(t,no){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)return null
 // the top ten of the league: points a game, and stops plus steals a game; a player needs half the games of the busiest player
 function leadersOf(tbl,no){const all=[];
   for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no)continue;
-    for(const [id,v] of Object.entries(ld.p||{}))all.push({id:+id,n:v[0],team:t.name,tid:t.id,kit:kitOf(t.pub.kit,t.name),g:v[1],pts:v[2],stops:v[3],stl:v[4],reb:v[5],gd:v[6]});}
+    for(const [id,v] of Object.entries(ld.p||{}))all.push({id:+id,n:v[0],team:t.name,tid:t.id,kit:kitPub(t),g:v[1],pts:v[2],stops:v[3],stl:v[4],reb:v[5],gd:v[6]});}
   const recs={};for(const t of tbl){const ld=t.pub&&t.pub.ld;if(!ld||ld.lg!==no||!ld.r)continue;
     for(const k of ['pts','stops','win','run']){const v=ld.r[k];if(v&&(!recs[k]||v[0]>recs[k].v[0]||(v[0]===recs[k].v[0]&&v[v.length-1]<recs[k].v[recs[k].v.length-1])))recs[k]={v,team:t.name,tid:t.id};}}
   if(!all.length)return null;const minG=Math.ceil(Math.max(...all.map(x=>x.g))/2),ok=all.filter(x=>x.g>=minG&&x.g>0);
@@ -2240,10 +2246,10 @@ function cupPick(A,B){
 // (regular-season) table: the teams that played its play-offs. Only teams that have entered this league count (`rows`, by id): a place
 // left free goes to the next team in the same division's table. Never a computer team, never a team without a place in that table
 function cupEntrants(lg,rows){const f=lg.final;if(!f||f.no!==lg.no-1||!Array.isArray(f.table))return null;
-  const of=d=>f.table.filter(t=>(t.dv||1)===d).map((t,i)=>({id:t.id,d,p:i+1})).filter(x=>rows.has(x.id)&&!rows.get(x.id).is_house).map(x=>{const t=rows.get(x.id);return {...x,n:t.name,k:kitOf(t.pub&&t.pub.kit,t.name)};});
+  const of=d=>f.table.filter(t=>(t.dv||1)===d).map((t,i)=>({id:t.id,d,p:i+1})).filter(x=>rows.has(x.id)&&!rows.get(x.id).is_house).map(x=>{const t=rows.get(x.id);return {...x,n:t.name,k:kitPub(t)};});
   return cupPick(of(1),of(2));}
 // during a league: who would play the NEXT league's cup if the regular season ended now (the first eight of each division's table)
-function cupCourse(groups){const of=k=>{const g=groups[k];return g?g.tbl.filter(t=>!t.is_house).map((t,i)=>({id:t.id,n:t.name,k:kitOf(t.pub&&t.pub.kit,t.name),d:g.d,p:i+1})):[];},A=of(0),B=of(1);
+function cupCourse(groups){const of=k=>{const g=groups[k];return g?g.tbl.filter(t=>!t.is_house).map((t,i)=>({id:t.id,n:t.name,k:kitPub(t),d:g.d,p:i+1})):[];},A=of(0),B=of(1);
   return {a:A.slice(0,8),b:B.slice(0,8)};}
 const shuffled=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
 // the draw, made with the league's first week: Division 1 against Division 2 by luck, and the whole road to the final with it
@@ -2290,6 +2296,7 @@ async function runCupday(store,now){
   if(over){next.forEach((t,j)=>{t.a=now2[2*j].w||null;t.b=now2[2*j+1].w||null;});if(!next.length)c.win=now2[0].w||null;}
   c.r=!over?day+1:next.length?cupFirstDay(c,r+1):c.at.length;   // a round of series won in two games each leaves its third Monday free
   lg.final={...lg.final,cup:c};lg.busy_until=null;
+  for(const t of played)starPub(t);
   await store.commit({league:lg,teams:played,matches,reset:false});
   await notifyResults(store,played,lg.no,lg.match_no-1);
   return true;}
@@ -2509,6 +2516,7 @@ async function runMatchday(store,lg,now){
         else pairUp(act,hd,met,leagueLength(lg)-m+1);}}
   }
   for(const t of humans)enforceRule(t.data,newRule);
+  for(const t of rows)starPub(t);
   await store.commit({league:lg,teams:rows,matches,reset});
   await notifyResults(store,rows,playedLeague,playedMatch);
   return lg;
@@ -2564,7 +2572,7 @@ async function poView(store,lg,tbl,row){
   const info={reg:P.reg,len:P.len,day,startAt:day>0?null:at,cups:null};
   if(!tbl.some(t=>poOf(t,lg.no)))return {info,me:null};
   const cups=poState(tbl,await store.leagueResults(lg.no),lg.no);
-  const side=id=>{const t=tbl.find(x=>x.id===id);if(!t)return null;const po=poOf(t,lg.no);return {id,name:t.name,kit:kitOf(t.pub.kit,t.name),seed:po?po.seed:null};};
+  const side=id=>{const t=tbl.find(x=>x.id===id);if(!t)return null;const po=poOf(t,lg.no);return {id,name:t.name,kit:kitPub(t),seed:po?po.seed:null};};
   info.cups=Object.entries(cups).map(([c,cu])=>({c,name:cupName(c,lg.no),size:cu.size,series:Object.values(cu.series).map(s=>({k:s.k,r:s.r,hi:side(s.hi),lo:side(s.lo),wh:s.wh,wl:s.wl,win:s.win,
     games:s.games.map(g=>({m:g.m,hi:g.a===s.hi?g.sa:g.sb,lo:g.a===s.hi?g.sb:g.sa,rule:g.rule}))}))}));
   const po=poOf(row,lg.no);let me=po?{cup:po.cup,seed:po.seed,pos:po.pos}:{};
@@ -2574,7 +2582,7 @@ async function poView(store,lg,tbl,row){
   return {info,me};
 }
 async function makeView(store,row,lg,now,extra){
-  const tRow=t=>({id:t.id,name:t.name,kit:kitOf(t.pub.kit,t.name),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),hh:t.pub.hh&&t.pub.hh.lg===lg.no?{p:t.pub.hh.p}:undefined,fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
+  const tRow=t=>({id:t.id,name:t.name,kit:kitPub(t),sv:t.pub.sv||null,w:t.w,l:t.l,pf:t.pf,pa:t.pa,pts:t.pts,ls:t.pub.ls||null,lw:t.pub.lw,po:poOf(t,lg.no),hh:t.pub.hh&&t.pub.hh.lg===lg.no?{p:t.pub.hh.p}:undefined,fm:t.pub.ld&&t.pub.ld.lg===lg.no?t.pub.ld.f||'':''});
   const vapid=await getVapid(store);
   // only the teams that entered this league; with divisions the manager's own division (the others are sent as `divs`)
   const groups=divGroups(lg.no,await store.tableRows(lg.no)).map(g=>({d:g.d,tbl:tableOf(lg,g.rows)}));
@@ -2604,12 +2612,12 @@ async function makeView(store,row,lg,now,extra){
   if(ct||row.next_opp){const o=ct?ct.opp:await store.teamById(row.next_opp);
     if(o){const top=[...o.data.players].sort((a,b)=>rating(b)-rating(a)).slice(0,3).map(p=>p.id);
       const st=(o.pub.st||[]).filter(id=>o.data.players.some(p=>p.id===id));
-      opp={id:o.id,name:o.name,kit:kitOf(o.pub.kit,o.name),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),topS:topScorer(o,lg.no),
+      opp={id:o.id,name:o.name,kit:kitPub(o),sv:squadValue(o.data.players),house:o.is_house,w:o.w,l:o.l,pf:o.pf,pa:o.pa,pts:o.pts,players:o.data.players.map(pubPlayer),topS:topScorer(o,lg.no),
         starters:st.length===3?st:top,ball:o.pub.ball&&st.includes(o.pub.ball)?o.pub.ball:null,ls:o.pub.ls||null,rep:o.pub.rep?{...o.pub.rep,half:halfOut(o.pub.rep.half)}:null,sc:o.pub.sc&&o.pub.sc.lg===lg.no?o.pub.sc:null};}}
   const d=row.data;
   return {phase:'week',now,
     league:{...leagueInfo(lg),vote_opts:lg.vote_opts,final:lg.final?{...lg.final,cup:undefined,fame:undefined}:null,po:pv.info,cup:cupView(lg,groups),fame:fameView(lg,groups),derbies:derbiesOf(groups.flatMap(g=>g.tbl)),...(ct?{next_match_at:ct.at,rule:ct.rule,cupNow:{k:ct.k,...(ct.g===undefined?{}:{g:ct.g,wa:ct.wa,wb:ct.wb,a:ct.a}),name:ct.name,at:ct.at,lat:lg.next_match_at,lrule:lg.rule}}:{})},
-    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitOf(row.pub.kit,row.name),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
+    me:{id:row.id,gone:leavingOf(d,lg.no).map(p=>p.id),name:row.name,kit:kitPub(row),redraft:d.redraft?d.redraft.pool.map(ownPlayer):null,sv:squadValue(d.players),cap:capOf(d),capW:midOpen(d,lg)?midCap(d):capOf(d,true),capBase:midOpen(d,lg)?(d.mid.base||CAP_WINDOW):(d.capBase||CAP_WINDOW),fit:fitSwaps(d,lg),trade,wish,mid:midOpen(d,lg)?{until:d.mid.until,left:CFG.MID_SWAPS-d.mid.used-(trade&&trade.held?1:0),agents:d.mid.agents.map(ownPlayer)}:null,out:row.league_no!==lg.no&&!tbl.some(t=>t.id===row.id),w:row.w,l:row.l,pf:row.pf,pa:row.pa,pts:row.pts,players:d.players.map(ownPlayer),topS:topScorer(row,lg.no),starters:d.starters,subs:d.subs,ball:d.ball,mins:d.mins||null,
       sheet:d.sheet,orders:d.orders||{behind:null,close:null,ahead:null},ban:d.ban||0,banFor:d.banFor||null,trashWeek:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no),trashUsed:ct&&ct.g!==undefined?CFG.TRASH_LIMIT==='week'&&d.trashCup===lg.no+':'+ct.k[0]:CFG.TRASH_LIMIT==='week'&&isSeasonal(lg.no)&&!!d.trashUsed&&d.trashUsed.lg===lg.no&&d.trashUsed.key===await trashKey(store,lg,row.id),trash:d.trash&&d.trash.league===lg.no&&d.trash.match===(ct?ct.no:lg.match_no)&&d.trash.opp===(ct?ct.opp.id:row.next_opp)?(d.trash.v===3?d.trash.i:([0,null,1,2][d.trash.i]??null)):null,teamTalked:!!d.teamTalked,room:d.teamTalked?(d.room||0):null,roomRep:!!(d.teamTalked&&d.roomRep),lastTeam:d.lastTeamTone||null,vote:d.vote,last:d.last,final:d.final,agents:(d.agents||[]).map(ownPlayer),won:d.won||0,cupsWon:d.cupsWon||[],cupLog:cupLog(d,row.id,lg),played:d.played||0,history:d.history||[],push:(d.push||[]).length,pushEnds:(d.push||[]).map(x=>x.endpoint.slice(-12)),pushLog:d.pushLog||null,po:ct&&pv.me&&pv.me.role?{...pv.me,role:'cup',next:pv.me.role,rule:undefined}:pv.me,   // the last cup Monday can come after the regular season: the cup match first
       rested:d.rested&&d.rested.league===lg.no?d.rested.match:null},
     push_key:vapid?vapid.pub:null,
@@ -2624,6 +2632,12 @@ async function makeView(store,row,lg,now,extra){
 const ROUND_MAX=60;   // matches sent for one match day
 // one team's season: every match it played in the running league, with its side of each report (the season view, 13 Nov 2026)
 // did this team win that league? The play-offs decide, not the place in the table (10 Dec 2026); before them the first of the table
+// stars above the badge (Harry, 29 Dec 2026): a gold star for every league title (the champion of 3nD: Division 1, or the only
+// division), a silver one for every cup. Counted from the team's own history into pub.st=[gold,silver] at every match day and cup
+// day, and sent with the kit wherever a badge is shown; a lower division's title keeps its own mark in the list of leagues won.
+function starPub(t){if(!t||t.is_house||!t.data)return;const g=(t.data.history||[]).filter(x=>wonIt(x,t.name)&&!(x.div>1)).length,c=(t.data.cupsWon||[]).length,o=t.pub&&t.pub.st;
+  if(g||c){if(!o||o[0]!==g||o[1]!==c)t.pub={...t.pub,st:[g,c]};}else if(o){const p={...t.pub};delete p.st;t.pub=p;}}
+const kitPub=t=>{const k=kitOf(t.pub&&t.pub.kit,t.name),s=t.pub&&t.pub.st;return s&&(s[0]||s[1])?{...k,st:[s[0]||0,s[1]||0]}:k;};
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);
 async function teamView(store,lg,req,me){
   const id=req.id;if(typeof id!=='string'&&typeof id!=='number')return {error:'bad team'};
@@ -2644,7 +2658,7 @@ async function teamView(store,lg,req,me){
       if(us>them)w++;else l++;if(mn&&mn!==me.name&&!myWas.includes(mn))myWas.push(mn);if(on&&on!==now&&!was.includes(on))was.push(on);
       return {league:m.league_no,lname:m.lname||'League '+m.league_no,match:m.match_no,cup:m.cup||null,po:m.po?1:null,us,them,rule:m.rule};});
     h2h={w,l,was,myWas,list};}
-  const S0=fin||t;return {id:t.id,trade:canBuy,name:fin?fin.name:t.name,kit:kitOf(t.pub.kit,t.name),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
+  const S0=fin||t;return {id:t.id,trade:canBuy,name:fin?fin.name:t.name,kit:kitPub(t),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
     // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, injury. Not the dots, so that a team is read from its matches (his friends, later that day); no character, gift, mood or energy (pubPlayer). In the
     // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
     squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;if(canBuy)q.v=valueOf(p);return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
