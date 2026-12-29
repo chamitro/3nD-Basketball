@@ -397,7 +397,7 @@ const BADGE_SYMS=['ball','star','crown','flame','bolt','wing','moon','heart',
 const KIT_PATS=['plain','stripes','hoops','sash'];
 // drawn mascots (Harry, 29 Dec 2026): a badge drawn in the game's own style, the same on every phone (an emoji looks different on each).
 // `m` = its number; it stands where the emoji would. Only ever add at the end: teams keep the number. The drawings are in index.html.
-const MASCOTS=['owl','lion','wolf','eagle','bear','bee','shark','dragon','fox','frog','tiger','panda'];
+const MASCOTS=['owl','lion','wolf','eagle','bear','bee','shark','dragon','fox','frog','tiger','panda','skull','bull','devil','viking','pirate','dino','ram','rooster'];   // the last eight added the same day (Harry: "about 20")
 // a pattern inside the badge (29 Dec 2026), `q` = its number, in the team's two colours; 0 (plain) is not stored
 const BADGE_PATS=['plain','halves','quarters','stripes','hoops','sash'];
 function cleanKit(k){if(!k||typeof k!=='object')return null;const a=k.a,b=k.b,g=k.g;
@@ -1356,7 +1356,7 @@ const CFG={
                           // else (counted at the end of the regular season, not of the league: half the teams have no play-off games to come for)
 };
 const DAY_MS=86400000;
-const SERVER_BUILD='8b758977';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
+const SERVER_BUILD='3b3579f3';   // build.py puts a fingerprint of the server code here, and `ping` reports it, so a deployment can be checked from outside
 
 // the match days of league `no` (days of the week, 0 = Sunday)
 const midAfter=lg=>Math.floor(leagueLength(lg)/2);   // the mid-season window opens after this match
