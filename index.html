@@ -234,8 +234,11 @@
   .capline{font-weight:800;margin:6px 0}.capline.over{color:var(--red)}
   .kit.kitsvg{border:0;background:none;border-radius:0;overflow:visible}
   .kit{position:relative}
-  .kst{position:absolute;left:50%;bottom:calc(100% - 2px);transform:translateX(-50%);white-space:nowrap;font-size:9px;line-height:1;letter-spacing:-.5px;font-weight:900;font-style:normal;pointer-events:none;-webkit-text-stroke:.7px var(--ink);paint-order:stroke fill}
-  .kst .g{color:#ffd43b}.kst .s{color:#e9ecef}.kst .g+.s{margin-left:1px}
+  .kst{position:absolute;left:50%;bottom:calc(100% - .22em);transform:translateX(-50%);display:flex;align-items:flex-start;white-space:nowrap;pointer-events:none;z-index:1;font-size:11px;font-style:normal}
+  .kst svg{display:block;flex:none;width:1em;height:1em;margin-left:-.12em}
+  .kst svg:first-child{margin-left:0}
+  .kst i{font:900 .9em/1 system-ui,sans-serif;font-style:normal;color:var(--ink);margin:.08em .1em 0 0;-webkit-text-stroke:2.5px #fff;paint-order:stroke fill}
+  .tbl .tn .kit,.srow .kit{margin-top:3px}
   .kit{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2.5px solid var(--ink);font-size:12px;line-height:1;vertical-align:middle;margin-right:6px;flex:none;font-style:normal}
   .kitpick .kitsvg>.kit{margin:0;width:26px;height:26px}
   .kitpick .sw{display:flex;flex-wrap:wrap;gap:7px;margin:5px 0 12px}
@@ -429,7 +432,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.29-1130"></script>
+<script src="engine.js?v=2026.12.29-1138"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -731,7 +734,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.29-1130';   // stamped by build.py
+const APP_VERSION='2026.12.29-1138';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -932,9 +935,15 @@ const BADGE_PAT_D=[null,'M12 0h12v24H12Z','M12 0h12v12H12ZM0 12h12v12H0Z','M4.8 
 const badgeFill=(p,A,B,q)=>{const base=`<path d="${p}" fill="${A}" stroke="${B}" stroke-width="3.2"/>`;if(!q||!BADGE_PAT_D[q])return base;const id='bq'+(++BADGE_UID);
   return `${base}<clipPath id="${id}"><path d="${p}"/></clipPath><path d="${BADGE_PAT_D[q]}" fill="${B}" clip-path="url(#${id})"/>`;};
 // the stars above a badge: gold for league titles, silver for cups (st=[gold,silver], sent by the server with the kit)
-const starsHtml=st=>{if(!Array.isArray(st)||st.length!==2)return '';const g=st[0]|0,c=st[1]|0;if(g<0||c<0||g>999||c>999||(!g&&!c))return '';   // anything else is not a count of titles
-  const row=(n,cl)=>n?`<span class="${cl}">${g+c<=5?'★'.repeat(n):'★'+n}</span>`:'';
-  return `<b class="kst" title="${g?g+' league title'+(g>1?'s':''):''}${g&&c?', ':''}${c?c+' cup'+(c>1?'s':''):''}">${row(g,'g')}${row(c,'s')}</b>`;};
+// Harry, 29 Dec 2026: the stars stand ABOVE THE BADGE, in a small arc, as on a real club's shirt ("like basketball teams with stars
+// in real life"); drawn stars with a dark edge so they read on every background. More than five in all are written as a number.
+const STAR_D='M12 1.8l3 6.9 7.4.7-5.6 5 1.7 7.3L12 17.8l-6.5 3.9 1.7-7.3-5.6-5 7.4-.7z';
+const starSvg=(c,dy)=>`<svg viewBox="-2 -2 28 28" aria-hidden="true"${dy?` style="margin-top:${dy}em"`:''}><path d="${STAR_D}" fill="${c}" stroke="#2b2233" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+const starCount=st=>{if(!Array.isArray(st)||st.length!==2)return null;const g=st[0]|0,c=st[1]|0;return g<0||c<0||g>999||c>999||(!g&&!c)?null:[g,c];};   // anything else is not a count of titles
+const starTitle=(g,c)=>`${g?g+' league title'+(g>1?'s':''):''}${g&&c?', ':''}${c?c+' cup'+(c>1?'s':''):''}`;
+const starRow=(g,c)=>{if(g+c>5)return `${g?starSvg('#ffc300')+'<i>'+g+'</i>':''}${c?starSvg('#dfe5ec')+'<i>'+c+'</i>':''}`;
+  const n=g+c,mid=(n-1)/2;return Array.from({length:n},(_,i)=>starSvg(i<g?'#ffc300':'#dfe5ec',+(Math.pow(Math.abs(i-mid),1.6)*0.16).toFixed(2))).join('');};   // the middle star highest
+const starsHtml=st=>{const n=starCount(st);return n?`<b class="kst" title="${starTitle(n[0],n[1])}">${starRow(n[0],n[1])}</b>`:'';};
 const BALL_SEAMS='M.4 5h9.2M5 .4v9.2M1.9 1.6q2.6 3.4 0 6.8M8.1 1.6q-2.6 3.4 0 6.8';
 const badgeSvg=k=>{const si=k.s||0,p=BADGE_PATHS[si]||BADGE_PATHS[0],n=k.t.length,A=KIT_COLS[k.a],B=KIT_COLS[k.b],pq=k.q&&BADGE_PAT_D[k.q],ink=pq?'#fff':inkOn(A),edge=pq?` stroke="#2b2233" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"`:'',y=Number.isInteger(k.y)?k.y:-1;
   // with a symbol: the symbol on top, the letters smaller under it (BADGE_SYM_AT: the symbol's centre and size, the letters' centre, per shape)
