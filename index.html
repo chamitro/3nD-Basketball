@@ -220,10 +220,11 @@
   @media(max-width:1000px){.sqd{grid-template-columns:repeat(4,minmax(0,1fr))}} 
   .trb,.trg,.trYes,.trNo{font-size:13px;padding:5px 10px;margin-top:4px} .trl{display:flex;flex-wrap:wrap;gap:6px} .trc{border:3px solid var(--ink);border-radius:12px;padding:8px 10px;margin:8px 0;background:#fffbe8}
   .sqp{border:3px solid var(--ink);border-radius:14px;background:#eef8ff;text-align:center;padding:4px 4px 8px;min-width:0}
+  .sqp .sqpts{font-size:12px;font-weight:700;margin:0 0 3px} .sqp .sqpts b{font-size:14px;font-weight:900}
   .sqp canvas{width:100%;max-width:130px;height:auto;display:block;margin:0 auto} .sqp .nm{font-size:14px;font-weight:900;line-height:1.15} .sqp .bdy{font-size:12px;font-weight:700;color:var(--soft);margin:2px 0 3px}
   @media(max-width:560px){.sqd{grid-template-columns:1fr;gap:6px}   /* a phone: one short row a player, the picture on the left */
-    .sqp{display:grid;grid-template-columns:74px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:2px 8px 2px 4px}
-    .sqp canvas{width:74px;grid-row:1/-1} .sqp .nm{grid-column:2;grid-row:2} .sqp .bdy{grid-column:2;grid-row:3;margin:0} .sqp .inj{grid-column:2;grid-row:4;margin:0;align-self:start} .sqp .trb{grid-column:2;grid-row:4;align-self:start;justify-self:start;margin:2px 0 4px}.sqp .inj+.trb{grid-row:5}}
+    .sqp{display:grid;grid-template-columns:74px minmax(0,1fr);column-gap:8px;align-content:center;align-items:center;text-align:left;padding:2px 8px 2px 4px}
+    .sqp canvas{width:74px;grid-column:1;grid-row:1/span 6} .sqp>:not(canvas){grid-column:2;min-width:0} .sqp .bdy,.sqp .sqpts,.sqp .inj{margin:0} .sqp .trb{justify-self:start;margin:2px 0 4px}}
   .sqp .inj{font-size:12px;font-weight:900;color:#e03131;margin-top:3px}
   .cups{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px} .cups span{background:var(--yellow);border:3px solid var(--ink);border-radius:12px;padding:3px 9px;font-size:13px;font-weight:900}
   .cand.in{background:var(--yellow)} .cand.out{background:#ffc9c9}
@@ -433,7 +434,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.29-1710"></script>
+<script src="engine.js?v=2026.12.31-1033"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -735,7 +736,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.29-1710';   // stamped by build.py
+const APP_VERSION='2026.12.31-1033';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2246,7 +2247,7 @@ ${trashHelpTable()}
 <p><b>You can look at any team's players before you play them.</b> Under your game plan, tap your next opponent's name, or tap an opponent of yours in <b>This week's fixtures</b> in the Table tab; for any other team, tap its name in the table. The seven players stand there in the team's colours, as a still picture, with their <b>age, height and weight</b>, and <b>who is injured</b>. The computer team has seven players of its own, and you can look at them too. <b>Their attack, defence and speed dots are not shown</b>: how good they are you find out from their matches. Below them is every match the team has played in this league. Your opponents of the week are listed in the Locker room under your game plan, so you can scout all of them early.</p>
 <p><b>What to look for</b>, next to your own seven:</p>
 <ul><li><b>Height.</b> Height counts on every close shot, next to attack dots, and it decides rebounds. Are they taller than you near the basket, or smaller?</li>
-<li><b>Attack.</b> Read the box scores of their matches: does one player score most of their points, or several? That is the difference between guarding one star and helping everywhere.</li>
+<li><b>Attack.</b> Every card shows the player's points in this league, the matches played and the points a match: does one player score most of their points, or several? The box scores of their matches tell the rest. That is the difference between guarding one star and helping everywhere.</li>
 <li><b>Defence.</b> The <b>Stops</b> in the box score: who stops many shots, and who lets most of them in?</li>
 <li><b>Speed.</b> Do their reports speak of fast breaks, or of being outrun? A fast game suits the quicker team, a slow game keeps the difference small.</li>
 <li><b>Injuries.</b> An injured player cannot play. The card says how many matches they still miss, so you know if they will be back when you meet.</li>
@@ -2353,7 +2354,7 @@ async function loadTeam(id,league){if(TV_BUSY||!ONLINE)return;TV_BUSY=true;try{c
 // its seven players as everybody may see them (10 Dec 2026), drawn in the team's colours: no character, mood, energy or gift
 function squadHtml(tv){
   if(!tv.squad||!tv.squad.length)return '';
-  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?`<br>${HEIGHTS[q.ht]} · ${q.bd===1?'normal weight':BUILDS[q.bd]}`:''}</div>${q.inj>0?`<div class="inj">injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}${tv.trade&&q.v!=null?`<button class="trb" data-tq="${q.id}">${money(q.v)} · Offer a trade</button>`:''}</div>`).join('')}</div>${tv.trade?tradePickHtml(tv):''}`;}
+  return `<div class="lab" style="margin:10px 0 6px">The squad</div><div class="sqd">${tv.squad.map(q=>`<div class="sqp"><canvas width="150" height="170" data-sq="${q.id}"></canvas><div class="nm">${esc(q.n)}</div><div class="bdy">#${q.num}${q.age?' · age '+q.age:''}${bodyOf(q)?`<br>${HEIGHTS[q.ht]} · ${q.bd===1?'normal weight':BUILDS[q.bd]}`:''}</div>${q.gp!==undefined?`<div class="sqpts">${q.gp?`<b>${q.pts}</b> point${q.pts===1?'':'s'} in ${q.gp} match${q.gp===1?'':'es'} · ${(q.pts/q.gp).toFixed(1)} a match`:'has not played yet'}</div>`:''}${q.inj>0?`<div class="inj">🩹 injured: misses ${q.inj===1?'1 match':q.inj+' matches'}</div>`:''}${tv.trade&&q.v!=null?`<button class="trb" data-tq="${q.id}">${money(q.v)} · Offer a trade</button>`:''}</div>`).join('')}</div>${tv.trade?tradePickHtml(tv):''}`;}
 // trades (Spring, 15 Dec 2026): pick a rival's player, then one of yours within the value gap; the other manager accepts or declines
 let TRPICK=null;
 function tradePickHtml(tv){const q=TRPICK&&TRPICK.team===tv.id&&tv.squad.find(x=>x.id===TRPICK.get);if(!q||!S.me)return '';const gap=(S.me.trade&&S.me.trade.gap)||3;

@@ -1387,7 +1387,8 @@ async function teamView(store,lg,req,me){
   const S0=fin||t;return {id:t.id,trade:canBuy,name:fin?fin.name:t.name,kit:kitPub(t),house:t.is_house,w:S0.w,l:S0.l,pf:S0.pf,pa:S0.pa,sv:fin?null:squadValue(t.data.players),
     // the roster, as everybody may see it (Harry, 10 Dec 2026): looks, body, age, injury. Not the dots, so that a team is read from its matches (his friends, later that day); no character, gift, mood or energy (pubPlayer). In the
     // order of the shirt numbers, so it does not tell who starts. And the leagues this team has won
-    squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;if(canBuy)q.v=valueOf(p);return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
+    // each player's points and matches in this league (Harry, 31 Dec 2026): the same sums the top scorers' table is made of (pub.ld), public from the box scores
+    squad:fin?null:t.data.players.map(p=>{const q=pubPlayer(p);delete q.sh;delete q.df;delete q.sp;delete q.tr;if(canBuy)q.v=valueOf(p);const z=t.pub&&t.pub.ld&&t.pub.ld.lg===lg.no&&t.pub.ld.p?t.pub.ld.p[p.id]:null;q.gp=z?z[1]:0;q.pts=z?z[2]:0;return q;}).sort((a,b)=>(a.num||0)-(b.num||0)),
     cups:(t.data.history||[]).filter(x=>wonIt(x,t.name)).map(x=>({name:x.name||'League '+x.league,div:x.div||null})).concat((t.data.cupsWon||[]).map(x=>({name:x.name,cup:true}))),
     h2h,sc:t.pub.sc&&t.pub.sc.lg===L?t.pub.sc:null,league:L,lname:fin?lg.final.name:leagueName(lg.no,lg.next_match_at),matches};
 }
