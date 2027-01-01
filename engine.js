@@ -166,7 +166,7 @@ const RULES=[
   {k:'first20',txt:'First to twenty wins!',why:'A short match that costs half the energy. Half-time comes when a team has ten points, and four points apart is already ahead or behind. A coin toss gives the first ball.'},
   // two rules by Harry (1 Jan 2027). Only ever add at the end: the knockout hands are dealt from this order
   {k:'inside_only',txt:'Inside only: long shots do not count!',why:'Every long shot is waved off, so choose to shoot from inside: then nobody shoots from far. On a mixed or an outside plan your players still shoot from far, and those shots are thrown away. Helps tall teams; range is worth nothing.'},
-  {k:'streak',txt:'Hot streak: a team on three wins or more starts 5 points down!',why:'Won your last three league matches or more? You tip off at −5. If both teams are on such a streak, both start at −5. Never drawn for the first three matches, a play-off game or a cup match.'},
+  {k:'streak',txt:'Hot streak: a team with three or more wins in a row starts 5 points down!',why:'Three or more league wins in a row, up to your last match? You tip off at −5. One defeat ends the streak. If both teams are on such a streak, both start at −5. Never drawn for the first three matches, a play-off game or a cup match.'},
 ];
 // rules the knockouts (play-offs and cup) and a league's first matches never draw: a streak is made of league matches
 const STREAK={wins:3,from:4};
