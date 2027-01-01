@@ -434,7 +434,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2026.12.31-1033"></script>
+<script src="engine.js?v=2027.01.01-1307"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -736,7 +736,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2026.12.31-1033';   // stamped by build.py
+const APP_VERSION='2027.01.01-1307';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -1730,7 +1730,7 @@ const derbyMine=o=>{const d=S.me&&derbyBy(S.me.id,o);return d?` <span class="dby
 function weekHtml(see){const dw=see&&V&&(V.divs||[]).find(x=>x.d===see),w=ONLINE&&V&&(see?dw&&dw.week:V.week);if(!w||!w.days||!w.days.length)return '';
   // the manager's own match stands first and is lit up (10 Dec 2026: it was lost among the others); a tap on the opponent opens their squad, the computer team's too
   const me=S.me.name,op=V.opp||{},tb=V.table||[],chip=k=>k?kitChip(k):'';
-  const mineOf=d=>{if(see||!d.opp)return '';const t=tb.find(t=>d.oid?t.id===d.oid:t.name===d.opp),id=d.oid||(t?t.id:op.house&&/^the computer team$/i.test(d.opp)?op.id:null),kit=t?kitOf(t.kit,t.name):id&&id===op.id?op.kit:null;
+  const mineOf=d=>{if(see||!d.opp)return '';const t=tb.find(t=>d.oid?t.id===d.oid:t.name===d.opp),id=d.oid||(t?t.id:op.house&&/^the computer team$/i.test(d.opp)?op.id:null),kit=t?kitSt(t.kit,t.name):id&&id===op.id?op.kit:null;
     return `<div class="fxme"><span class="fxn">${chip(KIT())}<b>${esc(me)}</b></span><span>v</span>${id?`<button type="button" class="fxn fxo" data-opp="${id}" data-nm="${esc(d.opp)}">${chip(kit)}<b>${esc(d.opp)}</b></button>`:`<span class="fxn"><b>${esc(d.opp)}</b></span>`}</div>`;};
   return `<div class="card" style="margin-bottom:16px"><h3>This week's fixtures${V.divs&&V.divs.length>1?' · Division '+(see||V.div):''}</h3>${[...(see?[]:cupWeek(w).map(d=>({at:d.at,h:cupWeekHtml(d)}))),...w.days.map(d=>({at:d.at,h:`<div style="margin:6px 0"><b>${wkDay(d.at)}</b> <span class="small" style="margin:0">League · match ${d.m}${see||!d.opp?'':derbyMine(d.oid||d.opp)}</span>${mineOf(d)}<div class="small" style="margin:4px 0 0;color:var(--ink)">${d.pairs.filter(p=>!p.includes(me)).map(p=>`<span class="fxp">${esc(p[0])} v ${esc(p[1])}${derbyMark(p[0],p[1])}</span>`).join(' · ')}</div></div>`}))].sort((a,b)=>a.at-b.at).map(x=>x.h).join('')}<div class="small">${(V.league.derbies||[]).length?'🔥 A derby: the two teams have met at least four times and their wins are level or one apart. ':''}Drawn after each Sunday match for the week ahead: teams you have not met yet, never the same team twice in a row, otherwise chance. A manager who joins during the week takes the computer team's place.</div></div>`;}
 function poHtml(){

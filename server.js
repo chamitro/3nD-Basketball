@@ -1363,6 +1363,9 @@ const ROUND_MAX=60;   // matches sent for one match day
 function starPub(t){if(!t||t.is_house||!t.data)return;const won=(t.data.history||[]).filter(x=>wonIt(x,t.name)),c=won.filter(x=>x.div>1).length,g=won.length-c,o=t.pub&&t.pub.tw;
   if(g||c){if(!o||o[0]!==g||o[1]!==c)t.pub={...t.pub,tw:[g,c]};}else if(o){const p={...t.pub};delete p.tw;t.pub=p;}}
 const starsOf=s=>Array.isArray(s)&&s.length===2&&s.every(n=>Number.isInteger(n)&&n>=0&&n<1000)&&(s[0]||s[1])?[s[0],s[1]]:null;
+// the stars on the badges of a played match (Harry, 1 Jan 2027): a match keeps the kit worn that day, the stars are the team's of today
+async function starMap(store){const m=new Map();try{const lg=await store.league();for(const t of await store.tableRows(lg.no)){const x=starsOf(t.pub&&t.pub.tw);if(x)m.set(t.id,x);}}catch(e){}return m;}
+const kitStar=(k,id,sm)=>k&&sm.has(id)?{...k,st:sm.get(id)}:k;
 const kitPub=t=>{const k=kitOf(t.pub&&t.pub.kit,t.name),s=starsOf(t.pub&&t.pub.tw);return s?{...k,st:s}:k;};
 const wonIt=(x,name)=>!!x.title||x.place===1&&x.champion===(x.as||name);
 async function teamView(store,lg,req,me){
@@ -1373,7 +1376,8 @@ async function teamView(store,lg,req,me){
   const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:halfOut(d&&d.half),trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
   const rows=(await store.teamMatches(L,t.id)).sort((a,b)=>((a.detail||{}).at||0)-((b.detail||{}).at||0)||a.match_no-b.match_no);   // cup matches in their place among the league's
   if(L<lg.no&&!rows.length)return {error:'The matches of '+lg.final.name+' were deleted a week after it ended. Its final table stays.'};
-  const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,cup:d.cup||null,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:side(mine?d.a:d.b),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:((mine?d.b:d.a)||{}).kit||null}};});
+  const sm=await starMap(store);
+  const matches=rows.map(m=>{const mine=m.a===t.id;const d=(m.detail||{});return {match:m.match_no,cup:d.cup||null,opp:mine?m.b_name:m.a_name,oppId:mine?m.b:m.a,us:mine?m.score_a:m.score_b,them:mine?m.score_b:m.score_a,rule:m.rule,side:(x=>({...x,kit:kitStar(x.kit,t.id,sm)}))(side(mine?d.a:d.b)),theirs:{sheet:((mine?d.b:d.a)||{}).sheet||null,kit:kitStar(((mine?d.b:d.a)||{}).kit||null,mine?m.b:m.a,sm)}};});
   // trades (15 Dec 2026): while both windows are open, a rival's players show their price (never their dots), so an offer can be made
   const canBuy=!fin&&!!me&&me.id!==t.id&&!t.is_house&&tradeOn(lg)&&midOpen(me.data,lg)&&midOpen(t.data,lg);
   // head-to-head (Harry's friends, 21 Dec 2026): every match of the manager's team against this one, in all leagues, latest first: league, play-off and cup
@@ -1399,12 +1403,12 @@ async function roundView(store,req){
   if(!rows.length)return {none:true,league:L,match:M};
   const pos=x=>x?{league:x.league_no,match:x.match_no}:null;
   const side=d=>({kit:(d&&d.kit)||null,sheet:(d&&d.sheet)||null,half:halfOut(d&&d.half),trash:(d&&d.trash)||null,pros:(d&&d.pros)||[],cons:(d&&d.cons)||[],box:(d&&d.box)||null});
-  const d0=rows[0].detail||{};
+  const d0=rows[0].detail||{},sm=await starMap(store);
   const plain=rows.find(m=>!(m.detail&&m.detail.po))||rows[0];   // on a play-off day the series have their own rules: the day's rule is the friendlies'
   return {league:L,match:M,name:d0.lname||'League '+L,rule:plain.rule,at:d0.at||null,more:rows.length>ROUND_MAX,
     cup:d0.cup||null,
     prev:d0.cup?(M>CUP_NO+1?{league:L,match:M-1}:null):pos(await store.roundNear(L,M,-1)),next:d0.cup?((await store.roundMatches(L,M+1,1)).length?{league:L,match:M+1}:null):pos(await store.roundNear(L,M,1)),
-    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,rule:m.rule,po:(m.detail&&m.detail.po)||null,dv:(m.detail&&m.detail.dv)||null,ra:side((m.detail||{}).a),rb:side((m.detail||{}).b)}))};
+    matches:rows.slice(0,ROUND_MAX).map(m=>({a:m.a,b:m.b,an:m.a_name,bn:m.b_name,sa:m.score_a,sb:m.score_b,rule:m.rule,po:(m.detail&&m.detail.po)||null,dv:(m.detail&&m.detail.dv)||null,ra:(x=>({...x,kit:kitStar(x.kit,m.a,sm)}))(side((m.detail||{}).a)),rb:(x=>({...x,kit:kitStar(x.kit,m.b,sm)}))(side((m.detail||{}).b))}))};
 }
 
 // ───────────────────────── result notifications ─────────────────────────
