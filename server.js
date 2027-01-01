@@ -295,6 +295,12 @@ function leadersOf(tbl,no){const all=[];
     defenders:top(x=>(x.stops+x.stl)/x.g,x=>x.stops+x.stl).map(x=>({n:x.n,team:x.team,tid:x.tid,kit:x.kit,g:x.g,stops:x.stops,stl:x.stl,gd:x.gd,dpg:r1((x.stops+x.stl)/x.g)}))};}
 // the three rules of a vote: none of `not`, the rules of the two matches before it, so any three matches in a row (a week) have three
 // different rules (Harry, 17 Dec 2026; until then only the rule just before it was left out)
+// A rule never returns in the same week, not even as an option of a vote (Harry, 1 Jan 2027): the rules are dealt into three hands
+// for each week (Wednesday to Tuesday), one hand for each match day of it, and a vote shows three rules of its own day's hand. The
+// hands are made from the league's number and the week alone, so nothing has to be stored.
+function weekHand(no,at){const slot={3:0,5:1,0:2}[dowUTC(at)]||0,key=no+':'+weekKey(at);
+  return RULES.map(r=>r.k).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%3===slot);}
+function weekRules(no,at,...not){const o=weekHand(no,at).filter(k=>!not.includes(k)).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);return o.length===3?o:threeRules(...not);}
 function threeRules(...not){return RULES.filter(r=>!not.includes(r.k)).map(r=>[R(),r.k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);}
 const DEF_SHEET={tempo:1,shots:1,def:0,off:0,guard:0,boards:1};
 
@@ -1215,9 +1221,10 @@ async function runMatchday(store,lg,now){
         if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${midCap(t.data)}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
-  const justPlayed=lg.rule;lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule,justPlayed,...(lg.match_no+1<STREAK.from?['streak']:[]));   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
+  const justPlayed=lg.rule;lg.rule=newRule;const voteNot=[newRule,justPlayed,...(lg.match_no+1<STREAK.from?['streak']:[])],noVote=!reset&&P&&lg.match_no+1>P.reg;   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
   lg.next_match_at=(reset?firstMatchTime:nextMatchTime)(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
   if(reset&&CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];   // a set start date for the new league
+  lg.vote_opts=noVote?[]:weekRules(lg.no,nextMatchTime(lg.next_match_at,lg.no),...voteNot);   // the vote is for the match after the next one: three rules of that day's hand of its week
   // next pairings, among the managers who are still around
   if(reset){for(const t of rows)t.next_opp=null;}   // the new league starts empty
   else{

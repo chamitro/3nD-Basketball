@@ -434,7 +434,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2027.01.01-1319"></script>
+<script src="engine.js?v=2027.01.01-1837"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -736,7 +736,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2027.01.01-1319';   // stamped by build.py
+const APP_VERSION='2027.01.01-1837';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
@@ -2239,7 +2239,7 @@ ${trashHelpTable()}
 <p><b>All the rules:</b></p><ul>${RULES.map(r=>`<li><b>${r.txt}</b> ${r.why}</li>`).join('')}</ul>
 <p>In the play-offs every series game has its own rule, drawn at random and shown as soon as the pairs are made, never the same rule twice for a team in the whole play-offs, and there is <b>no vote</b>: the last vote of the regular season decides the rule of its last match.</p>
 <ul><li><b>The vote.</b> After a match you vote between three rules, on the result screen or later in the locker room, after a look at your players; you can change your vote until the match is played. The rule of the next match is already fixed and shown; your vote decides the rule of the <b>match after it</b>, so you always know the next rule while you plan. Every manager in the league votes; the rule with the most votes wins, a tie is settled by chance.</li>
-  <li><b>No rule comes back within a week.</b> The vote never offers the rules of the two matches before, so any three matches in a row have three different rules.</li>
+  <li><b>No rule comes back within a week.</b> The vote never offers the rules of the two matches before, so any three matches in a row have three different rules. And a rule never returns in the same week (Wednesday, Friday, Sunday), not even as a choice: the three votes for a week's matches show nine different rules.</li>
   <li><b>The top scorer sits out:</b> each team plays without the player who has scored the most points for it in this league (level on points: the one with fewer games; the play-offs count the regular season's points). His card, the rule's box and the assistant name him before the match. You can leave him in your line-up: the best player left takes his place and his playing time for that match, or name someone else yourself. He gets a full rest, and he is not upset and loses no form for it. If your top scorer is injured, nobody else sits out. A team without points in this league yet, and a computer team, loses its best attacker.</li>
   <li><b>First to twenty</b> is a short match: the team that reaches ${SHORT.to} points first wins, after about sixteen attacks each instead of forty. Half-time, with your talk and your order, comes when a team has ${SHORT.ht} points, and here <b>${SHORT.margin} points apart</b> is already ahead or behind. A coin toss gives the first ball. Your playing-time plan is followed, though in so few attacks a player can end a little over or under his share. It costs half the energy of a whole match, and for moods and form its points count double.</li></ul>
   </div></details>
