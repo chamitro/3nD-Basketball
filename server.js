@@ -550,7 +550,9 @@ function poRole(cups,day,id){
 // every game of a round draws from that round's hand. Worked out from the names alone: the same on every request, nothing stored.
 const ruleHash=key=>{let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return h>>>0;};
 const drawRule=(key,from)=>from[ruleHash(key)%from.length];
-function ruleHand(key,rounds,r){return RULES.map(x=>x.k).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%rounds===r);}
+// Hot streak is never a knockout's rule; Inside only joins the knockouts from league 3 (the hands of league 2's cup and play-offs were dealt before it existed)
+const pickRule=()=>pick(RULES.filter(r=>r.k!=='streak')).k;
+function ruleHand(key,rounds,r){return RULES.map(x=>x.k).filter(k=>k!=='streak'&&(k!=='inside_only'||parseInt(key)>=3)).sort((a,b)=>ruleHash(key+':'+a)-ruleHash(key+':'+b)||(a<b?-1:1)).filter((k,i)=>i%rounds===r);}
 // the games of one tie: each draws from what the earlier ones left in the hand
 function handRule(key,hand,g){const had=[];for(let i=0;i<=g;i++)had.push(drawRule(key+':'+i,hand.filter(k=>!had.includes(k))));return had[g];}
 function cupRule(no,k,r,g=0){return handRule(no+':cup:'+k,ruleHand(no+':cup',4,r),g);}   // the cup: four rounds at most, up to three games in a semi-final and in the final
@@ -788,13 +790,13 @@ function poPair(cups,day,humans,house,met){
 async function ensureLeague(store,now){
   let lg=await store.league();
   if(!lg){
-    const rule=pick(RULES).k;
-    lg={id:1,no:1,match_no:1,next_match_at:nextMatchTime(now,1),rule,vote_opts:threeRules(rule),busy_until:null,final:null};
+    const rule=pickRule();
+    lg={id:1,no:1,match_no:1,next_match_at:nextMatchTime(now,1),rule,vote_opts:threeRules(rule,'streak'),busy_until:null,final:null};
     await store.saveLeague(lg);
   }
   // a rule taken out of the draw is never played: one still stored from before (the Winter League began under "The tallest
   // player sits out", retired on 26 Nov 2026) is replaced by a live rule the moment the server sees it (12 Dec 2026)
-  if(!RULES.some(r=>r.k===lg.rule)&&!(lg.busy_until&&now<lg.busy_until)){lg.rule=pick(RULES).k;await store.saveLeague(lg);}   // the vote already open is left as it is: votes cast stay valid
+  if(!RULES.some(r=>r.k===lg.rule)&&!(lg.busy_until&&now<lg.busy_until)){lg.rule=pickRule();await store.saveLeague(lg);}   // the vote already open is left as it is: votes cast stay valid
   // if several first visitors arrive together, only one of them gets to create the house team
   if(!(await store.house())){try{await store.insertTeam(newHouseRow(lg.no,now));}catch(e){if(!(await store.house()))throw e;}}
   return lg;
@@ -847,6 +849,7 @@ function playPair(A,B,C){
       trash[k]={i:t.i,line:TRASH[t.i].txt,by:X.name,to:Y.name,rattled:fx.rattled,fired:fx.fired};}
     delete A.data.head;delete B.data.head;
     for(const X of [A,B])if(X.data.name!==undefined)X.data.name=X.name;   // the reports name the opponent: the team's name of today (17 Dec 2026: two renamed teams still had their old one)
+    if(rule==='streak'&&!ps&&!cup)for(const X of [A,B]){const f=X.pub&&X.pub.ld&&X.pub.ld.lg===lg.no?X.pub.ld.f||'':'';if(f.endsWith('W'.repeat(STREAK.wins)))X.data.head=-RULE_FX.head;}   // Hot streak (Harry, 1 Jan 2027): the last three league matches of this league, all won
     if(rule==='underdog'){const pa=pctOf(A),pb=pctOf(B);if(pa<pb)A.data.head=RULE_FX.head;else if(pb<pa)B.data.head=RULE_FX.head;}   // Underdog week: the lower winning percentage starts ahead
     if(ps||cup){A.data.poGame=true;B.data.poGame=true;}   // a play-off game or a cup match, every knockout match (Harry, 21 Dec 2026): big-game players rise
     const r=playMatch(A.data,B.data,rule);delete A.data.head;delete B.data.head;delete A.data.poGame;delete B.data.poGame;
@@ -1088,7 +1091,7 @@ async function runMatchday(store,lg,now){
   const tally=lg.vote_opts.map(()=>0);
   for(const t of humans){if(Number.isInteger(t.data.vote)&&t.data.vote>=0&&t.data.vote<tally.length)tally[t.data.vote]++;t.data.vote=null;}
   const best=Math.max(...tally);const winners=tally.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
-  let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pick(RULES).k;   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
+  let newRule=lg.vote_opts[pick(winners)];if(!RULES.some(r=>r.k===newRule))newRule=pickRule();   // a rule taken out of the draw (26 Nov 2026) is never played again, even if it was voted before
   // the table as it stands now (teams not in play this time keep their points)
   // with divisions: one table per division, places counted inside it
   const tblRows=(await store.tableRows(lg.no)).map(t=>map.has(t.id)?map.get(t.id):t);
@@ -1212,7 +1215,7 @@ async function runMatchday(store,lg,now){
         if(t.data.last&&t.data.last.league===lg.no&&t.data.last.match===lg.match_no-1)t.data.last.lines.unshift(`The mid-season window is open until match ${midAt+CFG.MID_DAYS} is played: up to ${CFG.MID_SWAPS} changes from seven free agents, under a window cap of $${midCap(t.data)}M${t.data.mid.bonus?' (extra room: you are in the lower half of the table)':''}. It is in the locker room.`);}}
     if(lg.match_no>midAt+CFG.MID_DAYS)for(const t of humans)delete t.data.mid;
   }
-  const justPlayed=lg.rule;lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule,justPlayed);   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
+  const justPlayed=lg.rule;lg.rule=newRule;lg.vote_opts=!reset&&P&&lg.match_no+1>P.reg?[]:threeRules(newRule,justPlayed,...(lg.match_no+1<STREAK.from?['streak']:[]));   // no vote for a play-off day: every play-off game has its own rule drawn at random (26 Nov 2026)
   lg.next_match_at=(reset?firstMatchTime:nextMatchTime)(lg.next_match_at,lg.no);lg.busy_until=null;   // lg.no is already the next league's number if one just ended
   if(reset&&CFG.LEAGUE_START[lg.no]&&CFG.LEAGUE_START[lg.no]>lg.next_match_at)lg.next_match_at=CFG.LEAGUE_START[lg.no];   // a set start date for the new league
   // next pairings, among the managers who are still around

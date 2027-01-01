@@ -164,7 +164,12 @@ const RULES=[
   {k:'freshlegs',txt:'Well-rested night: rested players score +1!',why:'Helps the team that rested its players: +1 a basket for anyone with at least three and a half energy dots before the match.'},
   {k:'underdog',txt:'Underdog week: the team lower in the table starts 5 points up!',why:'Helps the underdog. Lower winning percentage, five points before tip-off.'},
   {k:'first20',txt:'First to twenty wins!',why:'A short match that costs half the energy. Half-time comes when a team has ten points, and four points apart is already ahead or behind. A coin toss gives the first ball.'},
+  // two rules by Harry (1 Jan 2027). Only ever add at the end: the knockout hands are dealt from this order
+  {k:'inside_only',txt:'Inside only: long shots do not count!',why:'Every long shot is waved off, so choose to shoot from inside: then nobody shoots from far. On a mixed or an outside plan your players still shoot from far, and those shots are thrown away. Helps tall teams; range is worth nothing.'},
+  {k:'streak',txt:'Hot streak: a team on three wins or more starts 5 points down!',why:'Won your last three league matches or more? You tip off at −5. If both teams are on such a streak, both start at −5. Never drawn for the first three matches, a play-off game or a cup match.'},
 ];
+// rules the knockouts (play-offs and cup) and a league's first matches never draw: a streak is made of league matches
+const STREAK={wins:3,from:4};
 // "First to twenty" (Harry, 17 Dec 2026): the old "First to eleven" back, longer, with a half-time and the playing-time plan followed.
 // to: the points that win; ht: half-time when a team has these; margin: ahead or behind from here at half-time; en: the energy it
 // costs against a whole match; pts: what a point is worth where a match is judged by its score (moods and form after it)
@@ -571,6 +576,7 @@ function botPrepare(team,opp,rule,oppLast){
   if(r==='first11'&&wise())sheet.tempo=2;
   if(r==='no_dribble'&&wise())sheet.tempo=0;
   if(r==='low_ceiling'&&wise())sheet.shots=2;
+  if(r==='inside_only'){if(wise())sheet.shots=0;if(team.orders.behind&&team.orders.behind.k==='outside')team.orders.behind.k=wise()?'press':'outside';}
   let avail=team.players;if(r==='tall_out'){const t=tallestId(team);avail=avail.filter(p=>p.id!==t);}{const o=sitsOut(team,r);if(o!==null)avail=avail.filter(p=>p.id!==o);}
   const score=p=>-1.3*(4-energyOf(p))+rating(p)+(r==='attack'?p.sh:0)+(r==='defence'?p.df:0)+(r==='speed'?p.sp:0)+(r==='paint'?p.h*2:0)+(r==='tiny_court'?p.h*2:0)-(r==='low_ceiling'?p.h*1.5:0)+(p.mood==='sad'||p.mood==='nervous'?-1:0)+(p.mood==='happy'?0.5:0)+(r==='hotheads'&&p.mood==='angry'?1.5:0)+(r==='party'&&p.mood==='happy'?1.5:0);
   const ranked=[...avail].sort((a,b)=>score(b)-score(a));const top=ranked.slice(0,3);
@@ -656,14 +662,14 @@ function playMatch(A,B,ruleKey){
     // a word, and an injured substitute's share went to the starters)
     const named=[...(T.starters||[]),...(T.subs||[])],five=[...court,...bench],gone=named.filter(id=>!five.some(p=>p.id===id)),fresh=five.filter(p=>!named.includes(p.id));
     const plan=(!noLineup&&rule!=='iron'&&rule!=='first11'&&court.length===3&&bench.length===2&&fresh.length===gone.length&&cleanMins(T))?Object.fromEntries(five.map(p=>[p.id,T.mins[named.includes(p.id)?p.id:gone[fresh.indexOf(p)]]/MINS.game])):null;
-    const head=rule==='underdog'?(T.head||0):0;   // Underdog week: the lower team starts with points (set by the caller from the table)
+    const head=rule==='underdog'||rule==='streak'?(T.head||0):0;   // Hot streak (1 Jan 2027): the caller sets a head start below zero   // Underdog week: the lower team starts with points (set by the caller from the table)
     // tip-off with a playing-time plan (14 Dec 2026): the three with the most time start, a named starter first when level, so a
     // starter set to none never plays and a substitute set to the whole match plays all of it (until then one swap a possession)
     if(plan){const five=[...court,...bench].sort((p,q)=>plan[q.id]-plan[p.id]||(court.includes(q)?1:0)-(court.includes(p)?1:0));court.splice(0,3,...five.slice(0,3));bench.splice(0,bench.length,...five.slice(3));
       for(const p of five)st[p.id].bench=!court.includes(p);}
     // a star who cannot play (14 Dec 2026): the player who stepped into the starting three is the star (until then star ball quietly became sharing)
     const ball=T.ball&&!avail.some(p=>p.id===T.ball)?((court.find(p=>!(T.starters||[]).includes(p.id))||{}).id||null):T.ball;
-    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,score:head,steals:0,oreb:0,fast:0,rb:head,playQ:0,playN:0,len:0,out,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
+    return {T,court,bench,st,noLineup,poGame:!!T.poGame,sheet:{...T.sheet},ball,half:null,lift:0,head,score:head,steals:0,oreb:0,fast:0,rb:rule==='streak'?0:head,playQ:0,playN:0,len:0,out,short:rule==='first20',plan,planOff:false,start:court.map(p=>p.id),room:T.room||0};
   };
   const a=mk(A),b=mk(B);
   const short=rule==='first20',MARGIN=marginOf(rule);let htDone=false;
@@ -737,7 +743,7 @@ function playMatch(A,B,ruleKey){
     const stp=shadow&&!forceInside?stopperOf(D):null;
     let def;if(cut&&denier)def=denier;else if(stp){if(isF)def=stp;else{const o=D.court.filter(d=>d!==stp);def=o.length?pick(o):stp;}}else def=pick(D.court);
     const dfx=MOODFX[def.mood];
-    const three=!forceInside&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for four: good shooters take them, poor ones go inside
+    const three=!forceInside&&!(rule==='inside_only'&&os.shots===0)&&R()<[0.15,0.4,0.65][os.shots]+(shooter.sh>=3.5?0.05:0)+(rule==='three5'?RULE_FX.fiveTake*nrm(shooter.sh):0);   // long shots for four: good shooters take them, poor ones go inside
     const zoneIn=(ds.def===1?(def.mood==='angry'?0:def.mood==='cool'?-0.19:-0.17):0)*(1-BAL.playZone*playK);const dW=ds.def===1?0.4:1; // a furious defender wanders out of the zone; a zone guards the hoop, hides weak defenders and wastes strong ones (inside -0.17 balances the second shots it gives up under DOTW 3, measured 9 Nov 2026)
     let pm;
     if(three){pm=BAL.three+BAL.dot*(BAL.sh3*DOT.sh3*nrm(shooter.sh)*aMul-0.04*DOT.df*nrm(def.df)*dMul*dW)+(ds.def===1?BAL.zone3:ds.def===0?BAL.man3:BAL.press3)+range3(shooter);}   // a zone leaves long shots open, a press bothers them (19 Dec 2026); range: a touch some players have
@@ -757,7 +763,8 @@ function playMatch(A,B,ruleKey){
     if(O.poGame&&shooter.biggame)pm+=GIFT.big;   // a big-game player in a play-off game   // a proud player rises to the big moment (narcissism and performance under pressure)
     sst.fga++;if(BAL.shotTire)sst.f=Math.min(1,sst.f+BAL.shotTire);   // shooting tires you (Harry, 27 Dec 2026: a player on 60 with teammates on 2 to 5 was not basketball): every shot adds to the tiredness of this match, so a player who takes most of his team's shots misses more as it goes on and defends worse; 240 leagues: 50+ games 0.93% to 0.53%, the core holds (BALANCE.md)
     if(three)sst.a3++;if(late)sst.lateA=(sst.lateA||0)+1;const dst=D.st[def.id];dst.dg++;   // lateA: shots taken in crunch time (14 Dec 2026, shown under the box score)
-    if(R()<clamp(pm,0.05,0.9)){dst.da++;
+    if(rule==='inside_only'&&three)O.waved=(O.waved||0)+1;   // Inside only (Harry, 1 Jan 2027): a long shot is waved off, in or not
+    if(!(rule==='inside_only'&&three)&&R()<clamp(pm,0.05,0.9)){dst.da++;
       let pts=three?(rule==='three5'?RULE_FX.long:rule==='paint'?2:3):(rule==='paint'?3:2);
       if(rule==='three5'&&three)O.rb+=RULE_FX.long-3;if(rule==='paint'&&!three)O.rb+=1;
       if(rule==='speed'&&forceInside){pts=3;O.rb+=1;}
@@ -956,7 +963,7 @@ function scoutReport(X,Y,rule){
   const ofga=osum(z=>z.fga),ofgm=osum(z=>z.fgm),o3=osum(z=>z.m3);
   // shooting
   if(a2>=3){const v=(m2/a2-0.51)/0.185*(a2>=5?1:0.5);add(v,v>0?`Close to the hoop: made ${m2} of ${a2}.`:`Close to the hoop: only ${m2} of ${a2}.`);}
-  if(a3>=3){const v=(m3/a3-0.36)/0.18*(a3>=5?1:0.5);add(v,v>0?`From long range: made ${m3} of ${a3}.`:`From long range: only ${m3} of ${a3}.`);}
+  if(a3>=3&&rule!=='inside_only'){const v=(m3/a3-0.36)/0.18*(a3>=5?1:0.5);add(v,v>0?`From long range: made ${m3} of ${a3}.`:`From long range: only ${m3} of ${a3}.`);}
   // looking after the ball
   if(to<=1)add(0.9,to?'Lost the ball only once.':'Never lost the ball.');
   else if(to>=5)add(-(to-3.3)/2.2,`Lost the ball ${to} times${ys.def===2?' against the press':''}.`);
@@ -1010,6 +1017,9 @@ function scoutReport(X,Y,rule){
   if(solo)add(-(0.5+0.15*st(solo).free),`${solo.n} ignored the plan and went alone ${times(st(solo).free)}.`);
   if(xs.off===2&&X.playN>=6){const pq=X.playQ/X.playN;if(pq>=0.035)add(1,'The set plays worked.');if(pq<=-0.035)add(-1.1,xs.tempo===2?'Set plays at a fast tempo: they broke down.':'The set plays broke down.');}
   // the rule of the match
+  if(rule==='inside_only'&&X.waved)add(-(3+0.25*X.waved),`${X.waved} long shot${X.waved===1?' was':'s were'} waved off: only shots from inside count under this rule.`);
+  if(rule==='streak'&&X.head<0)add(-3,`Started ${-X.head} points down: on a winning streak of ${STREAK.wins} or more.`);
+  if(rule==='streak'&&Y.head<0&&!(X.head<0))add(3,`${them[0].toUpperCase()+them.slice(1)} started ${-Y.head} points down, for their winning streak.`);
   {const d=X.rb-Y.rb;if(d>=3)add(0.5+d/5,`Got ${X.rb} points out of the rule, ${them} ${Y.rb}.`);if(d<=-3)add(-(0.5-d/5),`Got ${X.rb} point${X.rb===1?'':'s'} out of the rule, ${them} ${Y.rb}.`);}
   // size and speed of the players who were on the floor
   {const av=(Z,f)=>Z.court.reduce((s,p)=>s+f(p),0)/Z.court.length,dh=av(X,p=>p.h)-av(Y,p=>p.h),ds=av(X,p=>p.sp)-av(Y,p=>p.sp);

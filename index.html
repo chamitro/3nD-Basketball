@@ -434,7 +434,7 @@
   <div class="foot" id="foot"></div>
 </div>
 
-<script src="engine.js?v=2027.01.01-1307"></script>
+<script src="engine.js?v=2027.01.01-1319"></script>
 <script>
 'use strict';
 // ───────────────────────── basics ─────────────────────────
@@ -452,7 +452,7 @@ function newGame(){
   usedNames.clear();NEXT_ID=1;
   S.phase='draft';S.cup=1;S.sunday=1;S.won=0;S.played=0;S.history=[];S.teams=[];S.me=null;S.results=null;S.lastResults=null;S.sel=null;S.teamTalked=false;S.lastSheets=null;
   S.pool=[];for(let i=0;i<14;i++){const p=makePlayer();p.picked=false;S.pool.push(p);}
-  S.rule=pick(RULES).k;
+  S.rule=pick(RULES.filter(r=>r.k!=='streak')).k;
   render();
 }
 function startLeague(teamName){
@@ -470,7 +470,7 @@ function startWeek(first){
   S.phase='week';S.results=null;S.myVote=null;
   weekReset(S.me,first);
   enforceRule(S.me,S.rule);
-  const opts=RULES.filter(r=>r.k!==S.rule).sort(()=>R()-0.5).slice(0,3).map(r=>r.k);
+  const opts=RULES.filter(r=>r.k!==S.rule&&r.k!=='streak').sort(()=>R()-0.5).slice(0,3).map(r=>r.k);
   S.vote={opts,tally:opts.map(()=>0)};
   save();render();
 }
@@ -736,7 +736,7 @@ function wireInstall(){const cp=$('bCopy');if(cp)cp.onclick=()=>{const done=()=>
   const b=$('bInstall');if(b)b.onclick=async()=>{const e=installEvt;if(!e)return;e.prompt();try{await e.userChoice;}catch(_e){}installEvt=null;render();};}
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // A newer version on the web: say so, with a button, the next time the game is opened or comes back to the front.
-const APP_VERSION='2027.01.01-1307';   // stamped by build.py
+const APP_VERSION='2027.01.01-1319';   // stamped by build.py
 let updateShown=false;
 async function checkUpdate(){
   if(updateShown||!location.protocol.startsWith('http'))return;
